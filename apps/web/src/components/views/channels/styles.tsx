@@ -445,6 +445,105 @@ export const Wrapper = styled.div<IProps>`
           }
         }
 
+        .meta-signup {
+          border: 1px solid ${theme.colors.alto};
+          border-radius: 12px;
+          padding: 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+
+          .meta-signup-head {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+          }
+
+          .meta-signup-icon {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            color: #1a8d4b;
+            background-color: #25d36614;
+          }
+
+          .meta-signup-title {
+            font-size: ${theme.fonts.sm};
+            font-weight: 600;
+            color: ${theme.colors.bastille};
+            margin: 0;
+          }
+
+          .meta-signup-text {
+            font-size: ${theme.fonts.xs};
+            color: ${theme.colors.saltBox};
+            margin: 4px 0 0 0;
+            line-height: 1.4;
+          }
+
+          .meta-signup-steps {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: step;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+
+            li {
+              counter-increment: step;
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              font-size: ${theme.fonts.xs};
+              color: ${theme.colors.bastille};
+              line-height: 1.4;
+
+              &::before {
+                content: counter(step);
+                flex-shrink: 0;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                border: 1px solid ${theme.colors.alto};
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 11px;
+                font-weight: 600;
+              }
+            }
+          }
+
+          .meta-signup-note {
+            font-size: ${theme.fonts.xs};
+            color: ${theme.colors.saltBox};
+            margin: 0;
+            line-height: 1.4;
+          }
+        }
+
+        .meta-signup-toggle {
+          align-self: flex-start;
+          background: none;
+          border: none;
+          padding: 0;
+          font: inherit;
+          font-size: ${theme.fonts.xs};
+          color: ${theme.colors.saltBox};
+          text-decoration: underline;
+          cursor: pointer;
+
+          &:hover {
+            color: ${theme.colors.bastille};
+          }
+        }
+
         .slack-requirements {
           border: 1px solid ${theme.colors.alto};
           border-radius: 8px;

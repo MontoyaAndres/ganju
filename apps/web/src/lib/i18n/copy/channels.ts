@@ -204,12 +204,18 @@ const en = {
   tagPerson: 'Person',
   roleTeam: 'Team',
 
-  signupLabel: 'Connect with Meta',
-  signupHint:
-    'Log in to Meta, pick your business and scan the QR code with the phone that has the number. It stays on the WhatsApp Business app and the bot answers on it too.',
+  signupTitle: 'Keep your WhatsApp Business app',
+  signupText:
+    'Your team keeps answering from the phone and WhatsApp Web, and the bot answers on the same number.',
+  signupStep1: 'Log in to Meta and pick your business.',
+  signupStep2: 'Choose the number you use on the WhatsApp Business app.',
+  signupStep3: 'Scan the QR code with that phone and share your chats.',
+  signupNote:
+    "Before you start, update the app and turn off its greeting and away messages, so they don't pause the bot.",
+  signupUseToken: 'Connect with a token instead',
+  signupHideToken: 'Hide the token setup',
   signupButton: 'Connect with Meta',
   signupBusy: 'Connecting…',
-  signupOrManual: 'Or connect it with a token:',
   signupPartial:
     "The channel was created, but Meta didn't take every setting. Check the Callback URL below.",
   signupUnavailable: "Meta's window didn't open. Try again.",
@@ -499,12 +505,18 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     tagPerson: 'Persona',
     roleTeam: 'Equipo',
 
-    signupLabel: 'Conectar con Meta',
-    signupHint:
-      'Inicia sesión en Meta, elige tu negocio y escanea el código QR con el celular que tiene el número. El número sigue en la app WhatsApp Business y el bot también responde en él.',
+    signupTitle: 'Sigue usando tu app WhatsApp Business',
+    signupText:
+      'Tu equipo sigue respondiendo desde el celular y WhatsApp Web, y el bot responde en el mismo número.',
+    signupStep1: 'Inicia sesión en Meta y elige tu negocio.',
+    signupStep2: 'Elige el número que usas en la app WhatsApp Business.',
+    signupStep3: 'Escanea el código QR con ese celular y comparte tus chats.',
+    signupNote:
+      'Antes de empezar, actualiza la app y desactiva sus mensajes de bienvenida y de ausencia, para que no pausen el bot.',
+    signupUseToken: 'Conectar con un token',
+    signupHideToken: 'Ocultar la conexión con token',
     signupButton: 'Conectar con Meta',
     signupBusy: 'Conectando…',
-    signupOrManual: 'O conéctalo con un token:',
     signupPartial:
       'El canal se creó, pero Meta no aceptó todos los ajustes. Revisa la Callback URL abajo.',
     signupUnavailable: 'No se abrió la ventana de Meta. Inténtalo de nuevo.',

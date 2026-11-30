@@ -509,6 +509,8 @@ export const Channels = () => {
   const [savingConfig, setSavingConfig] = useState(false);
   const [clearingMemory, setClearingMemory] = useState(false);
   const [savingHandler, setSavingHandler] = useState(false);
+  const [signupAvailable, setSignupAvailable] = useState(false);
+  const [tokenOpen, setTokenOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [statusUpdating, setStatusUpdating] = useState(false);
@@ -1455,6 +1457,9 @@ export const Channels = () => {
                           : createValues.llmId
                       }
                       disabled={submitting}
+                      onAvailability={setSignupAvailable}
+                      tokenOpen={tokenOpen}
+                      onToggleToken={() => setTokenOpen(open => !open)}
                       onConnected={async channel => {
                         setIsCreating(false);
                         await fetchChannels();
@@ -1466,114 +1471,129 @@ export const Channels = () => {
                         snackbar.success(t('toastChannelConnected'));
                       }}
                     />
-                    <UI.Input
-                      label={t('accessToken')}
-                      name="accessToken"
-                      type="password"
-                      placeholder={t('accessTokenPlaceholder')}
-                      value={createValues.accessToken}
-                      disabled={submitting}
-                      error={!!errors.accessToken}
-                      helperText={errors.accessToken || t('accessTokenHelp')}
-                      onChange={e => {
-                        setCreateValues(prev => ({
-                          ...prev,
-                          accessToken: e.target.value
-                        }));
-                        if (errors.accessToken) {
-                          setErrors(prev => {
-                            const n = { ...prev };
-                            delete n.accessToken;
-                            return n;
-                          });
-                        }
-                      }}
-                    />
-                    <UI.Input
-                      label={t('phoneNumberId')}
-                      name="phoneNumberId"
-                      placeholder={t('phoneNumberIdPlaceholder')}
-                      value={createValues.phoneNumberId}
-                      disabled={submitting}
-                      error={!!errors.phoneNumberId}
-                      helperText={
-                        errors.phoneNumberId || t('phoneNumberIdHelp')
-                      }
-                      onChange={e => {
-                        setCreateValues(prev => ({
-                          ...prev,
-                          phoneNumberId: e.target.value
-                        }));
-                        if (errors.phoneNumberId) {
-                          setErrors(prev => {
-                            const n = { ...prev };
-                            delete n.phoneNumberId;
-                            return n;
-                          });
-                        }
-                      }}
-                    />
-                    <UI.Input
-                      label={t('verifyToken')}
-                      name="verifyToken"
-                      placeholder={t('verifyTokenPlaceholder')}
-                      value={createValues.verifyToken}
-                      disabled={submitting}
-                      error={!!errors.verifyToken}
-                      helperText={errors.verifyToken || t('verifyTokenHelp')}
-                      onChange={e => {
-                        setCreateValues(prev => ({
-                          ...prev,
-                          verifyToken: e.target.value
-                        }));
-                        if (errors.verifyToken) {
-                          setErrors(prev => {
-                            const n = { ...prev };
-                            delete n.verifyToken;
-                            return n;
-                          });
-                        }
-                      }}
-                    />
-                    <UI.Input
-                      label={t('appSecret')}
-                      name="appSecret"
-                      type="password"
-                      placeholder={t('appSecretPlaceholder')}
-                      value={createValues.appSecret}
-                      disabled={submitting}
-                      error={!!errors.appSecret}
-                      helperText={errors.appSecret || t('appSecretHelp')}
-                      onChange={e => {
-                        setCreateValues(prev => ({
-                          ...prev,
-                          appSecret: e.target.value
-                        }));
-                        if (errors.appSecret) {
-                          setErrors(prev => {
-                            const n = { ...prev };
-                            delete n.appSecret;
-                            return n;
-                          });
-                        }
-                      }}
-                    />
-                    <WhatsappRequirements t={t} />
-                    <p className="panel-toggle-hint">
-                      {t('whatsappAfterConnect')}
-                    </p>
+                    {(!signupAvailable || tokenOpen) && (
+                      <>
+                        <UI.Input
+                          label={t('accessToken')}
+                          name="accessToken"
+                          type="password"
+                          placeholder={t('accessTokenPlaceholder')}
+                          value={createValues.accessToken}
+                          disabled={submitting}
+                          error={!!errors.accessToken}
+                          helperText={
+                            errors.accessToken || t('accessTokenHelp')
+                          }
+                          onChange={e => {
+                            setCreateValues(prev => ({
+                              ...prev,
+                              accessToken: e.target.value
+                            }));
+                            if (errors.accessToken) {
+                              setErrors(prev => {
+                                const n = { ...prev };
+                                delete n.accessToken;
+                                return n;
+                              });
+                            }
+                          }}
+                        />
+                        <UI.Input
+                          label={t('phoneNumberId')}
+                          name="phoneNumberId"
+                          placeholder={t('phoneNumberIdPlaceholder')}
+                          value={createValues.phoneNumberId}
+                          disabled={submitting}
+                          error={!!errors.phoneNumberId}
+                          helperText={
+                            errors.phoneNumberId || t('phoneNumberIdHelp')
+                          }
+                          onChange={e => {
+                            setCreateValues(prev => ({
+                              ...prev,
+                              phoneNumberId: e.target.value
+                            }));
+                            if (errors.phoneNumberId) {
+                              setErrors(prev => {
+                                const n = { ...prev };
+                                delete n.phoneNumberId;
+                                return n;
+                              });
+                            }
+                          }}
+                        />
+                        <UI.Input
+                          label={t('verifyToken')}
+                          name="verifyToken"
+                          placeholder={t('verifyTokenPlaceholder')}
+                          value={createValues.verifyToken}
+                          disabled={submitting}
+                          error={!!errors.verifyToken}
+                          helperText={
+                            errors.verifyToken || t('verifyTokenHelp')
+                          }
+                          onChange={e => {
+                            setCreateValues(prev => ({
+                              ...prev,
+                              verifyToken: e.target.value
+                            }));
+                            if (errors.verifyToken) {
+                              setErrors(prev => {
+                                const n = { ...prev };
+                                delete n.verifyToken;
+                                return n;
+                              });
+                            }
+                          }}
+                        />
+                        <UI.Input
+                          label={t('appSecret')}
+                          name="appSecret"
+                          type="password"
+                          placeholder={t('appSecretPlaceholder')}
+                          value={createValues.appSecret}
+                          disabled={submitting}
+                          error={!!errors.appSecret}
+                          helperText={errors.appSecret || t('appSecretHelp')}
+                          onChange={e => {
+                            setCreateValues(prev => ({
+                              ...prev,
+                              appSecret: e.target.value
+                            }));
+                            if (errors.appSecret) {
+                              setErrors(prev => {
+                                const n = { ...prev };
+                                delete n.appSecret;
+                                return n;
+                              });
+                            }
+                          }}
+                        />
+                        <WhatsappRequirements t={t} />
+                        <p className="panel-toggle-hint">
+                          {t('whatsappAfterConnect')}
+                        </p>
+                      </>
+                    )}
                   </>
                 )}
 
                 <div className="panel-edit-actions">
-                  <UI.Button
-                    variant="contained"
-                    size="small"
-                    disabled={submitting}
-                    onClick={handleCreateSubmit}
-                  >
-                    {submitting ? t('connecting') : t('connect')}
-                  </UI.Button>
+                  {/* With Meta's window offered, the form's own Connect is
+                      for the token fields only. */}
+                  {(createValues.platform !==
+                    utils.constants.CHANNEL_PLATFORM_WHATSAPP ||
+                    !signupAvailable ||
+                    tokenOpen) && (
+                    <UI.Button
+                      variant="contained"
+                      size="small"
+                      disabled={submitting}
+                      onClick={handleCreateSubmit}
+                    >
+                      {submitting ? t('connecting') : t('connect')}
+                    </UI.Button>
+                  )}
                   <UI.Button
                     size="small"
                     disabled={submitting}

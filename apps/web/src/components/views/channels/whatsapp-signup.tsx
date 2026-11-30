@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { utils } from '@ganju/utils';
 import { UI } from '@ganju/ui';
+import { WhatsApp } from '@mui/icons-material';
 
 import { i18n } from '../../../lib';
 
@@ -66,13 +67,21 @@ interface Props {
   llmId: string | null;
   disabled?: boolean;
   onConnected: (channel: Record<string, unknown>) => void;
+  // Whether the window can be offered here, once that's known.
+  onAvailability: (available: boolean) => void;
+  // The token fields, shown below when the owner asks for them.
+  tokenOpen: boolean;
+  onToggleToken: () => void;
 }
 
 export const WhatsappSignup = ({
   projectBase,
   llmId,
   disabled,
-  onConnected
+  onConnected,
+  onAvailability,
+  tokenOpen,
+  onToggleToken
 }: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const snackbar = UI.Alert.useSnackbar();
@@ -92,8 +101,15 @@ export const WhatsappSignup = ({
         url: `${projectBase}/whatsapp-signup`,
         config: { credentials: 'include' }
       })
-      .then(data => setConfig(data && !data.error ? data : null))
-      .catch(() => setConfig(null));
+      .then(data => {
+        const next: SignupConfig | null = data && !data.error ? data : null;
+        setConfig(next);
+        onAvailability(!!(next?.available && next.appId && next.configId));
+      })
+      .catch(() => {
+        setConfig(null);
+        onAvailability(false);
+      });
   }, [projectBase]);
 
   const finish = async () => {
@@ -211,19 +227,41 @@ export const WhatsappSignup = ({
   };
 
   return (
-    <div className="panel-section">
-      <p className="panel-section-label">{t('signupLabel')}</p>
-      <p className="panel-toggle-hint">{t('signupHint')}</p>
-      <UI.Button
-        variant="contained"
-        disabled={disabled || busy}
-        onClick={start}
+    <>
+      <div className="meta-signup">
+        <div className="meta-signup-head">
+          <span className="meta-signup-icon">
+            <WhatsApp fontSize="inherit" />
+          </span>
+          <div>
+            <p className="meta-signup-title">{t('signupTitle')}</p>
+            <p className="meta-signup-text">{t('signupText')}</p>
+          </div>
+        </div>
+        <ol className="meta-signup-steps">
+          <li>{t('signupStep1')}</li>
+          <li>{t('signupStep2')}</li>
+          <li>{t('signupStep3')}</li>
+        </ol>
+        <UI.Button
+          variant="contained"
+          fullWidth
+          disabled={disabled || busy}
+          onClick={start}
+        >
+          <span className="button-text">
+            {busy ? t('signupBusy') : t('signupButton')}
+          </span>
+        </UI.Button>
+        <p className="meta-signup-note">{t('signupNote')}</p>
+      </div>
+      <button
+        type="button"
+        className="meta-signup-toggle"
+        onClick={onToggleToken}
       >
-        <span className="button-text">
-          {busy ? t('signupBusy') : t('signupButton')}
-        </span>
-      </UI.Button>
-      <p className="panel-toggle-hint">{t('signupOrManual')}</p>
-    </div>
+        {t(tokenOpen ? 'signupHideToken' : 'signupUseToken')}
+      </button>
+    </>
   );
 };
