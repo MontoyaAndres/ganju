@@ -967,6 +967,10 @@ export const channelConversation = pgTable(
     // participant id (PendingToolConfirmations), or null. Each participant's
     // entry is cleared by their next message, whatever it says.
     pendingToolConfirmation: json('pending_tool_confirmation'),
+    // When a person on the team last wrote in this chat, or the owner paused
+    // the bot here; null while the bot answers. The bot stays quiet until the
+    // channel's handback hours pass without another word from the team.
+    humanAt: timestamp('human_at', { mode: 'date' }),
     messageCount: integer('message_count').notNull().default(0),
     lastMessageAt: timestamp('last_message_at', { mode: 'date' }),
     channelId: text('channel_id')

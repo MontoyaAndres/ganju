@@ -363,7 +363,10 @@ const runTurn = async (
         channelRow.id,
         options.externalConversationId,
         options.conversationTitle || null,
-        options.conversationScope
+        options.conversationScope,
+        channelRow.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP
+          ? utils.whatsappIdVariants(options.externalConversationId).slice(1)
+          : []
       ),
       upsertParticipant(
         dbInstance,
@@ -444,8 +447,17 @@ const runTurn = async (
     participantDailyLimit !== null &&
     !!participantUsage &&
     participantUsage.replies >= participantDailyLimit;
+  // A person on the team has this chat: the customer's messages are kept
+  // for them and the bot says nothing.
+  const personHandling = utils.isHumanHandling(
+    conversation.humanAt,
+    channelRow.config
+  );
   const willRun =
-    messageCap.allowed && !overSharedHardCap && !overParticipantLimit;
+    messageCap.allowed &&
+    !overSharedHardCap &&
+    !overParticipantLimit &&
+    !personHandling;
 
   // A re-sent batch whose earlier hand-off already transcribed a note gets
   // that transcript back: it was paid for and counted then.
@@ -506,11 +518,16 @@ const runTurn = async (
   // together or not at all and a note is never counted twice. Tracked per
   // organization, never billed (the turn a note feeds is), so a counting
   // failure is held to a savepoint rather than losing the rows.
+  let replacedRows = 0;
   const userMessageRows = await dbInstance.transaction(async tx => {
     // A re-sent batch's earlier rows go in the same transaction its own are
     // written in, so the record that its notes were counted is never missing.
     if (bufferBatchId) {
-      await replaceBufferedBatchRows(tx, conversation.id, bufferBatchId);
+      replacedRows = await replaceBufferedBatchRows(
+        tx,
+        conversation.id,
+        bufferBatchId
+      );
     }
     const rows = await tx
       .insert(db.schema.channelMessage)
@@ -522,8 +539,14 @@ const runTurn = async (
           conversationId: conversation.id,
           participantId: participant.id,
           metadata:
-            userMetadata || message.metadata
-              ? { ...userMetadata, ...message.metadata }
+            userMetadata || message.metadata || personHandling
+              ? {
+                  ...userMetadata,
+                  ...message.metadata,
+                  ...(personHandling
+                    ? { [PERSON_HANDLED_METADATA_KEY]: true }
+                    : {})
+                }
               : null
         }))
       )
@@ -541,6 +564,46 @@ const runTurn = async (
   });
   const userMessage = userMessageRows[userMessageRows.length - 1];
   record.userMessages = userMessageRows;
+
+  if (personHandling) {
+    // A question the bot asked before the person stepped in is dropped: the
+    // customer's next "yes" is meant for the person.
+    await claimPendingConfirmation(
+      dbInstance,
+      conversation,
+      participant.id,
+      false
+    ).catch(() => undefined);
+    // A re-sent batch replaced rows that were counted the first time.
+    const newRows = Math.max(0, userMessageRows.length - replacedRows);
+    await dbInstance
+      .update(db.schema.channelConversation)
+      .set({
+        messageCount: sql`(${db.schema.channelConversation.messageCount}::int + ${newRows})::int`,
+        lastMessageAt: new Date()
+      })
+      .where(eq(db.schema.channelConversation.id, conversation.id))
+      .catch(() => undefined);
+    await dbInstance
+      .update(db.schema.channel)
+      .set({
+        messageCount: sql`(${db.schema.channel.messageCount}::int + ${newRows})::int`
+      })
+      .where(eq(db.schema.channel.id, channelRow.id))
+      .catch(() => undefined);
+    return {
+      assistantText: '',
+      conversationId: conversation.id,
+      userMessageId: userMessage.id,
+      assistantMessageId: '',
+      attachments: [],
+      sources: [],
+      sourcesFooter: null,
+      sourceButtons: [],
+      confirmation: null,
+      silent: true
+    };
+  }
 
   // The inbound user message is recorded above regardless; if the org is over
   // its cap we reply with a one-line notice and skip the (costly) LLM
@@ -1520,6 +1583,19 @@ const runTurn = async (
     }
   }
 
+  // A person may have answered from their phone while the model worked. The
+  // reply is still recorded, since its actions ran, but it isn't sent over
+  // theirs.
+  const [fresh] = await dbInstance
+    .select({ humanAt: db.schema.channelConversation.humanAt })
+    .from(db.schema.channelConversation)
+    .where(eq(db.schema.channelConversation.id, conversation.id))
+    .limit(1);
+  const takenMeanwhile = utils.isHumanHandling(
+    fresh?.humanAt,
+    channelRow.config
+  );
+
   const [assistantMessage] = await dbInstance
     .insert(db.schema.channelMessage)
     .values({
@@ -1531,6 +1607,7 @@ const runTurn = async (
       tokensOut: totalTokensOut,
       latencyMs: totalLatency,
       metadata: {
+        ...(takenMeanwhile ? { [NOT_SENT_METADATA_KEY]: true } : {}),
         ...(sources.length > 0 ? { sources } : {}),
         ...(bufferBatchId ? { bufferBatchId } : {}),
         // What this turn asked the participant to confirm, and what became of
@@ -1570,7 +1647,7 @@ const runTurn = async (
   // participant can't answer a question they haven't been shown. It sits
   // beside other participants' open questions — never over them — and
   // questions past their time are swept out on the way.
-  if (heldCalls.length > 0) {
+  if (heldCalls.length > 0 && !takenMeanwhile) {
     const pending: PendingToolConfirmation = {
       id: crypto.randomUUID(),
       participantId: participant.id,
@@ -1718,7 +1795,8 @@ const runTurn = async (
     sources,
     sourcesFooter,
     sourceButtons,
-    confirmation: heldCalls.length > 0 ? 'asked' : answered ? 'answered' : null
+    confirmation: heldCalls.length > 0 ? 'asked' : answered ? 'answered' : null,
+    ...(takenMeanwhile ? { silent: true } : {})
   };
 };
 
@@ -1855,27 +1933,33 @@ export const hasOpenConfirmation = async (
   );
 };
 
+type DbExecutorLike = Pick<ReturnType<typeof db.create>, 'select'>;
+
 const upsertConversation = async (
   dbInstance: ReturnType<typeof db.create>,
   channelId: string,
   externalConversationId: string,
   title: string | null,
-  scope: string
+  scope: string,
+  // Other spellings the chat may be stored under (a WhatsApp number the
+  // team's reply opened first).
+  aliases: string[] = []
 ) => {
-  const [existing] = await dbInstance
-    .select()
-    .from(db.schema.channelConversation)
-    .where(
-      and(
-        eq(db.schema.channelConversation.channelId, channelId),
-        eq(
-          db.schema.channelConversation.externalConversationId,
-          externalConversationId
+  const ids = [externalConversationId, ...aliases];
+  const find = (executor: DbExecutorLike) =>
+    executor
+      .select()
+      .from(db.schema.channelConversation)
+      .where(
+        and(
+          eq(db.schema.channelConversation.channelId, channelId),
+          inArray(db.schema.channelConversation.externalConversationId, ids)
         )
       )
-    )
-    .limit(1);
+      .limit(1)
+      .then(rows => rows[0]);
 
+  const existing = await find(dbInstance);
   if (existing) {
     const patch: Record<string, unknown> = {};
     if (title && existing.title !== title) patch.title = title;
@@ -1891,24 +1975,24 @@ const upsertConversation = async (
     return existing;
   }
 
-  const [created] = await dbInstance
-    .insert(db.schema.channelConversation)
-    .values({
-      channelId,
-      externalConversationId,
-      title,
-      scope
-    })
-    .returning();
-
-  await dbInstance
-    .update(db.schema.channel)
-    .set({
-      conversationCount: sql`(${db.schema.channel.conversationCount}::int + 1)::int`
-    })
-    .where(eq(db.schema.channel.id, channelId));
-
-  return created;
+  // Opened under a lock, so a reply from the team arriving at the same time
+  // can't open the same chat twice.
+  return dbInstance.transaction(async tx => {
+    await db.channels.lockConversation(tx, channelId, externalConversationId);
+    const raced = await find(tx);
+    if (raced) return raced;
+    const [created] = await tx
+      .insert(db.schema.channelConversation)
+      .values({ channelId, externalConversationId, title, scope })
+      .returning();
+    await tx
+      .update(db.schema.channel)
+      .set({
+        conversationCount: sql`(${db.schema.channel.conversationCount}::int + 1)::int`
+      })
+      .where(eq(db.schema.channel.id, channelId));
+    return created;
+  });
 };
 
 const upsertParticipant = async (
@@ -1966,6 +2050,8 @@ const readParticipantUsage = async (
         ),
         sql`(${db.schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`,
         sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST}`,
+        // What the team wrote isn't a bot reply.
+        sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM}`,
         gt(
           db.schema.channelMessage.createdAt,
           new Date(Date.now() - utils.PARTICIPANT_DAILY_LIMIT_WINDOW_MS)
@@ -2122,6 +2208,14 @@ const loadRecentHistory = async (
         withoutConfirmationSummary(r.content || '', r.metadata)
       )
     });
+    // Messages a person on the team took care of: the bot didn't answer
+    // them, and mustn't act on them as if they were still waiting.
+    if (
+      isPersonHandledMessage(r.metadata) &&
+      !isPersonHandledMessage(kept[i + 1]?.metadata)
+    ) {
+      history.push({ role: 'assistant', content: PERSON_HANDLED_NOTE });
+    }
     // A failed turn has no answer of its own; this one stands in for the
     // error the customer was shown, after the last of its messages.
     if (
@@ -2143,11 +2237,32 @@ const sentBy = (metadata: unknown, content: string): string => {
   if (source === db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST) {
     return `(A test the owner sent to themselves of a trigger message on ${String(meta?.[source] ?? '')}:) ${content}`;
   }
+  if (meta?.[NOT_SENT_METADATA_KEY] === true) {
+    return `(Not sent: a person on the business's team answered first, so the customer never saw this. Anything it says was done, was done.) ${content}`;
+  }
+  if (source === utils.CHANNEL_MESSAGE_SOURCE_TEAM) {
+    return `(Written by a person on the business's team:) ${content}`;
+  }
   if (source !== 'function' && source !== 'trigger') return content;
   return `(Sent automatically by the business's ${source} ${String(meta?.[source] ?? '')}:) ${content}`;
 };
 
 const TURN_FAILED_METADATA_KEY = 'turnFailed';
+
+// On a customer's message that came in while a person on the team had the
+// chat, so the bot stayed quiet.
+const PERSON_HANDLED_METADATA_KEY = 'handledByPerson';
+
+// On a reply the bot wrote but didn't send, because a person answered first.
+const NOT_SENT_METADATA_KEY = 'notSent';
+
+const PERSON_HANDLED_NOTE =
+  "(Not answered by you: a person on the business's team was handling the chat when these messages came in. Do not carry out what they asked unless the customer asks again.)";
+
+const isPersonHandledMessage = (metadata: unknown): boolean =>
+  (metadata as Record<string, unknown> | null)?.[
+    PERSON_HANDLED_METADATA_KEY
+  ] === true;
 
 const FAILED_TURN_NOTE =
   '(Not done: this request failed with an error and the user was told something went wrong. Do not carry it out now unless the user asks for it again.)';

@@ -2,7 +2,7 @@
 title: Channels
 description: Deliver your assistant to real people on the apps they already use (Telegram, WhatsApp, Slack, and Discord), tune how it answers, and watch every conversation.
 order: 5
-updated: 2026-11-25
+updated: 2026-11-27
 ---
 
 **Channels** are how you put your assistant in front of other people. Everything
@@ -95,6 +95,11 @@ The **Overview** tab holds everything about one channel:
   dates) and uses it next time ("same address as always?"). It's off by default,
   works in private chats only, and customers can ask the bot to forget. You can
   clear it from a conversation.
+- **When a person steps in**: how long the bot stays quiet in a chat a person
+  on your team took: **2**, **6**, **12** (recommended, the default), **24** or
+  **48 hours** without a word from the team. On WhatsApp, also the keyword the
+  team sends to give the chat back (**#bot** by default). See
+  [Let a person take a chat](#let-a-person-take-a-chat).
 - **Activity**: the channel's conversation and message counts.
 - **Danger zone**: **Remove channel** disconnects it and deletes its
   conversation history. This can't be undone.
@@ -173,12 +178,32 @@ Select one to read the thread:
   page number for PDFs);
 - tags like **Voice note** or **Daily limit reached**;
 - with customer memory on, what the bot **remembers about this customer**, with
-  a **Forget** button.
+  a **Forget** button;
+- **Pause the bot here**, or **Give back to the bot** while a person has the
+  chat. Chats a person has carry a **Person** tag in the list.
 
 ![A conversation thread in the dashboard: the user's /start command and the assistant's answer listing the project's resources, tools and prompts](/images/channel-messages.webp)
 
 For numbers across all channels (conversations, messages, tools), see
 [Analytics](/docs/analytics/).
+
+### Let a person take a chat
+
+Select **Pause the bot here** in a conversation and the bot stops answering
+that chat. It keeps every message the customer sends, so the thread stays
+whole, but replies to none of them. Any messages it was waiting to answer are
+dropped too. The bot takes the chat back when you select **Give back to the
+bot**, or by itself after the hours set in **When a person steps in** pass
+with no word from the team.
+
+On WhatsApp, if your number is also on the WhatsApp Business app (Meta calls
+this coexistence), what your team writes from the app or from WhatsApp Web
+shows up in the conversation, labeled **Team**. Writing in a chat pauses the
+bot there on its own. The bot reads those messages as the business speaking,
+so when it takes the chat back it doesn't ask again what your team already
+settled. To give the chat back from the phone, send the keyword (**#bot** by
+default) in it. The customer sees that message too, so you might pick one
+that reads naturally, like a sign-off.
 
 ## Connect any MCP client
 

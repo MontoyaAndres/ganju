@@ -1,0 +1,1 @@
+ALTER TABLE "channel_conversation" ADD COLUMN "human_at" timestamp;

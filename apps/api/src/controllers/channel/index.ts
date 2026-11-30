@@ -89,7 +89,17 @@ const create = async (c: Context<AppEnv>) => {
     userId: c.get('user').id,
     organizationId: c.req.param('organizationId')
   });
+  return c.json(await createChannel(c, currentValues));
+};
 
+type ChannelCreateValues = Awaited<
+  ReturnType<typeof utils.Schema.CHANNEL_CREATE.parseAsync>
+>;
+
+export const createChannel = async (
+  c: Context<AppEnv>,
+  currentValues: ChannelCreateValues
+) => {
   const dbInstance = db.create(c);
   const encryptionKey = utils.getCredentialEncryptionKey(c);
 
@@ -362,7 +372,7 @@ const create = async (c: Context<AppEnv>) => {
   }
 
   const { credentials: _c, webhookSecret: _w, ...safe } = result;
-  return c.json(safe);
+  return safe;
 };
 
 const update = async (c: Context<AppEnv>) => {
@@ -547,6 +557,45 @@ const listMessages = async (c: Context<AppEnv>) => {
       }))
     }))
   );
+};
+
+// Pause the bot in one chat for a person on the team, or give it back. A
+// paused chat goes back to the bot by itself after the channel's handback
+// hours, as if the team had written then.
+const setConversationHandler = async (c: Context<AppEnv>) => {
+  const body = await c.req.json().catch(() => ({}));
+  const currentValues =
+    await utils.Schema.CHANNEL_CONVERSATION_HANDLER.parseAsync({
+      channelId: c.req.param('channelId'),
+      conversationId: c.req.param('conversationId'),
+      projectId: c.req.param('projectId'),
+      userId: c.get('user').id,
+      organizationId: c.req.param('organizationId'),
+      handler: (body as { handler?: unknown }).handler
+    });
+  const dbInstance = db.create(c);
+  const channelRow = await loadProjectChannel(
+    dbInstance,
+    currentValues.projectId,
+    currentValues.channelId
+  );
+  if (!channelRow) return c.json({ error: 'Channel not found' }, 404);
+  const [updated] = await dbInstance
+    .update(db.schema.channelConversation)
+    .set({
+      humanAt: currentValues.handler === 'human' ? new Date() : null,
+      // A question the bot had open doesn't outlive the pause.
+      pendingToolConfirmation: null
+    })
+    .where(
+      and(
+        eq(db.schema.channelConversation.id, currentValues.conversationId),
+        eq(db.schema.channelConversation.channelId, channelRow.id)
+      )
+    )
+    .returning();
+  if (!updated) return c.json({ error: 'Conversation not found' }, 404);
+  return c.json(updated);
 };
 
 // Forget everything the bot remembers about one customer.
@@ -830,6 +879,7 @@ export const ChannelController = {
   listConversations,
   listMessages,
   clearParticipantMemory,
+  setConversationHandler,
   webhook,
   webhookVerify,
   discordIngest,

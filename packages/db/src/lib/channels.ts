@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
 
 import * as schema from './schema';
@@ -31,7 +31,13 @@ export const CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST = 'trigger-test' as const;
 export interface ChannelMessageSource {
   // A function's own ctx.channels call, a trigger's chat / customer message,
   // or the owner's test of a customer message, sent to themselves.
-  kind: 'function' | 'trigger' | typeof CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST;
+  // A person on the team: `name` is where they wrote from ('app' for the
+  // WhatsApp Business app or WhatsApp Web).
+  kind:
+    | 'function'
+    | 'trigger'
+    | typeof CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST
+    | typeof utils.CHANNEL_MESSAGE_SOURCE_TEAM;
   name: string;
 }
 
@@ -332,6 +338,134 @@ const record = async (
   return row.id;
 };
 
+/**
+ * Serializes work on one chat until the transaction ends, so a customer's
+ * message and the team's reply arriving together can't each open the chat.
+ * Keyed on every spelling of a WhatsApp number, so both land on one lock.
+ */
+export const lockConversation = async (
+  tx: DbExecutor,
+  channelId: string,
+  externalConversationId: string
+): Promise<void> => {
+  const key = [...utils.whatsappIdVariants(externalConversationId)].sort()[0];
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`conversation:${channelId}:${key}`}))`
+  );
+};
+
+/**
+ * A message a person on the team wrote in a customer's chat from the WhatsApp
+ * Business app or WhatsApp Web: recorded as the business's, and the chat
+ * passes to a person, or back to the bot when it is the handback keyword. The
+ * chat is opened if the team wrote first. Null when Meta sent it before.
+ */
+export const recordTeamMessage = async (
+  executor: DbExecutor,
+  input: {
+    channel: { id: string; config: unknown };
+    // The customer's number as the echo gives it.
+    externalConversationId: string;
+    title: string;
+    externalMessageId: string;
+    text: string;
+    now?: Date;
+  }
+): Promise<{ conversationId: string; handback: boolean } | null> => {
+  const now = input.now ?? new Date();
+  const handback = utils.isHandbackKeyword(input.text, input.channel.config);
+  // Meta may spell a number differently from the customer's own messages
+  // (Mexico's 52 and 521): the chat is found under any spelling.
+  const ids = utils.whatsappIdVariants(input.externalConversationId);
+  return executor.transaction(async tx => {
+    await lockConversation(tx, input.channel.id, input.externalConversationId);
+    const [seen] = await tx
+      .select({ id: schema.channelMessage.id })
+      .from(schema.channelMessage)
+      .innerJoin(
+        schema.channelConversation,
+        eq(schema.channelConversation.id, schema.channelMessage.conversationId)
+      )
+      .where(
+        and(
+          eq(schema.channelConversation.channelId, input.channel.id),
+          eq(schema.channelMessage.externalMessageId, input.externalMessageId)
+        )
+      )
+      .limit(1);
+    if (seen) return null;
+
+    const conversation = await openConversation(
+      tx,
+      input.channel.id,
+      ids,
+      input.title
+    );
+    const [participant] = await tx
+      .select({ id: schema.channelParticipant.id })
+      .from(schema.channelParticipant)
+      .where(
+        and(
+          eq(schema.channelParticipant.channelId, input.channel.id),
+          inArray(schema.channelParticipant.externalUserId, ids)
+        )
+      )
+      .limit(1);
+    await record(tx, {
+      channelId: input.channel.id,
+      conversationId: conversation.id,
+      participantId: participant?.id ?? null,
+      content: input.text,
+      externalMessageId: input.externalMessageId,
+      source: { kind: utils.CHANNEL_MESSAGE_SOURCE_TEAM, name: 'app' }
+    });
+    await tx
+      .update(schema.channelConversation)
+      // A question the bot had open is dropped with it: the customer's
+      // next "yes" is meant for the person.
+      .set({ humanAt: handback ? null : now, pendingToolConfirmation: null })
+      .where(eq(schema.channelConversation.id, conversation.id));
+    return { conversationId: conversation.id, handback };
+  });
+};
+
+// The chat under the first of `ids` it is stored as, or a new one under the
+// first of them.
+const openConversation = async (
+  executor: DbExecutor,
+  channelId: string,
+  ids: string[],
+  title: string
+) => {
+  const [existing] = await executor
+    .select({ id: schema.channelConversation.id })
+    .from(schema.channelConversation)
+    .where(
+      and(
+        eq(schema.channelConversation.channelId, channelId),
+        inArray(schema.channelConversation.externalConversationId, ids)
+      )
+    )
+    .limit(1);
+  if (existing) return existing;
+  const [created] = await executor
+    .insert(schema.channelConversation)
+    .values({
+      channelId,
+      externalConversationId: ids[0],
+      title,
+      scope: constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+    })
+    .returning({ id: schema.channelConversation.id });
+  await executor
+    .update(schema.channel)
+    .set({
+      conversationCount: sql`(${schema.channel.conversationCount}::int + 1)::int`
+    })
+    .where(eq(schema.channel.id, channelId));
+  return created;
+};
+
 type TemplateRow = typeof schema.channelWhatsappTemplate.$inferSelect;
 
 const findTemplate = async (
@@ -507,8 +641,9 @@ export const listApprovedTemplates = async (
 };
 
 const notLimitNotice = sql`(${schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`;
-// An owner's test sends go to their own chat and don't use up the limit.
-const notTriggerTest = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST}`;
+// An owner's test sends go to their own chat, and what the team wrote isn't
+// the bot's: neither uses up the limit.
+const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM}`;
 
 /**
  * Messages a customer the bot has spoken with, in their private chat. On
@@ -605,7 +740,7 @@ export const sendToParticipant = async (
           eq(schema.channelMessage.participantId, participant.id),
           eq(schema.channelMessage.role, constants.ROLE_MESSAGE_ASSISTANT),
           notLimitNotice,
-          notTriggerTest,
+          countsTowardLimit,
           gt(
             schema.channelMessage.createdAt,
             new Date(now.getTime() - utils.PARTICIPANT_DAILY_LIMIT_WINDOW_MS)

@@ -34,6 +34,94 @@ export const whatsappMessageChange = <V extends WhatsappAddressedValue>(
       return !to || to === phoneNumberId;
     })?.value;
 
+export interface WhatsappEchoValue {
+  metadata?: { phone_number_id?: string };
+  message_echoes?: Array<{
+    id?: string;
+    to?: string;
+    type?: string;
+    text?: { body?: string };
+    image?: { caption?: string };
+    video?: { caption?: string };
+    document?: { caption?: string; filename?: string };
+  }>;
+}
+
+export interface WhatsappEcho {
+  id: string;
+  // The customer's wa_id: the conversation it belongs to.
+  to: string;
+  // What was written: the text, a caption, or the kind of file sent.
+  text: string;
+}
+
+/**
+ * The ways one WhatsApp number can be written. Meta keeps the old mobile
+ * prefix for some countries in one place and drops it in another: Mexico
+ * (52 / 521), Argentina (54 / 549) and Brazil's ninth digit (55 DD 9...). The
+ * number as given comes first.
+ */
+export const whatsappIdVariants = (id: string): string[] => {
+  const out = [id];
+  if (!/^\d+$/.test(id)) return out;
+  const swap = (short: string, long: string, length: number) => {
+    if (id.length === length + 1 && id.startsWith(long)) {
+      out.push(short + id.slice(long.length));
+    } else if (id.length === length && id.startsWith(short)) {
+      out.push(long + id.slice(short.length));
+    }
+  };
+  swap('52', '521', 12);
+  swap('54', '549', 12);
+  if (id.startsWith('55')) {
+    const area = id.slice(2, 4);
+    const rest = id.slice(4);
+    if (id.length === 13 && rest.startsWith('9')) {
+      out.push(`55${area}${rest.slice(1)}`);
+    } else if (id.length === 12) {
+      out.push(`55${area}9${rest}`);
+    }
+  }
+  return out;
+};
+
+const ECHO_CAPTIONED = ['image', 'video', 'document'] as const;
+// Changes to a message already sent, not a new one.
+const ECHO_SKIPPED = ['edit', 'revoke'];
+
+/**
+ * Messages the team sent from the WhatsApp Business app or WhatsApp Web on
+ * this channel's number (`smb_message_echoes`, only sent for a number in
+ * coexistence). Any kind counts, a voice note or a sticker as much as text,
+ * since each means a person is answering. Edits and deletions are left out.
+ * An echo without the customer's number can't be matched to a conversation
+ * and is left out too.
+ */
+export const whatsappEchoes = (
+  payload: WhatsappWebhookEnvelope<WhatsappEchoValue>,
+  phoneNumberId: string
+): WhatsappEcho[] =>
+  (payload.entry ?? [])
+    .flatMap(entry => entry.changes ?? [])
+    .filter(change => {
+      if (change.field !== 'smb_message_echoes') return false;
+      const to = change.value?.metadata?.phone_number_id;
+      return !to || to === phoneNumberId;
+    })
+    .flatMap(change => change.value?.message_echoes ?? [])
+    .flatMap(echo => {
+      if (!echo.id || !echo.to || !echo.type) return [];
+      if (ECHO_SKIPPED.includes(echo.type)) return [];
+      const captioned = ECHO_CAPTIONED.find(kind => kind === echo.type);
+      const text =
+        echo.type === 'text'
+          ? echo.text?.body?.trim()
+          : captioned
+            ? echo[captioned]?.caption?.trim()
+            : null;
+      return [{ id: echo.id, to: echo.to, text: text || `[${echo.type}]` }];
+    });
+
 /**
  * The changes with one of `fields` from this channel's business account. An
  * entry without an id, or a channel that hasn't saved its account, keeps

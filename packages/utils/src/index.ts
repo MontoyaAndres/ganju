@@ -399,8 +399,22 @@ import {
 } from './whatsappTemplates';
 import {
   whatsappMessageChange,
-  whatsappAccountChanges
+  whatsappAccountChanges,
+  whatsappEchoes,
+  whatsappIdVariants
 } from './whatsappWebhook';
+import type { WhatsappEcho } from './whatsappWebhook';
+import {
+  HANDBACK_AFTER_HOURS_DEFAULT,
+  HANDBACK_AFTER_HOURS_MAX,
+  HANDBACK_KEYWORD_DEFAULT,
+  HANDBACK_KEYWORD_MAX,
+  CHANNEL_MESSAGE_SOURCE_TEAM,
+  resolveHandbackAfterHours,
+  resolveHandbackKeyword,
+  isHandbackKeyword,
+  isHumanHandling
+} from './channelHandoff';
 import type {
   WhatsappTemplateCategory,
   WhatsappTemplateDraft,
@@ -440,6 +454,17 @@ export const utils = {
   whatsappSendError,
   whatsappMessageChange,
   whatsappAccountChanges,
+  whatsappEchoes,
+  whatsappIdVariants,
+  HANDBACK_AFTER_HOURS_DEFAULT,
+  HANDBACK_AFTER_HOURS_MAX,
+  HANDBACK_KEYWORD_DEFAULT,
+  HANDBACK_KEYWORD_MAX,
+  CHANNEL_MESSAGE_SOURCE_TEAM,
+  resolveHandbackAfterHours,
+  resolveHandbackKeyword,
+  isHandbackKeyword,
+  isHumanHandling,
   getEnv,
   fetcher,
   constants,
@@ -659,6 +684,7 @@ export const utils = {
 };
 
 export type {
+  WhatsappEcho,
   ParticipantMemory,
   ParticipantMemoryUpdate,
   InstructionWarning,

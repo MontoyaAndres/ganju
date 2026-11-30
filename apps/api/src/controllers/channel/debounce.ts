@@ -163,13 +163,13 @@ export const claimBufferedBatch = async (
 // transaction that writes the retry's own. Their transcripts were handed to
 // the retry by claimBufferedBatch, and carried onto the new rows, which is
 // what keeps a note from being counted twice however many times it is
-// re-sent.
+// re-sent. Returns how many rows it removed.
 export const replaceBufferedBatchRows = async (
   tx: DbExecutor,
   conversationId: string,
   batchId: string
-): Promise<void> => {
-  await tx
+): Promise<number> => {
+  const removed = await tx
     .delete(db.schema.channelMessage)
     .where(
       and(
@@ -177,7 +177,9 @@ export const replaceBufferedBatchRows = async (
         eq(db.schema.channelMessage.role, utils.constants.ROLE_MESSAGE_USER),
         sql`${db.schema.channelMessage.metadata}->>'bufferBatchId' = ${batchId}`
       )
-    );
+    )
+    .returning({ id: db.schema.channelMessage.id });
+  return removed.length;
 };
 
 // A buffered batch as the runner wants it.

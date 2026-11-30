@@ -18,6 +18,7 @@ import {
   CatalogController,
   ChannelController,
   WhatsappTemplateController,
+  WhatsappSignupController,
   GoogleDriveController,
   GoogleCalendarController,
   CalcomController,
@@ -802,6 +803,21 @@ app
     '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/message',
     UserMiddleware.verify,
     ChannelController.listMessages
+  )
+  .get(
+    '/organization/:organizationId/project/:projectId/whatsapp-signup',
+    UserMiddleware.verify,
+    WhatsappSignupController.config
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/whatsapp-signup',
+    UserMiddleware.verify,
+    WhatsappSignupController.connect
+  )
+  .put(
+    '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/handler',
+    UserMiddleware.verify,
+    ChannelController.setConversationHandler
   )
   .delete(
     '/organization/:organizationId/project/:projectId/channel/:channelId/participant/:participantId/memory',

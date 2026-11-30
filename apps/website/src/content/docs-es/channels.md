@@ -2,7 +2,7 @@
 title: Canales
 description: Lleva tu asistente a personas reales en las apps que ya usan (Telegram, WhatsApp, Slack y Discord), ajusta cómo responde y mira cada conversación.
 order: 5
-updated: 2026-11-25
+updated: 2026-11-27
 ---
 
 Los **canales** son la forma de poner tu asistente frente a otras personas. Todo
@@ -100,6 +100,12 @@ La pestaña **Resumen** reúne todo sobre un canal:
   importantes) y lo usa la próxima vez («¿a la misma dirección de siempre?»).
   Está desactivada por defecto, funciona solo en chats privados y el cliente
   puede pedirle al bot que olvide. Tú puedes borrarla desde una conversación.
+- **Cuando una persona interviene**: cuánto tiempo se queda callado el bot en
+  un chat que tomó alguien de tu equipo: **2**, **6**, **12** (recomendado, el
+  valor por defecto), **24** o **48 horas** sin mensajes del equipo. En
+  WhatsApp, también la palabra clave que envía el equipo para devolver el chat
+  (**#bot** por defecto). Mira
+  [Deja que una persona tome un chat](#deja-que-una-persona-tome-un-chat).
 - **Actividad**: la cuenta de conversaciones y mensajes del canal.
 - **Zona de riesgo**: **Eliminar canal** lo desconecta y borra su historial de
   conversaciones. No se puede deshacer.
@@ -183,12 +189,33 @@ y cuándo llegó el último. Selecciona uno para leer el hilo:
   número de página en los PDF);
 - etiquetas como **Nota de voz** o **Límite diario alcanzado**;
 - con la memoria de clientes activada, **Lo que recuerda de este cliente**, con
-  un botón **Olvidar**.
+  un botón **Olvidar**;
+- **Pausar el bot aquí**, o **Devolver al bot** mientras una persona tiene el
+  chat. Los chats que tiene una persona llevan la etiqueta **Persona** en la
+  lista.
 
 ![Un hilo de conversación en el panel: el comando /start del usuario y la respuesta del asistente con los recursos, herramientas y prompts del proyecto](/images/channel-messages.webp)
 
 Para ver números de todos los canales (conversaciones, mensajes, herramientas),
 mira [Analítica](/es/docs/analytics/).
+
+### Deja que una persona tome un chat
+
+Selecciona **Pausar el bot aquí** en una conversación y el bot deja de
+responder ese chat. Guarda cada mensaje que envía el cliente, así el hilo
+queda completo, pero no responde ninguno. Los mensajes que tenía pendientes
+por responder también se descartan. El bot retoma el chat cuando seleccionas
+**Devolver al bot**, o solo, cuando pasan las horas de **Cuando una persona
+interviene** sin mensajes del equipo.
+
+En WhatsApp, si tu número también está en la app WhatsApp Business (Meta lo
+llama coexistencia), lo que tu equipo escribe desde la app o desde WhatsApp Web
+aparece en la conversación con la etiqueta **Equipo**. Escribir en un chat
+pausa el bot ahí automáticamente. El bot lee esos mensajes como la voz del
+negocio, así que cuando retoma el chat no vuelve a preguntar lo que tu equipo
+ya resolvió. Para devolver el chat desde el celular, envía la palabra clave
+(**#bot** por defecto) en él. El cliente también ve ese mensaje, así que
+conviene elegir una que suene natural, como una despedida.
 
 ## Conecta cualquier cliente MCP
 

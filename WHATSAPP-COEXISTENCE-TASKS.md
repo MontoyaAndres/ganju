@@ -78,43 +78,76 @@ Embedded Signup, then use the number from the business's own Meta app.
   - [ ] with Meta's own business agent switched on in the app, whether it
         and our bot both answer the same chat (and how to keep it off);
   - [ ] a personal WhatsApp number moved to the Business app keeps its chats.
+- [ ] First try without a provider: our own Meta app's Embedded Signup with
+      the WhatsApp Business app option, on the dev app, with our own number.
+      Built: **Connect with Meta** in the WhatsApp channel form
+      (`whatsapp-signup` routes; needs `META_APP_ID`, `META_APP_SECRET`,
+      `META_WHATSAPP_SIGNUP_CONFIG_ID` on the API). It trades the code for
+      the business token, creates the channel, points the account's webhooks
+      at it (`override_callback_uri`) and asks for the contacts and history
+      sync (logged as `whatsapp-sync-event`, not imported). Only a number on
+      the WhatsApp Business app is accepted; a new number would also need
+      registering with a PIN, not built. Twilio's signup
+      deletes the app account, so it's out; 360dialog direct is the fallback.
 - [ ] Record what Meta bills: bot replies, replies from our inbox (API),
       replies from the app (expected free), templates to the team.
 
 ## 1. Receive the team's messages (`smb_message_echoes`)
 
-- [ ] Parse `smb_message_echoes` in `handleWhatsappWebhook`: text, media
-      caption, voice. Route by `phone_number_id` like inbound messages.
-- [ ] Store each as a business-side message on the customer's conversation,
-      marked as written by a person (source `app`), deduped on the wamid.
-- [ ] Never run a bot turn for an echo.
-- [ ] The model sees these messages in history as the business speaking, so
-      after a handback it doesn't repeat questions or contradict the team.
-- [ ] Show them in the dashboard conversation, labelled as the team.
-- [ ] Confirm whether Meta echoes messages our own app sent through the API.
-      If it does, skip them by wamid so the bot doesn't pause itself.
+- [x] Parse `smb_message_echoes` in `handleWhatsappWebhook`: every kind
+      counts as the team answering; text and captions are kept, anything else
+      is stored as `[audio]`, `[sticker]` and so on. Edits and deletions are
+      skipped. Routed by `phone_number_id` like inbound messages.
+- [x] The chat is found under any spelling of the number (Mexico 52/521,
+      Argentina 54/549, Brazil's ninth digit), and opened under a lock so a
+      team reply and a customer message can't open it twice.
+- [ ] On the spike number, check whether Meta echoes the app's automatic
+      messages (greeting, away, quick replies). If it does, every new chat
+      would pause the bot: tell them apart, or have the business turn them
+      off.
+- [ ] On the spike number, check which spelling `message_echoes[].to` uses
+      against the customer's `from`, for a Mexican number if we can.
+- [x] Store each as a business-side message on the customer's conversation
+      (source `team`, `team: app`), deduped on the wamid. A chat the team
+      starts is opened then. Not counted toward the per-customer limit.
+- [x] Never run a bot turn for an echo.
+- [x] The model sees these messages in history as the business speaking
+      ("Written by a person on the business's team").
+- [x] Show them in the dashboard conversation, labelled **Team**.
+- [ ] Confirm on the spike number whether Meta echoes messages our own app
+      sent through the API. Meta's reference only lists messages sent from
+      the app or a companion device, so we expect not. Function and trigger
+      sends are deduped by wamid already; the bot's own replies are not
+      stored with their wamid, so an echo of those would pause the bot.
 
 ## 2. Per-conversation pause (the bot goes quiet when a person steps in)
 
-- [ ] State on `channel_conversation`: who handles it (`bot` or `human`),
-      since when, assigned member, and when it returns to the bot.
-- [ ] Any human reply (echo from the app or Web, or a reply from the inbox)
-      switches the chat to `human`. Inbound customer messages are still
-      stored but no turn runs.
+- [x] State on `channel_conversation`: `human_at` (migration 0101), when
+      the team last wrote or the bot was paused; null while the bot answers.
+      It returns to the bot once `handbackAfterHours` pass. Assigned member
+      waits for section 5.
+- [x] An echo from the app or Web switches the chat to a person (inbox
+      replies once section 5 exists). Inbound customer messages are still
+      stored but no turn runs, and no read receipt or typing bubble is sent.
+      They're marked, and the bot's history says a person handled them, so
+      after the handback it doesn't act on them unless asked again.
 - [ ] Ways back to the bot:
-  - [ ] a button in the inbox;
-  - [ ] a short message from the team in that chat (a keyword, configurable);
-  - [ ] automatically after N hours without a human message (configurable per
-        channel, with a sensible default).
+  - [x] **Pause the bot here** / **Give back to the bot** in the dashboard
+        conversation (every platform; `PUT .../conversation/:id/handler`);
+  - [x] the keyword sent alone in the chat (`handbackKeyword`, default
+        `#bot`, set in channel settings on WhatsApp);
+  - [x] automatically after N hours without a team message
+        (`handbackAfterHours`, 2 to 48 in the UI, default 12).
 - [ ] A handoff tool the bot can call when it finishes the intake or the
       customer asks for a person: it switches the chat to `human`, writes a
       summary and fires the team notification (section 6).
-- [ ] Debounced batches already buffered when the switch happens are dropped,
-      not answered.
+- [x] Debounced batches already buffered when the switch happens are dropped,
+      not answered (the runner records them and stays quiet).
 - [ ] Bot instructions can say when to hand off (asked for a price, asked
       for a person, intake finished), and the Assistant knows how to set it.
-- [ ] Metering: human messages and handoffs are not assistant replies
-      (`countAsMessage: false`).
+- [x] Metering: team messages never go through a turn, so they aren't
+      counted or billed; a silenced customer message isn't either.
+      (Handoffs: with the tool.)
 
 ## 3. History and contacts sync
 

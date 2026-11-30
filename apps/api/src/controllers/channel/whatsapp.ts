@@ -1,5 +1,5 @@
 import { Context } from 'hono';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db, utils as dbUtils } from '@ganju/db';
 import { utils } from '@ganju/utils';
 import type {
@@ -25,6 +25,7 @@ import type {
   ChannelBufferEnvelope
 } from '@ganju/utils';
 import type { WhatsappTemplateTransition } from '@ganju/db';
+import type { WhatsappEcho } from '@ganju/utils';
 import type { AppEnv, Bindings } from '../../types';
 
 const WHATSAPP_BASE = `${utils.constants.WHATSAPP_API_BASE}/${utils.constants.WHATSAPP_API_VERSION}`;
@@ -273,6 +274,30 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
     );
   }
 
+  // Contacts and past chats a number on the WhatsApp Business app shares once
+  // after connecting. Not imported yet; logged so a connection can be checked.
+  for (const change of utils.whatsappAccountChanges(
+    payload,
+    credentials.businessAccountId,
+    ['history', 'smb_app_state_sync']
+  )) {
+    console.log('whatsapp-sync-event', channelRow.id, change.field);
+  }
+
+  // What the team wrote from the WhatsApp Business app or WhatsApp Web on
+  // this number. Kept while the bot is paused too, so the chat stays whole.
+  const echoes = utils.whatsappEchoes(payload, credentials.phoneNumberId);
+  if (echoes.length > 0) {
+    c.executionCtx.waitUntil(
+      recordTeamEchoes(c, channelRow, echoes).catch(err =>
+        dbUtils.handleError(c, err, {
+          service: utils.constants.SERVICE_NAME_API,
+          metadata: { source: 'whatsapp-echo', channelId: channelRow.id }
+        })
+      )
+    );
+  }
+
   if (channelRow.status !== utils.constants.STATUS_ACTIVE) {
     return c.json({ ok: true, skipped: 'disabled' });
   }
@@ -384,6 +409,23 @@ const applyTemplateChanges = async (
   await notifyStoppedTemplates(c, executor, transitions);
 };
 
+const recordTeamEchoes = async (
+  c: Context<AppEnv>,
+  channelRow: { id: string; config: unknown },
+  echoes: WhatsappEcho[]
+): Promise<void> => {
+  const dbInstance = db.create(c);
+  for (const echo of echoes) {
+    await db.channels.recordTeamMessage(dbInstance, {
+      channel: channelRow,
+      externalConversationId: echo.to,
+      title: `DM · ${echo.to}`,
+      externalMessageId: echo.id,
+      text: echo.text
+    });
+  }
+};
+
 // Has this wamid already been recorded for the channel? Scoped through the
 // conversation so the lookup rides the conversationId index. Used to drop Meta's
 // webhook resends (it has no x-slack-retry-num equivalent).
@@ -412,6 +454,28 @@ const isMessageAlreadyHandled = async (
   return !!existing;
 };
 
+const isPersonHandling = async (
+  c: Context<AppEnv>,
+  channelRow: { id: string; config: unknown },
+  externalConversationId: string
+): Promise<boolean> => {
+  const [row] = await db
+    .create(c)
+    .select({ humanAt: db.schema.channelConversation.humanAt })
+    .from(db.schema.channelConversation)
+    .where(
+      and(
+        eq(db.schema.channelConversation.channelId, channelRow.id),
+        inArray(
+          db.schema.channelConversation.externalConversationId,
+          utils.whatsappIdVariants(externalConversationId)
+        )
+      )
+    )
+    .limit(1);
+  return utils.isHumanHandling(row?.humanAt, channelRow.config);
+};
+
 interface IncomingWhatsappMessage {
   from: string;
   messageId: string;
@@ -426,11 +490,18 @@ const processWhatsappMessage = async (
   credentials: WhatsappCredentials,
   message: IncomingWhatsappMessage
 ): Promise<void> => {
-  // Show the user we received it (best-effort read receipt + typing bubble).
-  await markReadWithTyping(credentials, message.messageId);
+  // Show the user we received it (best-effort read receipt + typing bubble),
+  // unless a person has the chat: they read it on their phone, and a bubble
+  // with no reply after it would mislead the customer.
+  const personHandling = await isPersonHandling(c, channelRow, message.from);
+  if (!personHandling) {
+    await markReadWithTyping(credentials, message.messageId);
+  }
 
   const cleanText = message.text.trim();
-  const slashCommand = message.voice ? null : parseSlashCommandText(cleanText);
+  // With a person on the chat a command is kept as a plain message for them.
+  const slashCommand =
+    message.voice || personHandling ? null : parseSlashCommandText(cleanText);
 
   if (slashCommand?.name === utils.constants.BOT_COMMAND_LINK) {
     // WhatsApp Cloud API conversations are always 1:1, so a link code is never

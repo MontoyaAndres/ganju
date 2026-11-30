@@ -190,6 +190,33 @@ const en = {
   memoryRemembered: 'Remembered about this customer',
   memoryForget: 'Forget',
 
+  handbackLabel: 'When a person steps in',
+  handbackHelp:
+    'When someone on your team writes to a customer from the WhatsApp Business app or WhatsApp Web on this number, or you pause the bot in a conversation, the bot stops answering that chat. It takes the chat back after this long without a word from the team, or when the team sends the keyword in the chat.',
+  handbackHoursValue: '{count} hours later',
+  handbackHoursRecommended: '{count} hours later (recommended)',
+  handbackKeyword: 'Keyword to give the chat back',
+  personHandling: 'A person is handling this chat',
+  personHandlingHint:
+    'The bot keeps the messages but stays quiet until it gets the chat back.',
+  returnToBot: 'Give back to the bot',
+  pauseBotHere: 'Pause the bot here',
+  tagPerson: 'Person',
+  roleTeam: 'Team',
+
+  signupLabel: 'Connect with Meta',
+  signupHint:
+    'Log in to Meta, pick your business and scan the QR code with the phone that has the number. It stays on the WhatsApp Business app and the bot answers on it too.',
+  signupButton: 'Connect with Meta',
+  signupBusy: 'Connecting…',
+  signupOrManual: 'Or connect it with a token:',
+  signupPartial:
+    "The channel was created, but Meta didn't take every setting. Check the Callback URL below.",
+  signupUnavailable: "Meta's window didn't open. Try again.",
+  signupIncomplete:
+    "Meta didn't say which number was connected. Open the window again and finish every step.",
+  tagNotSent: 'Not sent · a person answered first',
+
   tagVoiceNote: 'Voice note',
   tagVoiceNoteUnreadable: 'Voice note · not understood',
   tagVoiceNoteSkipped: 'Voice note · not transcribed',
@@ -266,6 +293,10 @@ const en = {
   toastMemoryOff: 'The bot will no longer remember customers',
   toastMemoryCleared: 'Forgotten',
   toastMemoryClearFailed: 'Failed to clear what the bot remembers',
+  toastHandbackUpdated: 'Saved',
+  toastHandlerHuman: 'The bot is paused in this chat',
+  toastHandlerBot: 'The bot answers this chat again',
+  toastHandlerFailed: 'Failed to update this chat',
   toastChannelConnected: 'Channel connected',
   toastChannelCreateFailed: 'Failed to create channel',
   toastChannelEnabled: 'Channel enabled',
@@ -454,6 +485,33 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     memoryRemembered: 'Lo que recuerda de este cliente',
     memoryForget: 'Olvidar',
 
+    handbackLabel: 'Cuando una persona interviene',
+    handbackHelp:
+      'Cuando alguien de tu equipo le escribe a un cliente desde la app WhatsApp Business o WhatsApp Web con este número, o pausas el bot en una conversación, el bot deja de responder ese chat. Lo retoma después de este tiempo sin mensajes del equipo, o cuando el equipo envía la palabra clave en el chat.',
+    handbackHoursValue: '{count} horas después',
+    handbackHoursRecommended: '{count} horas después (recomendado)',
+    handbackKeyword: 'Palabra clave para devolver el chat',
+    personHandling: 'Una persona está atendiendo este chat',
+    personHandlingHint:
+      'El bot guarda los mensajes pero no responde hasta que le devuelvan el chat.',
+    returnToBot: 'Devolver al bot',
+    pauseBotHere: 'Pausar el bot aquí',
+    tagPerson: 'Persona',
+    roleTeam: 'Equipo',
+
+    signupLabel: 'Conectar con Meta',
+    signupHint:
+      'Inicia sesión en Meta, elige tu negocio y escanea el código QR con el celular que tiene el número. El número sigue en la app WhatsApp Business y el bot también responde en él.',
+    signupButton: 'Conectar con Meta',
+    signupBusy: 'Conectando…',
+    signupOrManual: 'O conéctalo con un token:',
+    signupPartial:
+      'El canal se creó, pero Meta no aceptó todos los ajustes. Revisa la Callback URL abajo.',
+    signupUnavailable: 'No se abrió la ventana de Meta. Inténtalo de nuevo.',
+    signupIncomplete:
+      'Meta no indicó qué número se conectó. Abre la ventana de nuevo y completa todos los pasos.',
+    tagNotSent: 'No enviado · una persona respondió primero',
+
     tagVoiceNote: 'Nota de voz',
     tagVoiceNoteUnreadable: 'Nota de voz · no se entendió',
     tagVoiceNoteSkipped: 'Nota de voz · sin transcribir',
@@ -522,6 +580,10 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     toastMemoryOff: 'El bot ya no recordará a los clientes',
     toastMemoryCleared: 'Olvidado',
     toastMemoryClearFailed: 'No pudimos borrar lo que recuerda el bot',
+    toastHandbackUpdated: 'Guardado',
+    toastHandlerHuman: 'El bot quedó pausado en este chat',
+    toastHandlerBot: 'El bot vuelve a responder este chat',
+    toastHandlerFailed: 'No pudimos actualizar este chat',
     toastChannelConnected: 'Canal conectado',
     toastChannelCreateFailed: 'No pudimos crear el canal',
     toastChannelEnabled: 'Canal activado',

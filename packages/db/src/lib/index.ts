@@ -45,6 +45,8 @@ import {
   CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST,
   WHATSAPP_WINDOW_MS,
   sendToParticipant,
+  recordTeamMessage,
+  lockConversation,
   postToChat,
   listApprovedTemplates
 } from './channels';
@@ -172,6 +174,8 @@ export const channels = {
   CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST,
   WHATSAPP_WINDOW_MS,
   sendToParticipant,
+  recordTeamMessage,
+  lockConversation,
   postToChat,
   listApprovedTemplates
 };

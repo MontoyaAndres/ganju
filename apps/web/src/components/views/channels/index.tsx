@@ -29,6 +29,7 @@ import {
 import { Wrapper, UsageModalOverlay } from './styles';
 import { WhatsappTemplates } from './templates';
 import { BotInstructions } from './bot-instructions';
+import { WhatsappSignup } from './whatsapp-signup';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
@@ -99,6 +100,9 @@ interface Conversation {
   scope: string;
   messageCount: number;
   lastMessageAt: string | null;
+  // When a person on the team last wrote in the chat or the bot was paused
+  // there; null while the bot answers.
+  humanAt: string | null;
   createdAt: string;
 }
 
@@ -147,6 +151,8 @@ interface Message {
     sources?: Source[];
     voiceNote?: { transcribed?: boolean; skipped?: boolean; tooLong?: boolean };
     participantLimit?: number;
+    source?: string;
+    notSent?: boolean;
   } | null;
   participant: {
     id: string;
@@ -502,6 +508,7 @@ export const Channels = () => {
   const [savingDebounce, setSavingDebounce] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [clearingMemory, setClearingMemory] = useState(false);
+  const [savingHandler, setSavingHandler] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [statusUpdating, setStatusUpdating] = useState(false);
@@ -780,6 +787,48 @@ export const Channels = () => {
       snackbar.error(error?.message || t('toastChannelUpdateFailed'));
     } finally {
       setSavingConfig(false);
+    }
+  };
+
+  const handleConversationHandler = async (
+    channelId: string,
+    conversationId: string,
+    handler: 'bot' | 'human'
+  ) => {
+    if (savingHandler) return;
+    setSavingHandler(true);
+    try {
+      const data = await utils.fetcher({
+        url: `${apiBase}/${channelId}/conversation/${conversationId}/handler`,
+        config: {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ handler })
+        }
+      });
+      if (data && !data.error) {
+        const humanAt = (data as Conversation).humanAt ?? null;
+        setActiveConversation(prev =>
+          prev && prev.id === conversationId ? { ...prev, humanAt } : prev
+        );
+        setConversations(prev =>
+          prev.map(conv =>
+            conv.id === conversationId ? { ...conv, humanAt } : conv
+          )
+        );
+        snackbar.success(
+          t(handler === 'human' ? 'toastHandlerHuman' : 'toastHandlerBot')
+        );
+      } else {
+        snackbar.error(
+          typeof data?.error === 'string' ? data.error : t('toastHandlerFailed')
+        );
+      }
+    } catch {
+      snackbar.error(t('toastHandlerFailed'));
+    } finally {
+      setSavingHandler(false);
     }
   };
 
@@ -1397,6 +1446,26 @@ export const Channels = () => {
                 {createValues.platform ===
                   utils.constants.CHANNEL_PLATFORM_WHATSAPP && (
                   <>
+                    <WhatsappSignup
+                      projectBase={`/organization/${organizationId}/project/${projectId}`}
+                      llmId={
+                        createValues.llmId ===
+                        utils.constants.LLM_SYSTEM_DEFAULT
+                          ? null
+                          : createValues.llmId
+                      }
+                      disabled={submitting}
+                      onConnected={async channel => {
+                        setIsCreating(false);
+                        await fetchChannels();
+                        setSelectedChannel({
+                          ...(channel as unknown as Channel),
+                          hasCredentials: true
+                        });
+                        setActiveTab('overview');
+                        snackbar.success(t('toastChannelConnected'));
+                      }}
+                    />
                     <UI.Input
                       label={t('accessToken')}
                       name="accessToken"
@@ -1803,6 +1872,80 @@ export const Channels = () => {
                 </div>
 
                 <div className="panel-section">
+                  <p className="panel-section-label">{t('handbackLabel')}</p>
+                  <UI.Select
+                    label=""
+                    name="channelHandbackAfterHours"
+                    value={String(
+                      utils.resolveHandbackAfterHours(selectedChannel.config)
+                    )}
+                    disabled={savingConfig}
+                    helperText={t('handbackHelp')}
+                    options={[
+                      ...new Set([
+                        2,
+                        6,
+                        12,
+                        24,
+                        48,
+                        // A value saved elsewhere, shown so the field isn't
+                        // blank.
+                        utils.resolveHandbackAfterHours(selectedChannel.config)
+                      ])
+                    ]
+                      .sort((a, b) => a - b)
+                      .map(hours => ({
+                        label: t(
+                          hours === utils.HANDBACK_AFTER_HOURS_DEFAULT
+                            ? 'handbackHoursRecommended'
+                            : 'handbackHoursValue',
+                          { count: hours }
+                        ),
+                        value: String(hours)
+                      }))}
+                    onChange={e =>
+                      saveChannelConfig(
+                        selectedChannel.id,
+                        { handbackAfterHours: Number(e.target.value) },
+                        t('toastHandbackUpdated')
+                      )
+                    }
+                  />
+                  {selectedChannel.platform ===
+                    utils.constants.CHANNEL_PLATFORM_WHATSAPP && (
+                    <UI.Input
+                      key={`${selectedChannel.id}-${utils.resolveHandbackKeyword(selectedChannel.config)}`}
+                      label={t('handbackKeyword')}
+                      name="channelHandbackKeyword"
+                      size="small"
+                      sx={{ mt: 2 }}
+                      defaultValue={utils.resolveHandbackKeyword(
+                        selectedChannel.config
+                      )}
+                      disabled={savingConfig}
+                      slotProps={{
+                        htmlInput: { maxLength: utils.HANDBACK_KEYWORD_MAX }
+                      }}
+                      onBlur={e => {
+                        const value = e.target.value.trim();
+                        if (
+                          !value ||
+                          value ===
+                            utils.resolveHandbackKeyword(selectedChannel.config)
+                        ) {
+                          return;
+                        }
+                        saveChannelConfig(
+                          selectedChannel.id,
+                          { handbackKeyword: value },
+                          t('toastHandbackUpdated')
+                        );
+                      }}
+                    />
+                  )}
+                </div>
+
+                <div className="panel-section">
                   <p className="panel-section-label">{t('memoryLabel')}</p>
                   <div className="panel-toggle-row">
                     <div>
@@ -1897,6 +2040,14 @@ export const Channels = () => {
                           <p className="panel-conversation-title">
                             {conv.title || t('conversationUntitled')}
                           </p>
+                          {utils.isHumanHandling(
+                            conv.humanAt,
+                            selectedChannel?.config
+                          ) && (
+                            <span className="panel-conversation-scope">
+                              {t('tagPerson')}
+                            </span>
+                          )}
                           <span className="panel-conversation-scope">
                             {labelFor(SCOPE_KEY, conv.scope, t)}
                           </span>
@@ -1923,6 +2074,46 @@ export const Channels = () => {
                 {messagesStatus !== 'pending' && messages.length === 0 && (
                   <p className="panel-empty">{t('threadEmpty')}</p>
                 )}
+                {(() => {
+                  const handling = utils.isHumanHandling(
+                    activeConversation.humanAt,
+                    selectedChannel.config
+                  );
+                  return (
+                    <div className="panel-memory">
+                      <div className="panel-memory-header">
+                        <div>
+                          <p className="panel-section-label">
+                            {handling
+                              ? t('personHandling')
+                              : t('handbackLabel')}
+                          </p>
+                          {handling && (
+                            <p className="panel-toggle-hint">
+                              {t('personHandlingHint')}
+                            </p>
+                          )}
+                        </div>
+                        <UI.Button
+                          size="small"
+                          variant="outlined"
+                          disabled={savingHandler}
+                          onClick={() =>
+                            handleConversationHandler(
+                              selectedChannel.id,
+                              activeConversation.id,
+                              handling ? 'bot' : 'human'
+                            )
+                          }
+                        >
+                          <span className="button-text">
+                            {t(handling ? 'returnToBot' : 'pauseBotHere')}
+                          </span>
+                        </UI.Button>
+                      </div>
+                    </div>
+                  );
+                })()}
                 {(() => {
                   // What the bot remembers about the customer in this
                   // conversation, with a way to forget it.
@@ -2018,7 +2209,12 @@ export const Channels = () => {
                             </>
                           )
                         )}
-                        <span>{labelFor(ROLE_KEY, msg.role, t)}</span>
+                        <span>
+                          {msg.metadata?.source ===
+                          utils.CHANNEL_MESSAGE_SOURCE_TEAM
+                            ? t('roleTeam')
+                            : labelFor(ROLE_KEY, msg.role, t)}
+                        </span>
                         <span>·</span>
                         <span>{t.relative(msg.createdAt)}</span>
                         {msg.metadata?.voiceNote && (
@@ -2033,6 +2229,11 @@ export const Channels = () => {
                                     ? 'tagVoiceNoteSkipped'
                                     : 'tagVoiceNoteUnreadable'
                             )}
+                          </span>
+                        )}
+                        {msg.metadata?.notSent && (
+                          <span className="panel-message-tag">
+                            {t('tagNotSent')}
                           </span>
                         )}
                         {msg.metadata?.participantLimit != null && (

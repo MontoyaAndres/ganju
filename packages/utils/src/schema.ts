@@ -12,6 +12,10 @@ import {
   PARTICIPANT_DAILY_LIMIT_OFF
 } from './channelCustomer';
 import {
+  HANDBACK_AFTER_HOURS_MAX,
+  HANDBACK_KEYWORD_MAX
+} from './channelHandoff';
+import {
   DATA_ACCESS_LEVELS,
   DATA_COLUMN_TYPES,
   DATA_MAX_COLUMNS,
@@ -1188,7 +1192,17 @@ const CHANNEL_CONFIG = z.strictObject({
     .max(PARTICIPANT_DAILY_LIMIT_MAX)
     .optional(),
   // Remember each customer's name, address, allergies and dates.
-  participantMemory: z.boolean().optional()
+  participantMemory: z.boolean().optional(),
+  // Hours without a word from the team before a chat a person took goes
+  // back to the bot.
+  handbackAfterHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(HANDBACK_AFTER_HOURS_MAX)
+    .optional(),
+  // What the team sends in a chat to give it back to the bot.
+  handbackKeyword: z.string().trim().min(1).max(HANDBACK_KEYWORD_MAX).optional()
 });
 
 const CHANNEL_CREATE = z.object({
@@ -2195,6 +2209,11 @@ const CHANNEL_LIST_MESSAGES = z.object({
   organizationId: z.uuid()
 });
 
+// The owner pauses the bot in one chat (`human`) or gives it back (`bot`).
+const CHANNEL_CONVERSATION_HANDLER = CHANNEL_LIST_MESSAGES.extend({
+  handler: z.enum(['bot', 'human'])
+});
+
 const CHANNEL_WHATSAPP_PARAMS = z.object({
   channelId: z.uuid(),
   projectId: z.uuid(),
@@ -2419,6 +2438,7 @@ export const Schema = {
   CHANNEL_REMOVE,
   CHANNEL_LIST_CONVERSATIONS,
   CHANNEL_LIST_MESSAGES,
+  CHANNEL_CONVERSATION_HANDLER,
   CHANNEL_WHATSAPP_PARAMS,
   CHANNEL_WHATSAPP_ACCOUNT,
   CHANNEL_WHATSAPP_TEMPLATE_CREATE,
