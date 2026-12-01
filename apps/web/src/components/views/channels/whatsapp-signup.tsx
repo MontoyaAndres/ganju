@@ -112,10 +112,13 @@ export const WhatsappSignup = ({
       });
   }, [projectBase]);
 
-  const finish = async () => {
+  // Sent once the code is in, with the number when the window said which.
+  // `waited`: the window had its chance to say; Ganju looks it up otherwise.
+  const finish = async (waited = false) => {
     const { code, businessAccountId, phoneNumberId, coexistence } =
       pending.current;
-    if (!code || !businessAccountId || !phoneNumberId) return;
+    if (!code) return;
+    if (!waited && !(businessAccountId && phoneNumberId)) return;
     pending.current = {};
     try {
       const data = await utils.fetcher({
@@ -128,7 +131,7 @@ export const WhatsappSignup = ({
             code,
             businessAccountId,
             phoneNumberId,
-            coexistence: !!coexistence,
+            coexistence,
             llmId
           })
         }
@@ -172,13 +175,18 @@ export const WhatsappSignup = ({
         setBusy(false);
         return;
       }
-      if (data.data?.waba_id && data.data?.phone_number_id) {
-        pending.current.businessAccountId = data.data.waba_id;
-        pending.current.phoneNumberId = data.data.phone_number_id;
-        pending.current.coexistence =
-          data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING';
-        finish();
+      if (data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+        pending.current.coexistence = true;
+      } else if (data.event === 'FINISH') {
+        pending.current.coexistence = false;
       }
+      if (data.data?.waba_id) {
+        pending.current.businessAccountId = data.data.waba_id;
+      }
+      if (data.data?.phone_number_id) {
+        pending.current.phoneNumberId = data.data.phone_number_id;
+      }
+      finish();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -203,11 +211,8 @@ export const WhatsappSignup = ({
           finish();
           // The window may close without saying which number was connected.
           window.setTimeout(() => {
-            if (pending.current.code !== code) return;
-            pending.current = {};
-            setBusy(false);
-            snackbar.error(t('signupIncomplete'));
-          }, 15000);
+            if (pending.current.code === code) finish(true);
+          }, 3000);
         },
         {
           config_id: config.configId,

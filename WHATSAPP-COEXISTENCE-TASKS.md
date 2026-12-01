@@ -1,51 +1,54 @@
-# WhatsApp coexistence, human handoff and shared inbox
+# WhatsApp: the bot runs the chats, a person steps in
 
-Goal: a business keeps its current WhatsApp number on the WhatsApp Business
-app (phone and WhatsApp Web) while the Ganju bot answers on the same number
-through the Cloud API. When a person from the team replies, from the app, Web
-or Ganju's inbox, the bot goes quiet in that chat and the conversation stays
-one thread everywhere. Every chat ends up as a record the business owns, with
-the ad or button it came from, and that record flows out to whoever analyzes
-it.
+Goal: Ganju takes the business out of answering by hand. The bot answers
+every customer on the business's own WhatsApp number, by what each one
+needs. The owner watches the conversations in Ganju and can write to any
+customer; the bot then goes quiet in that chat until the owner gives it back
+(or the handback hours pass), and the bot can hand a chat over itself when
+it needs a person. Ganju replaces the WhatsApp Business app: the business's
+existing number moves to its own Meta app (Cloud API), so it is no longer on
+the app. Every chat ends up as a record the business owns, with the ad or
+button it came from.
 
 ## Where we are
 
-- A channel is connected by hand (access token, phone number id, app secret,
-  verify token). Registering a number that way takes it off the app.
-- The webhook only handles inbound `messages` (text, voice, button replies)
-  and failed `statuses`. `smb_message_echoes`, `history`,
-  `smb_app_state_sync` and `referral` are dropped.
-- Pausing a channel (`channel.status`) stops the bot for every chat; there is
-  no per-conversation pause.
-- The Conversations tab is read-only: no replying, no assignment.
-- Already there: voice notes, debounced bursts, Data tables with CSV export,
-  triggers, schedules, `ctx.channels.send` with templates, `ctx.customer`
-  signed per private chat, members without per-seat cost.
+- A channel is connected by hand with the business's own Meta app (access
+  token, phone number id, app secret, verify token). That takes the number
+  off the WhatsApp Business app.
+- Per-chat pause: a person takes a chat from the dashboard or by answering
+  from it, the bot hands chats off itself when the channel allows it, and the
+  chat returns to the bot by button, keyword or timeout.
+- The Conversations tab has a reply box for private chats; no assignment or
+  live updates yet.
+- Already there before: voice notes, debounced bursts, Data tables with CSV
+  export, triggers, schedules, `ctx.channels.send` with templates,
+  `ctx.customer` signed per private chat, members without per-seat cost.
 
 ## Plan
 
-The order follows what blocks a launch on a real number. Each stage ends with
-a check on a test number; nothing touches a customer's number before stage 3
-passes.
+**Decision 2026-12-01: Ganju is where the business answers.** No coexistence
+(our own Meta app can't onboard one, section 0) and no paid provider. A
+business moves its existing number from the WhatsApp Business app to its own
+Meta app and connects it with a token; the owner answers from Ganju. What
+was built for coexistence (echoes, the **Connect with Meta** button, history
+logging) stays in the code, parked; the button only shows where the Meta app
+values are set (dev today). It becomes useful again if Ganju is a Tech
+Provider: businesses could then move their number without making a Meta app.
 
 | Stage | What | Sections | Done when |
 | --- | --- | --- | --- |
-| 1 | Prove the path | 0 | We know whether the shortcut works, or we wait for stage 6. |
-| 2 | Same number, team replies, bot goes quiet | 1, 2, 3 | Phone and Web replies land in Ganju and pause the bot in that chat; handback works. |
-| 3 | What the business needs on day one | 4, 6, 7, 10, 13 | Source on every record, WhatsApp alerts to the person on duty, team reports by message, Sheets and webhook out, eval passing. |
-| 4 | Launch on the real number | 11 | The acceptance test passes with the team. |
-| 5 | Inbox and the rest | 5, 8, 9, 14 | Inbox in use by the team; deletion on request; channel alerts; disconnect and branding settled. |
-| 6 | Our own onboarding | 12 | New customers connect in coexistence from Ganju, no provider involved. |
-| 7 | Next stage | 15 | Closed services reach Google Ads; follow-ups and reviews running. |
-| Later | Optional | 16 | Decided when Meta's pricing or data access changes. |
-
-Stage 6 starts in parallel with stage 1: Meta's review runs on its own clock,
-and if the shortcut fails it becomes the critical path.
+| 1 | The owner runs it from Ganju | 2, 5 (phone), 6, 17 | Inbox works on a phone; the owner gets a WhatsApp alert when the bot hands off; a business can move its number by following the guide. |
+| 2 | What the business needs on day one | 4, 7, 10, 13 | Source on every record, team reports by message, Sheets and webhook out, eval passing. |
+| 3 | Launch on the real number | 11 | The acceptance test passes with the team. |
+| 4 | Several people answering | 5 (assign, live, role) | Take, assign and release; live updates; inbox-only role. |
+| 5 | The rest | 8, 9, 14 | Deletion on request; channel alerts; disconnect and branding settled. |
+| Parked | Coexistence and our own signup | 0, 1, 3, 12 | Picked up if Meta lets a business onboard through its own app, or we become a Tech Provider. |
+| Later | Next stage and options | 15, 16 | Decided when needed. |
 
 Rules for every stage:
 
-- Test on the dev channel with a spare number first; record the result next
-  to each check in this file.
+- Test on the dev channel first; record the result next to each check in
+  this file.
 - Each change ships with its docs (en/es) and, where the Assistant can set it
   up, the Assistant's prompt and eval.
 - Nothing about one customer goes in this repo: names, prices and contract
@@ -89,6 +92,13 @@ Embedded Signup, then use the number from the business's own Meta app.
       the WhatsApp Business app is accepted; a new number would also need
       registering with a PIN, not built. Twilio's signup
       deletes the app account, so it's out; 360dialog direct is the fallback.
+      Result 2026-11-30, dev app "Templates test" (published, own portfolio,
+      Meta's 60-day-token signup template): the window ran but never posted
+      `WA_EMBEDDED_SIGNUP`, and trading its code failed with "Error
+      validating verification code" (subcode 36008). Meta's forum shows the
+      same failure for apps onboarding their own portfolio, Tech Providers
+      included, with no fix from Meta. Treat our own app as not working
+      until Meta says otherwise.
 - [ ] Record what Meta bills: bot replies, replies from our inbox (API),
       replies from the app (expected free), templates to the team.
 
@@ -138,9 +148,14 @@ Embedded Signup, then use the number from the business's own Meta app.
         `#bot`, set in channel settings on WhatsApp);
   - [x] automatically after N hours without a team message
         (`handbackAfterHours`, 2 to 48 in the UI, default 12).
-- [ ] A handoff tool the bot can call when it finishes the intake or the
-      customer asks for a person: it switches the chat to `human`, writes a
-      summary and fires the team notification (section 6).
+- [x] A handoff tool the bot can call (`hand-to-person`, private chats,
+      off unless the channel's **Let the bot hand chats to a person** is on):
+      it gives the chat to a person, saves the bot's summary and reason on the
+      conversation (shown above the thread), and emails the organization's
+      admins the summary with a link. The bot's own last message still goes
+      out. WhatsApp to the person on duty is section 6.
+- [x] Bot instructions can say when to hand off; the docs show how.
+- [ ] The Assistant knows the setting and how to word the instructions.
 - [x] Debounced batches already buffered when the switch happens are dropped,
       not answered (the runner records them and stays quiet).
 - [ ] Bot instructions can say when to hand off (asked for a price, asked
@@ -173,14 +188,20 @@ Embedded Signup, then use the number from the business's own Meta app.
 
 - [ ] Conversation list with state: bot, waiting for a person, assigned to
       whom, last message, unread.
-- [ ] Reply composer: sends through the Cloud API as the business. Inside
-      24 hours free text; outside it, pick an approved template.
+- [x] Reply box at the bottom of a private conversation, on every platform:
+      free text, or on WhatsApp past 24 hours an approved template with its
+      variables. Sent like a function's message but not stopped by the
+      bot's daily limit or a paused channel; recorded as **Team · member
+      name**, and the chat passes to a person. Group chats wait.
 - [ ] Take, assign and release a conversation; one owner at a time so nothing
       is answered twice.
 - [ ] Live updates (several members on the same chat at once).
 - [ ] Messages from the app, Web and the inbox in one thread, labelled.
 - [ ] A member role limited to the inbox (no settings, billing or code).
-- [ ] Works on phones.
+- [ ] Works on phones. Done: a chat opens at its newest message with the
+      reply box pinned to the bottom; the list shows each chat's last message
+      and a **Needs a person** tag after a handoff; the status line says who
+      answers. Left: check on a real phone once deployed.
 - [ ] Metering: inbox replies are not assistant replies; Meta bills them as
       service messages (they go through the API).
 - [ ] Branding: what a team member sees (domain, name, emails). Today the
@@ -195,6 +216,7 @@ Embedded Signup, then use the number from the business's own Meta app.
       person on duty, with a utility template when outside their 24-hour
       window. Ship a ready template the owner can submit.
 - [ ] Fallback when nobody is on duty or the send fails (next person, email).
+      Today every handoff emails the organization's admins.
 - [ ] End-of-day reminder of open cases, built on schedules.
 
 ## 7. Team members talk to the bot
@@ -235,18 +257,17 @@ Embedded Signup, then use the number from the business's own Meta app.
 
 ## 11. First launch on a real number
 
-- [ ] Confirm the number is on the WhatsApp Business app (move it from
-      personal first if needed).
-- [ ] Meta's agent switched off in the app.
+- [ ] Move the business's number to its own Meta app (section 17) and
+      connect it with a token.
 - [ ] Payment method on the business's WhatsApp account (Meta stops service
       messages without one).
 - [ ] Own Gemini key on the organization, so replies don't run on our model.
-- [ ] Onboard in coexistence (section 0 path or section 12), re-link Web.
 - [ ] Bot instructions, intake questions, handoff rules, record table,
       team list, on-duty roster, templates approved.
-- [ ] Acceptance test with the team: site button with code, price request,
-      reply from phone and Web, voice note, handback, team report of a closed
-      service and a call, record visible in Sheets and received by webhook.
+- [ ] Acceptance test with the owner: site button with code, price request,
+      handoff alert, reply from Ganju on a phone, voice note, handback, team
+      report of a closed service and a call, record visible in Sheets and
+      received by webhook.
 
 ## 12. Become a Meta Tech Provider (our own Embedded Signup)
 
@@ -302,6 +323,16 @@ step back to the record and the data out while Meta's agent answers.
       build the same record from them.
 - [ ] Hand off from Meta's agent to the team and to our inbox.
 - [ ] Compare cost per reply against our bot on the same volume.
+
+## 17. Move an existing WhatsApp Business number to Ganju
+
+- [ ] Guide in the WhatsApp channel docs (en/es): back up chats on the
+      phone, delete the WhatsApp account in the WhatsApp Business app to free
+      the number, add the same number in the business's Meta app (SMS or call
+      code, display name review), make the permanent token, connect it in
+      Ganju. What's lost: the app on that number and the app's chat history.
+- [ ] Link the guide from the WhatsApp token form.
+- [ ] Check it end to end with a number we own.
 
 ## Open questions
 

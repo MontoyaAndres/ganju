@@ -1626,7 +1626,9 @@ const RESERVED_TOOL_NAMES = [
   TOOL_DEFINITION_KEY_CUSTOM_CODE,
   CUSTOM_CODE_HEALTH_TOOL,
   // The channel runner's own memory tool (PARTICIPANT_MEMORY_TOOL_NAME).
-  'remember-customer'
+  'remember-customer',
+  // The channel runner's handoff tool (HANDOFF_TOOL_NAME).
+  'hand-to-person'
 ];
 
 // Shared by both write paths so there is one string to translate. It has to

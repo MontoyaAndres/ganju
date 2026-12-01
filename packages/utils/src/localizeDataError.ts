@@ -649,6 +649,12 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     'No hay ningún cliente {0} en los canales de este proyecto.',
   'A message needs "text", a "template", or both.':
     'Un mensaje necesita "text", una "template", o ambos.',
+  'There is no such conversation in this project.':
+    'No hay una conversación así en este proyecto.',
+  'Answering from Ganju works in private chats only for now.':
+    'Responder desde Ganju funciona solo en chats privados por ahora.',
+  "This customer hasn't written yet, so there is no chat to answer.":
+    'Este cliente todavía no ha escrito, así que no hay un chat para responder.',
   'This customer has never written to the bot privately, so there is no chat to message them in.':
     'Este cliente nunca le ha escrito al bot en privado, así que no hay un chat donde escribirle.',
   "This customer already got the channel's {0} messages for the last 24 hours.":

@@ -814,6 +814,11 @@ app
     UserMiddleware.verify,
     WhatsappSignupController.connect
   )
+  .post(
+    '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/reply',
+    UserMiddleware.verify,
+    ChannelController.replyToConversation
+  )
   .put(
     '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/handler',
     UserMiddleware.verify,

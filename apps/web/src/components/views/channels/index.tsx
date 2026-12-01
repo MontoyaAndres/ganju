@@ -30,6 +30,7 @@ import { Wrapper, UsageModalOverlay } from './styles';
 import { WhatsappTemplates } from './templates';
 import { BotInstructions } from './bot-instructions';
 import { WhatsappSignup } from './whatsapp-signup';
+import { ReplyBox } from './reply-box';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
@@ -103,6 +104,10 @@ interface Conversation {
   // When a person on the team last wrote in the chat or the bot was paused
   // there; null while the bot answers.
   humanAt: string | null;
+  metadata: Record<string, unknown> | null;
+  // The newest message, cut short, and who sent it.
+  lastMessage?: string | null;
+  lastMessageRole?: string | null;
   createdAt: string;
 }
 
@@ -153,6 +158,7 @@ interface Message {
     participantLimit?: number;
     source?: string;
     notSent?: boolean;
+    member?: { id: string; name: string };
   } | null;
   participant: {
     id: string;
@@ -485,6 +491,7 @@ export const Channels = () => {
   >('idle');
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messagesStatus, setMessagesStatus] = useState<
     'idle' | 'pending' | 'resolved' | 'rejected'
@@ -580,9 +587,16 @@ export const Channels = () => {
     }
   };
 
-  const fetchMessages = async (channelId: string, conversationId: string) => {
-    setMessages([]);
-    setMessagesStatus('pending');
+  // `quiet`: keep the thread on screen while it reloads (after a reply).
+  const fetchMessages = async (
+    channelId: string,
+    conversationId: string,
+    quiet = false
+  ) => {
+    if (!quiet) {
+      setMessages([]);
+      setMessagesStatus('pending');
+    }
     try {
       const data = await utils.fetcher({
         url: `${apiBase}/${channelId}/conversation/${conversationId}/message`,
@@ -623,6 +637,14 @@ export const Channels = () => {
       fetchMessages(channel.id, conversation.id);
     });
   }, [status, channels, router.query.channel, router.query.conversation]);
+
+  // A chat opens at its newest message, where the reply box is.
+  const messageCount = messages.length;
+  useEffect(() => {
+    if (!activeConversation || messagesStatus !== 'resolved') return;
+    const content = contentRef.current;
+    if (content) content.scrollTop = content.scrollHeight;
+  }, [activeConversation?.id, messagesStatus, messageCount]);
 
   const handleSelect = (channel: Channel) => {
     setSelectedChannel(channel);
@@ -1232,7 +1254,7 @@ export const Channels = () => {
             </div>
           )}
 
-          <div className="panel-content">
+          <div className="panel-content" ref={contentRef}>
             {isCreating && (
               <div className="panel-edit-form">
                 <div className="panel-section">
@@ -1893,6 +1915,25 @@ export const Channels = () => {
 
                 <div className="panel-section">
                   <p className="panel-section-label">{t('handbackLabel')}</p>
+                  <div className="panel-toggle-row">
+                    <div>
+                      <p className="panel-toggle-label">{t('handoffToggle')}</p>
+                      <p className="panel-toggle-hint">{t('handoffHint')}</p>
+                    </div>
+                    <Switch
+                      checked={utils.resolveHandoffEnabled(
+                        selectedChannel.config
+                      )}
+                      disabled={savingConfig}
+                      onChange={(_, checked) =>
+                        saveChannelConfig(
+                          selectedChannel.id,
+                          { handoff: checked },
+                          t(checked ? 'toastHandoffOn' : 'toastHandoffOff')
+                        )
+                      }
+                    />
+                  </div>
                   <UI.Select
                     label=""
                     name="channelHandbackAfterHours"
@@ -2064,14 +2105,24 @@ export const Channels = () => {
                             conv.humanAt,
                             selectedChannel?.config
                           ) && (
-                            <span className="panel-conversation-scope">
-                              {t('tagPerson')}
+                            <span className="panel-conversation-scope is-person">
+                              {utils.readHandoff(conv.metadata)
+                                ? t('tagNeedsPerson')
+                                : t('tagPerson')}
                             </span>
                           )}
                           <span className="panel-conversation-scope">
                             {labelFor(SCOPE_KEY, conv.scope, t)}
                           </span>
                         </div>
+                        {conv.lastMessage && (
+                          <p className="panel-conversation-preview">
+                            {conv.lastMessageRole !==
+                              utils.constants.ROLE_MESSAGE_USER &&
+                              `${t('previewYou')}: `}
+                            {conv.lastMessage}
+                          </p>
+                        )}
                         <p className="panel-conversation-meta">
                           <span>
                             {t.plural('countMessages', conv.messageCount)}
@@ -2099,14 +2150,16 @@ export const Channels = () => {
                     activeConversation.humanAt,
                     selectedChannel.config
                   );
+                  // What the bot told the team when it handed the chat over.
+                  const handoff = utils.readHandoff(
+                    activeConversation.metadata
+                  );
                   return (
                     <div className="panel-memory">
                       <div className="panel-memory-header">
                         <div>
                           <p className="panel-section-label">
-                            {handling
-                              ? t('personHandling')
-                              : t('handbackLabel')}
+                            {handling ? t('personHandling') : t('botAnswering')}
                           </p>
                           {handling && (
                             <p className="panel-toggle-hint">
@@ -2131,6 +2184,20 @@ export const Channels = () => {
                           </span>
                         </UI.Button>
                       </div>
+                      {handling && handoff && (
+                        <dl className="panel-memory-facts">
+                          {handoff.reason && (
+                            <div>
+                              <dt>{t('handoffReason')}</dt>
+                              <dd>{handoff.reason}</dd>
+                            </div>
+                          )}
+                          <div>
+                            <dt>{t('handoffSummary')}</dt>
+                            <dd>{handoff.summary}</dd>
+                          </div>
+                        </dl>
+                      )}
                     </div>
                   );
                 })()}
@@ -2232,7 +2299,9 @@ export const Channels = () => {
                         <span>
                           {msg.metadata?.source ===
                           utils.CHANNEL_MESSAGE_SOURCE_TEAM
-                            ? t('roleTeam')
+                            ? msg.metadata.member?.name
+                              ? `${t('roleTeam')} · ${msg.metadata.member.name}`
+                              : t('roleTeam')
                             : labelFor(ROLE_KEY, msg.role, t)}
                         </span>
                         <span>·</span>
@@ -2449,6 +2518,38 @@ export const Channels = () => {
                     </div>
                   );
                 })}
+                {messagesStatus === 'resolved' && (
+                  <ReplyBox
+                    channelBase={`${apiBase}/${selectedChannel.id}`}
+                    platform={selectedChannel.platform}
+                    conversationId={activeConversation.id}
+                    scope={activeConversation.scope}
+                    lastCustomerAt={
+                      messages.find(
+                        m => m.role === utils.constants.ROLE_MESSAGE_USER
+                      )?.createdAt ?? null
+                    }
+                    onSent={() => {
+                      // Answering takes the chat for a person.
+                      const humanAt = new Date().toISOString();
+                      setActiveConversation(prev =>
+                        prev ? { ...prev, humanAt } : prev
+                      );
+                      setConversations(prev =>
+                        prev.map(conv =>
+                          conv.id === activeConversation.id
+                            ? { ...conv, humanAt }
+                            : conv
+                        )
+                      );
+                      fetchMessages(
+                        selectedChannel.id,
+                        activeConversation.id,
+                        true
+                      );
+                    }}
+                  />
+                )}
               </div>
             )}
           </div>

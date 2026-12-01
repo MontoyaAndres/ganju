@@ -413,8 +413,17 @@ import {
   resolveHandbackAfterHours,
   resolveHandbackKeyword,
   isHandbackKeyword,
-  isHumanHandling
+  isHumanHandling,
+  HANDOFF_TOOL_NAME,
+  HANDOFF_TOOL_DESCRIPTION,
+  HANDOFF_TOOL_SCHEMA,
+  HANDOFF_METADATA_KEY,
+  HANDOFF_SUMMARY_MAX,
+  resolveHandoffEnabled,
+  readHandoff,
+  parseHandoffArgs
 } from './channelHandoff';
+import type { HandoffRecord } from './channelHandoff';
 import type {
   WhatsappTemplateCategory,
   WhatsappTemplateDraft,
@@ -465,6 +474,14 @@ export const utils = {
   resolveHandbackKeyword,
   isHandbackKeyword,
   isHumanHandling,
+  HANDOFF_TOOL_NAME,
+  HANDOFF_TOOL_DESCRIPTION,
+  HANDOFF_TOOL_SCHEMA,
+  HANDOFF_METADATA_KEY,
+  HANDOFF_SUMMARY_MAX,
+  resolveHandoffEnabled,
+  readHandoff,
+  parseHandoffArgs,
   getEnv,
   fetcher,
   constants,
@@ -684,6 +701,7 @@ export const utils = {
 };
 
 export type {
+  HandoffRecord,
   WhatsappEcho,
   ParticipantMemory,
   ParticipantMemoryUpdate,

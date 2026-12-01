@@ -202,6 +202,26 @@ const en = {
   returnToBot: 'Give back to the bot',
   pauseBotHere: 'Pause the bot here',
   tagPerson: 'Person',
+  tagNeedsPerson: 'Needs a person',
+  previewYou: 'Business',
+  botAnswering: 'The bot is answering this chat',
+  replyLabel: 'Reply to the customer',
+  replyHint:
+    "Sent as your business. The bot stays quiet in this chat while you're answering.",
+  replySend: 'Send',
+  replySending: 'Sending…',
+  replyFailed: "The message wasn't sent",
+  replyNeedsTemplate:
+    'This customer last wrote more than 24 hours ago, so WhatsApp only allows an approved message template.',
+  replyNoTemplates:
+    'There are no approved templates yet. Create one in the Message templates tab.',
+  replyTemplate: 'Template',
+  replyGroupsLater: 'Answering from Ganju works in private chats only for now.',
+  handoffToggle: 'Let the bot hand chats to a person',
+  handoffHint:
+    "In private chats, when a customer asks for a person or your bot instructions say someone handles it (a price, a complaint), the bot tells them someone will continue, stops answering and emails your organization's admins a summary with a link to the chat.",
+  handoffReason: 'Why',
+  handoffSummary: "The bot's summary",
   roleTeam: 'Team',
 
   signupTitle: 'Keep your WhatsApp Business app',
@@ -219,8 +239,6 @@ const en = {
   signupPartial:
     "The channel was created, but Meta didn't take every setting. Check the Callback URL below.",
   signupUnavailable: "Meta's window didn't open. Try again.",
-  signupIncomplete:
-    "Meta didn't say which number was connected. Open the window again and finish every step.",
   tagNotSent: 'Not sent · a person answered first',
 
   tagVoiceNote: 'Voice note',
@@ -300,6 +318,8 @@ const en = {
   toastMemoryCleared: 'Forgotten',
   toastMemoryClearFailed: 'Failed to clear what the bot remembers',
   toastHandbackUpdated: 'Saved',
+  toastHandoffOn: 'The bot can hand chats to a person',
+  toastHandoffOff: 'The bot no longer hands chats to a person',
   toastHandlerHuman: 'The bot is paused in this chat',
   toastHandlerBot: 'The bot answers this chat again',
   toastHandlerFailed: 'Failed to update this chat',
@@ -503,6 +523,27 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     returnToBot: 'Devolver al bot',
     pauseBotHere: 'Pausar el bot aquí',
     tagPerson: 'Persona',
+    tagNeedsPerson: 'Necesita una persona',
+    previewYou: 'Negocio',
+    botAnswering: 'El bot está respondiendo este chat',
+    replyLabel: 'Responder al cliente',
+    replyHint:
+      'Se envía como tu negocio. El bot no responde en este chat mientras tú atiendes.',
+    replySend: 'Enviar',
+    replySending: 'Enviando…',
+    replyFailed: 'El mensaje no se envió',
+    replyNeedsTemplate:
+      'Este cliente escribió por última vez hace más de 24 horas, así que WhatsApp solo permite una plantilla de mensaje aprobada.',
+    replyNoTemplates:
+      'Todavía no hay plantillas aprobadas. Crea una en la pestaña Plantillas de mensaje.',
+    replyTemplate: 'Plantilla',
+    replyGroupsLater:
+      'Responder desde Ganju funciona solo en chats privados por ahora.',
+    handoffToggle: 'Dejar que el bot pase chats a una persona',
+    handoffHint:
+      'En chats privados, cuando un cliente pide hablar con una persona o tus instrucciones del bot dicen que alguien se encarga (un precio, una queja), el bot le avisa que alguien continuará, deja de responder y envía a los administradores de tu organización un resumen con el enlace al chat.',
+    handoffReason: 'Motivo',
+    handoffSummary: 'Resumen del bot',
     roleTeam: 'Equipo',
 
     signupTitle: 'Sigue usando tu app WhatsApp Business',
@@ -520,8 +561,6 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     signupPartial:
       'El canal se creó, pero Meta no aceptó todos los ajustes. Revisa la Callback URL abajo.',
     signupUnavailable: 'No se abrió la ventana de Meta. Inténtalo de nuevo.',
-    signupIncomplete:
-      'Meta no indicó qué número se conectó. Abre la ventana de nuevo y completa todos los pasos.',
     tagNotSent: 'No enviado · una persona respondió primero',
 
     tagVoiceNote: 'Nota de voz',
@@ -593,6 +632,8 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     toastMemoryCleared: 'Olvidado',
     toastMemoryClearFailed: 'No pudimos borrar lo que recuerda el bot',
     toastHandbackUpdated: 'Guardado',
+    toastHandoffOn: 'El bot puede pasar chats a una persona',
+    toastHandoffOff: 'El bot ya no pasa chats a una persona',
     toastHandlerHuman: 'El bot quedó pausado en este chat',
     toastHandlerBot: 'El bot vuelve a responder este chat',
     toastHandlerFailed: 'No pudimos actualizar este chat',

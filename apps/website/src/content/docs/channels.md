@@ -95,8 +95,9 @@ The **Overview** tab holds everything about one channel:
   dates) and uses it next time ("same address as always?"). It's off by default,
   works in private chats only, and customers can ask the bot to forget. You can
   clear it from a conversation.
-- **When a person steps in**: how long the bot stays quiet in a chat a person
-  on your team took: **2**, **6**, **12** (recommended, the default), **24** or
+- **When a person steps in**: turn on **Let the bot hand chats to a person**
+  so the bot can give a private chat to your team (see below), and choose how
+  long the bot stays quiet in a chat a person on your team took: **2**, **6**, **12** (recommended, the default), **24** or
   **48 hours** without a word from the team. On WhatsApp, also the keyword the
   team sends to give the chat back (**#bot** by default). See
   [Let a person take a chat](#let-a-person-take-a-chat).
@@ -187,6 +188,16 @@ Select one to read the thread:
 For numbers across all channels (conversations, messages, tools), see
 [Analytics](/docs/analytics/).
 
+### Answer a customer yourself
+
+At the bottom of a private conversation, write your message and select
+**Send** (or press Ctrl/⌘ + Enter). It goes out from the bot's account or
+number as your business, shows in the thread as **Team** with your name, and
+the bot stops answering that chat while you're on it (see below). On
+WhatsApp, when the customer last wrote more than 24 hours ago, Meta only
+allows an approved [message template](/docs/channels/whatsapp/): pick it and
+fill in its variables instead. Group chats can't be answered from Ganju yet.
+
 ### Let a person take a chat
 
 Select **Pause the bot here** in a conversation and the bot stops answering
@@ -195,6 +206,16 @@ whole, but replies to none of them. Any messages it was waiting to answer are
 dropped too. The bot takes the chat back when you select **Give back to the
 bot**, or by itself after the hours set in **When a person steps in** pass
 with no word from the team.
+
+With **Let the bot hand chats to a person** on, the bot does this itself in
+private chats: when a customer asks for a person, or your
+[bot instructions](#tell-your-bot-how-to-answer) say someone handles
+something (a price, a quote, a complaint). It tells the customer someone will
+continue, stops answering that chat, and emails your organization's admins
+what the customer wants, with a link to the conversation. The conversation
+shows the bot's summary above the thread. Say in the bot instructions when to
+hand off, for example: "For prices, collect the address and the vehicle, then
+hand the chat to a person."
 
 On WhatsApp, if your number is also on the WhatsApp Business app (Meta calls
 this coexistence), what your team writes from the app or from WhatsApp Web

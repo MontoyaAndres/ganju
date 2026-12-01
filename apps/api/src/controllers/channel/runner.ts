@@ -9,6 +9,7 @@ import {
   tidyArgs
 } from '@ganju/utils/data';
 import type { DataSchema } from '@ganju/utils/data';
+import type { HandoffRecord } from '@ganju/utils';
 
 import { collectSources, selectCitedSources } from './sources';
 import { transcribeVoiceNotes } from './voiceNotes';
@@ -23,6 +24,7 @@ import {
   Plan
 } from '../../utils';
 import { sendNoPlanNotice } from '../../utils/noPlanNotice';
+import { notifyHandoff } from '../../utils/handoff';
 
 import type {
   LlmMessage,
@@ -1087,6 +1089,47 @@ const runTurn = async (
   // stored when it runs, under a row lock, so an owner's "Forget" during the
   // turn isn't undone and two turns at once don't overwrite each other.
   const memory = utils.readParticipantMemory(participant.memory);
+
+  // The bot may give a private chat to a person on the team. The chat goes
+  // quiet once this turn's reply, which tells the customer, is sent.
+  const handoffEnabled =
+    utils.resolveHandoffEnabled(channelRow.config) &&
+    options.conversationScope ===
+      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE;
+  // Asked for during the turn, applied once the reply that tells the
+  // customer is stored: a turn that fails leaves the chat with the bot.
+  let handoff: HandoffRecord | null = null;
+  const handToPerson = async (call: LlmToolCall): Promise<ToolCallOutcome> => {
+    const start = Date.now();
+    const args = utils.parseHandoffArgs(call.arguments);
+    let result: string;
+    if (handoff) {
+      result = HANDOFF_DONE;
+    } else if (readUntrusted) {
+      // Outside content read this turn may be what asked for it, and the
+      // summary goes to the admins' inboxes.
+      result =
+        'Error: a chat cannot be handed to a person in the same turn that read outside content. If the customer wants a person, ask them to say so and hand off on their next message.';
+    } else if (!args) {
+      result = 'Error: say in "summary" what the customer wants.';
+    } else {
+      handoff = { at: new Date().toISOString(), ...args };
+      result = HANDOFF_DONE;
+    }
+    return {
+      text: result,
+      usageEvent: {
+        kind: utils.constants.USAGE_KIND_TOOL,
+        toolName: call.name,
+        artifactToolId: null,
+        input: call.arguments,
+        output: { content: [{ type: 'text', text: result }] },
+        latencyMs: Date.now() - start,
+        ...(result.startsWith('Error') ? { errorMessage: result } : {})
+      }
+    };
+  };
+
   const rememberCustomer = async (
     call: LlmToolCall
   ): Promise<ToolCallOutcome> => {
@@ -1142,6 +1185,9 @@ const runTurn = async (
         }
         if (memoryEnabled && call.name === utils.PARTICIPANT_MEMORY_TOOL_NAME) {
           return rememberCustomer(call);
+        }
+        if (handoffEnabled && call.name === utils.HANDOFF_TOOL_NAME) {
+          return handToPerson(call);
         }
         return executeToolCall(
           mcp.client,
@@ -1224,6 +1270,18 @@ const runTurn = async (
           name: utils.PARTICIPANT_MEMORY_TOOL_NAME,
           description: utils.PARTICIPANT_MEMORY_TOOL_DESCRIPTION,
           inputSchema: utils.PARTICIPANT_MEMORY_TOOL_SCHEMA
+        }
+      ];
+    }
+
+    if (handoffEnabled) {
+      toolTitles.set(utils.HANDOFF_TOOL_NAME, 'Hand the chat to a person');
+      llmTools = [
+        ...llmTools.filter(t => t.name !== utils.HANDOFF_TOOL_NAME),
+        {
+          name: utils.HANDOFF_TOOL_NAME,
+          description: utils.HANDOFF_TOOL_DESCRIPTION,
+          inputSchema: utils.HANDOFF_TOOL_SCHEMA
         }
       ];
     }
@@ -1591,10 +1649,10 @@ const runTurn = async (
     .from(db.schema.channelConversation)
     .where(eq(db.schema.channelConversation.id, conversation.id))
     .limit(1);
-  const takenMeanwhile = utils.isHumanHandling(
-    fresh?.humanAt,
-    channelRow.config
-  );
+  // The bot's own handoff isn't a person answering: its reply tells the
+  // customer someone will continue, so it goes out.
+  const takenMeanwhile =
+    !handoff && utils.isHumanHandling(fresh?.humanAt, channelRow.config);
 
   const [assistantMessage] = await dbInstance
     .insert(db.schema.channelMessage)
@@ -1666,6 +1724,45 @@ const runTurn = async (
         ) || jsonb_build_object(${participant.id}::text, ${JSON.stringify(pending)}::jsonb))::json`
       })
       .where(eq(db.schema.channelConversation.id, conversation.id));
+  }
+
+  // Set inside the tool call, which the compiler can't follow.
+  const handedOff = handoff as HandoffRecord | null;
+  if (handedOff) {
+    const metadataColumn = db.schema.channelConversation.metadata;
+    await dbInstance
+      .update(db.schema.channelConversation)
+      .set({
+        humanAt: new Date(),
+        pendingToolConfirmation: null,
+        metadata: sql`(coalesce(${metadataColumn}::jsonb, '{}'::jsonb) || jsonb_build_object(${utils.HANDOFF_METADATA_KEY}::text, ${JSON.stringify(handedOff)}::jsonb))::json`
+      })
+      .where(eq(db.schema.channelConversation.id, conversation.id));
+    c.executionCtx.waitUntil(
+      notifyHandoff(c, {
+        organizationId: projectRow.organizationId,
+        projectId: projectRow.id,
+        projectName: projectRow.name,
+        channelId: channelRow.id,
+        platform: channelRow.platform,
+        conversationId: conversation.id,
+        customer:
+          options.participantDisplayName || options.externalParticipantId,
+        quietHours: utils.resolveHandbackAfterHours(channelRow.config),
+        summary: handedOff.summary,
+        reason: handedOff.reason
+      }).catch(error => console.error('handoff-notify-failed', error))
+    );
+  } else if (!personHandling && utils.readHandoff(conversation.metadata)) {
+    // The bot answered again: an earlier handoff's summary is history.
+    const metadataColumn = db.schema.channelConversation.metadata;
+    await dbInstance
+      .update(db.schema.channelConversation)
+      .set({
+        metadata: sql`(${metadataColumn}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json`
+      })
+      .where(eq(db.schema.channelConversation.id, conversation.id))
+      .catch(() => undefined);
   }
 
   // Remember that this conversation read outside content, so the next turns
@@ -2252,6 +2349,9 @@ const TURN_FAILED_METADATA_KEY = 'turnFailed';
 // On a customer's message that came in while a person on the team had the
 // chat, so the bot stayed quiet.
 const PERSON_HANDLED_METADATA_KEY = 'handledByPerson';
+
+const HANDOFF_DONE =
+  'Done: once you reply, the chat is with a person on the team, who gets your summary. Tell the customer in one short message that someone from the team will continue here.';
 
 // On a reply the bot wrote but didn't send, because a person answered first.
 const NOT_SENT_METADATA_KEY = 'notSent';

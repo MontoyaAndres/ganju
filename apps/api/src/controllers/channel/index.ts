@@ -1,5 +1,6 @@
 import { Context } from 'hono';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
+import type { AnyColumn } from 'drizzle-orm';
 import { v7 as uuid } from 'uuid';
 import { db, utils as dbUtils } from '@ganju/db';
 import { utils } from '@ganju/utils';
@@ -487,6 +488,8 @@ const remove = async (c: Context<AppEnv>) => {
   return c.json(currentValues);
 };
 
+const LAST_MESSAGE_PREVIEW = 140;
+
 const listConversations = async (c: Context<AppEnv>) => {
   const currentValues =
     await utils.Schema.CHANNEL_LIST_CONVERSATIONS.parseAsync({
@@ -497,11 +500,22 @@ const listConversations = async (c: Context<AppEnv>) => {
     });
 
   const dbInstance = db.create(c);
+  const message = db.schema.channelMessage;
+  const conversation = db.schema.channelConversation;
+  // The newest message, so the list shows what the chat is about.
+  const newest = (column: AnyColumn) =>
+    sql`(select ${column} from ${message} where ${message.conversationId} = ${conversation.id} and (${message.metadata}->>'notSent') is null order by ${message.createdAt} desc, ${message.id} desc limit 1)`;
   const rows = await dbInstance
-    .select()
-    .from(db.schema.channelConversation)
-    .where(eq(db.schema.channelConversation.channelId, currentValues.channelId))
-    .orderBy(desc(db.schema.channelConversation.lastMessageAt));
+    .select({
+      ...getTableColumns(conversation),
+      lastMessage: sql<
+        string | null
+      >`left(${newest(message.content)}, ${LAST_MESSAGE_PREVIEW})`,
+      lastMessageRole: sql<string | null>`${newest(message.role)}`
+    })
+    .from(conversation)
+    .where(eq(conversation.channelId, currentValues.channelId))
+    .orderBy(desc(conversation.lastMessageAt));
 
   return c.json(rows);
 };
@@ -585,7 +599,9 @@ const setConversationHandler = async (c: Context<AppEnv>) => {
     .set({
       humanAt: currentValues.handler === 'human' ? new Date() : null,
       // A question the bot had open doesn't outlive the pause.
-      pendingToolConfirmation: null
+      pendingToolConfirmation: null,
+      // Nor does an earlier handoff's summary: this pause is the owner's.
+      metadata: sql`(${db.schema.channelConversation.metadata}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json`
     })
     .where(
       and(
@@ -596,6 +612,49 @@ const setConversationHandler = async (c: Context<AppEnv>) => {
     .returning();
   if (!updated) return c.json({ error: 'Conversation not found' }, 404);
   return c.json(updated);
+};
+
+// A person on the team answers a customer from the conversation.
+const replyToConversation = async (c: Context<AppEnv>) => {
+  const body = (await c.req.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
+  const user = c.get('user');
+  const currentValues =
+    await utils.Schema.CHANNEL_CONVERSATION_REPLY.parseAsync({
+      channelId: c.req.param('channelId'),
+      conversationId: c.req.param('conversationId'),
+      projectId: c.req.param('projectId'),
+      userId: user.id,
+      organizationId: c.req.param('organizationId'),
+      text: body.text,
+      template: body.template
+    });
+  const dbInstance = db.create(c);
+  const channelRow = await loadProjectChannel(
+    dbInstance,
+    currentValues.projectId,
+    currentValues.channelId
+  );
+  if (!channelRow) return c.json({ error: 'Channel not found' }, 404);
+  try {
+    const sent = await db.channels.replyAsPerson(dbInstance, {
+      artifactId: channelRow.artifactId,
+      channelId: channelRow.id,
+      encryptionKey: utils.getCredentialEncryptionKey(c),
+      conversationId: currentValues.conversationId,
+      member: { id: user.id, name: user.name || user.email },
+      text: currentValues.text ?? null,
+      template: currentValues.template ?? null
+    });
+    return c.json(sent);
+  } catch (error) {
+    if (error instanceof db.channels.ChannelSendError) {
+      return c.json({ error: error.message }, error.status);
+    }
+    throw error;
+  }
 };
 
 // Forget everything the bot remembers about one customer.
@@ -880,6 +939,7 @@ export const ChannelController = {
   listMessages,
   clearParticipantMemory,
   setConversationHandler,
+  replyToConversation,
   webhook,
   webhookVerify,
   discordIngest,

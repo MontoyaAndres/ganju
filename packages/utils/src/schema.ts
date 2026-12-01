@@ -1202,7 +1202,9 @@ const CHANNEL_CONFIG = z.strictObject({
     .max(HANDBACK_AFTER_HOURS_MAX)
     .optional(),
   // What the team sends in a chat to give it back to the bot.
-  handbackKeyword: z.string().trim().min(1).max(HANDBACK_KEYWORD_MAX).optional()
+  handbackKeyword: z.string().trim().min(1).max(HANDBACK_KEYWORD_MAX).optional(),
+  // The bot may give a private chat to a person on the team.
+  handoff: z.boolean().optional()
 });
 
 const CHANNEL_CREATE = z.object({
@@ -2209,6 +2211,19 @@ const CHANNEL_LIST_MESSAGES = z.object({
   organizationId: z.uuid()
 });
 
+// A person on the team answers a chat from the dashboard: text, or an
+// approved WhatsApp template outside the 24-hour window.
+const CHANNEL_CONVERSATION_REPLY = CHANNEL_LIST_MESSAGES.extend({
+  text: z.string().trim().min(1).max(4000).optional(),
+  template: z
+    .object({
+      name: z.string().min(1).max(512),
+      language: z.string().min(1).max(15),
+      params: z.array(z.string().max(1024)).max(20).optional()
+    })
+    .optional()
+});
+
 // The owner pauses the bot in one chat (`human`) or gives it back (`bot`).
 const CHANNEL_CONVERSATION_HANDLER = CHANNEL_LIST_MESSAGES.extend({
   handler: z.enum(['bot', 'human'])
@@ -2439,6 +2454,7 @@ export const Schema = {
   CHANNEL_LIST_CONVERSATIONS,
   CHANNEL_LIST_MESSAGES,
   CHANNEL_CONVERSATION_HANDLER,
+  CHANNEL_CONVERSATION_REPLY,
   CHANNEL_WHATSAPP_PARAMS,
   CHANNEL_WHATSAPP_ACCOUNT,
   CHANNEL_WHATSAPP_TEMPLATE_CREATE,

@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 
 import {
   HANDBACK_AFTER_HOURS_DEFAULT,
+  HANDOFF_SUMMARY_MAX,
+  parseHandoffArgs,
+  readHandoff,
+  resolveHandoffEnabled,
   isHandbackKeyword,
   isHumanHandling,
   resolveHandbackAfterHours
@@ -123,4 +127,33 @@ test('a WhatsApp number is found under the spellings Meta mixes', () => {
     '551112345678'
   ]);
   assert.deepEqual(whatsappIdVariants('573102914153'), ['573102914153']);
+});
+
+test('the bot hands off only when the owner turned it on', () => {
+  assert.equal(resolveHandoffEnabled(null), false);
+  assert.equal(resolveHandoffEnabled({ handoff: 'yes' }), false);
+  assert.equal(resolveHandoffEnabled({ handoff: true }), true);
+});
+
+test('a handoff needs a summary, kept to its limit', () => {
+  assert.equal(parseHandoffArgs({ reason: 'price' }), null);
+  assert.equal(parseHandoffArgs({ summary: '   ' }), null);
+  assert.deepEqual(parseHandoffArgs({ summary: ' Wants a tow ' }), {
+    summary: 'Wants a tow',
+    reason: null
+  });
+  const long = parseHandoffArgs({ summary: 'x'.repeat(5000), reason: 'r' });
+  assert.equal(long?.summary.length, HANDOFF_SUMMARY_MAX);
+  assert.equal(long?.reason, 'r');
+});
+
+test("the conversation's handoff is read back, or nothing", () => {
+  assert.equal(readHandoff(null), null);
+  assert.equal(readHandoff({ handoff: { summary: 'no date' } }), null);
+  assert.deepEqual(
+    readHandoff({
+      handoff: { at: '2026-11-30T12:00:00Z', summary: 'Tow from Cali' }
+    }),
+    { at: '2026-11-30T12:00:00Z', summary: 'Tow from Cali', reason: null }
+  );
 });

@@ -39,6 +39,8 @@ export interface ChannelMessageSource {
     | typeof CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST
     | typeof utils.CHANNEL_MESSAGE_SOURCE_TEAM;
   name: string;
+  // The member who wrote it, for a reply from the dashboard.
+  member?: { id: string; name: string };
 }
 
 export interface ChannelTemplate {
@@ -270,7 +272,9 @@ const postWhatsapp = async (
 const loadChannel = async (
   executor: DbExecutor,
   artifactId: string,
-  channelId: string
+  channelId: string,
+  // A person may still answer from the dashboard while the bot is paused.
+  allowPaused = false
 ): Promise<ChannelRow> => {
   const [channel] = await executor
     .select()
@@ -288,7 +292,7 @@ const loadChannel = async (
       404
     );
   }
-  if (channel.status !== constants.STATUS_ACTIVE) {
+  if (!allowPaused && channel.status !== constants.STATUS_ACTIVE) {
     throw new ChannelSendError(
       `The ${channel.platform} channel is paused.`,
       409
@@ -320,6 +324,7 @@ const record = async (
       metadata: {
         [CHANNEL_MESSAGE_SOURCE_KEY]: input.source.kind,
         [input.source.kind]: input.source.name,
+        ...(input.source.member ? { member: input.source.member } : {}),
         ...(input.template ? { template: input.template } : {})
       }
     })
@@ -423,7 +428,16 @@ export const recordTeamMessage = async (
       .update(schema.channelConversation)
       // A question the bot had open is dropped with it: the customer's
       // next "yes" is meant for the person.
-      .set({ humanAt: handback ? null : now, pendingToolConfirmation: null })
+      .set({
+        humanAt: handback ? null : now,
+        pendingToolConfirmation: null,
+        // Given back: the bot's handoff summary is history.
+        ...(handback
+          ? {
+              metadata: sql`(${schema.channelConversation.metadata}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json`
+            }
+          : {})
+      })
       .where(eq(schema.channelConversation.id, conversation.id));
     return { conversationId: conversation.id, handback };
   });
@@ -659,6 +673,8 @@ export const sendToParticipant = async (
     artifactId: string;
     encryptionKey: string;
     participantId: string;
+    // The private chat to send in; their latest one when not given.
+    conversationId?: string;
     text?: string | null;
     template?: ChannelTemplate | null;
     prefer?: 'template';
@@ -667,6 +683,9 @@ export const sendToParticipant = async (
   }
 ): Promise<ChannelSendResult> => {
   const now = input.now ?? new Date();
+  // A person on the team answering: not the bot, so the bot's daily limit
+  // and a paused channel don't stop it.
+  const byPerson = input.source.kind === utils.CHANNEL_MESSAGE_SOURCE_TEAM;
   const [found] = await executor
     .select({ participant: schema.channelParticipant, channel: schema.channel })
     .from(schema.channelParticipant)
@@ -691,7 +710,8 @@ export const sendToParticipant = async (
   const channel = await loadChannel(
     executor,
     input.artifactId,
-    found.channel.id
+    found.channel.id,
+    byPerson
   );
   if (!input.text && !input.template) {
     throw new ChannelSendError(
@@ -718,7 +738,10 @@ export const sendToParticipant = async (
         eq(
           schema.channelConversation.scope,
           constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
-        )
+        ),
+        ...(input.conversationId
+          ? [eq(schema.channelConversation.id, input.conversationId)]
+          : [])
       )
     )
     .orderBy(desc(schema.channelMessage.createdAt))
@@ -731,7 +754,7 @@ export const sendToParticipant = async (
   }
 
   const limit = utils.resolveParticipantDailyLimit(channel.config);
-  if (limit !== null) {
+  if (limit !== null && !byPerson) {
     const [usage] = await executor
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.channelMessage)
@@ -858,6 +881,90 @@ export const sendToParticipant = async (
     platform: channel.platform,
     sent: useTemplate ? 'template' : 'text'
   };
+};
+
+/**
+ * A person on the team answers a customer's private chat from the dashboard:
+ * sent like a function's message (a template outside WhatsApp's window),
+ * recorded as the team's with the member's name, and the chat passes to a
+ * person so the bot doesn't answer over them.
+ */
+export const replyAsPerson = async (
+  executor: DbExecutor,
+  input: {
+    artifactId: string;
+    channelId: string;
+    encryptionKey: string;
+    conversationId: string;
+    member: { id: string; name: string };
+    text?: string | null;
+    template?: ChannelTemplate | null;
+    now?: Date;
+  }
+): Promise<ChannelSendResult> => {
+  const [conversation] = await executor
+    .select({
+      scope: schema.channelConversation.scope,
+      participantId: schema.channelMessage.participantId
+    })
+    .from(schema.channelConversation)
+    .innerJoin(
+      schema.channel,
+      eq(schema.channel.id, schema.channelConversation.channelId)
+    )
+    .leftJoin(
+      schema.channelMessage,
+      and(
+        eq(schema.channelMessage.conversationId, schema.channelConversation.id),
+        eq(schema.channelMessage.role, constants.ROLE_MESSAGE_USER)
+      )
+    )
+    .where(
+      and(
+        eq(schema.channelConversation.id, input.conversationId),
+        eq(schema.channelConversation.channelId, input.channelId),
+        eq(schema.channel.artifactId, input.artifactId)
+      )
+    )
+    .orderBy(desc(schema.channelMessage.createdAt))
+    .limit(1);
+  if (!conversation) {
+    throw new ChannelSendError(
+      'There is no such conversation in this project.',
+      404
+    );
+  }
+  if (conversation.scope !== constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE) {
+    throw new ChannelSendError(
+      'Answering from Ganju works in private chats only for now.',
+      409
+    );
+  }
+  if (!conversation.participantId) {
+    throw new ChannelSendError(
+      "This customer hasn't written yet, so there is no chat to answer.",
+      409
+    );
+  }
+  const sent = await sendToParticipant(executor, {
+    artifactId: input.artifactId,
+    encryptionKey: input.encryptionKey,
+    participantId: conversation.participantId,
+    conversationId: input.conversationId,
+    text: input.text,
+    template: input.template,
+    source: {
+      kind: utils.CHANNEL_MESSAGE_SOURCE_TEAM,
+      name: 'inbox',
+      member: input.member
+    },
+    now: input.now
+  });
+  await executor
+    .update(schema.channelConversation)
+    .set({ humanAt: input.now ?? new Date(), pendingToolConfirmation: null })
+    .where(eq(schema.channelConversation.id, sent.conversationId));
+  return sent;
 };
 
 /**

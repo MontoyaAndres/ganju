@@ -46,6 +46,7 @@ import {
   WHATSAPP_WINDOW_MS,
   sendToParticipant,
   recordTeamMessage,
+  replyAsPerson,
   lockConversation,
   postToChat,
   listApprovedTemplates
@@ -175,6 +176,7 @@ export const channels = {
   WHATSAPP_WINDOW_MS,
   sendToParticipant,
   recordTeamMessage,
+  replyAsPerson,
   lockConversation,
   postToChat,
   listApprovedTemplates

@@ -695,6 +695,28 @@ export const Wrapper = styled.div<IProps>`
           }
         }
 
+        /* The panel's own buttons: compact, like the rest of the panel. */
+        .panel-memory-header,
+        .reply-box-actions,
+        .meta-signup {
+          .MuiButtonBase-root.MuiButton-root {
+            font-size: ${theme.fonts.sm};
+            padding: 6px 14px;
+            border-radius: 8px;
+            min-height: 0;
+            line-height: 1.5;
+            white-space: nowrap;
+
+            .button-text {
+              font-weight: 600;
+            }
+          }
+        }
+
+        .meta-signup .MuiButtonBase-root.MuiButton-root {
+          padding: 10px 14px;
+        }
+
         .panel-edit-actions {
           display: flex;
           gap: 8px;
@@ -755,6 +777,23 @@ export const Wrapper = styled.div<IProps>`
               }
             }
 
+            .panel-conversation-scope.is-person {
+              color: ${theme.colors.bastille};
+              background-color: ${theme.colors.bastille}1A;
+            }
+
+            .panel-conversation-preview {
+              font-size: ${theme.fonts.sm};
+              color: ${theme.colors.bastille};
+              margin: 6px 0 0 0;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              display: -webkit-box;
+              -webkit-line-clamp: 2;
+              -webkit-box-orient: vertical;
+              line-height: 1.4;
+            }
+
             .panel-conversation-meta {
               font-size: ${theme.fonts.xs};
               color: ${theme.colors.saltBox};
@@ -777,6 +816,44 @@ export const Wrapper = styled.div<IProps>`
           display: flex;
           flex-direction: column;
           gap: 10px;
+
+          .reply-box {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 12px 0 20px 0;
+            border-top: 1px solid ${theme.colors.alto};
+            /* Always in reach while scrolling the thread. */
+            position: sticky;
+            bottom: -20px;
+            margin-bottom: -20px;
+            background-color: ${theme.colors.white};
+            z-index: 1;
+          }
+
+          .reply-box-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+          }
+
+          .reply-box-hint {
+            font-size: ${theme.fonts.xs};
+            color: ${theme.colors.saltBox};
+            margin: 0;
+            line-height: 1.4;
+          }
+
+          .reply-box-preview {
+            font-size: ${theme.fonts.sm};
+            color: ${theme.colors.bastille};
+            white-space: pre-wrap;
+            margin: 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background-color: ${theme.colors.bastille}0D;
+          }
 
           .panel-memory {
             padding: 10px 12px;

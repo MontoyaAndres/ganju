@@ -100,8 +100,10 @@ La pestaña **Resumen** reúne todo sobre un canal:
   importantes) y lo usa la próxima vez («¿a la misma dirección de siempre?»).
   Está desactivada por defecto, funciona solo en chats privados y el cliente
   puede pedirle al bot que olvide. Tú puedes borrarla desde una conversación.
-- **Cuando una persona interviene**: cuánto tiempo se queda callado el bot en
-  un chat que tomó alguien de tu equipo: **2**, **6**, **12** (recomendado, el
+- **Cuando una persona interviene**: activa **Dejar que el bot pase chats a
+  una persona** para que el bot pueda darle un chat privado a tu equipo (mira
+  más abajo), y elige cuánto tiempo se queda callado el bot en un chat que
+  tomó alguien de tu equipo: **2**, **6**, **12** (recomendado, el
   valor por defecto), **24** o **48 horas** sin mensajes del equipo. En
   WhatsApp, también la palabra clave que envía el equipo para devolver el chat
   (**#bot** por defecto). Mira
@@ -199,6 +201,17 @@ y cuándo llegó el último. Selecciona uno para leer el hilo:
 Para ver números de todos los canales (conversaciones, mensajes, herramientas),
 mira [Analítica](/es/docs/analytics/).
 
+### Responde tú mismo a un cliente
+
+Al final de una conversación privada, escribe tu mensaje y selecciona
+**Enviar** (o presiona Ctrl/⌘ + Enter). Sale desde la cuenta o el número del
+bot como tu negocio, aparece en el hilo como **Equipo** con tu nombre, y el
+bot deja de responder ese chat mientras tú atiendes (mira abajo). En
+WhatsApp, cuando el cliente escribió por última vez hace más de 24 horas,
+Meta solo permite una [plantilla de mensaje](/es/docs/channels/whatsapp/)
+aprobada: elígela y completa sus variables. Los chats de grupo todavía no se
+pueden responder desde Ganju.
+
 ### Deja que una persona tome un chat
 
 Selecciona **Pausar el bot aquí** en una conversación y el bot deja de
@@ -207,6 +220,17 @@ queda completo, pero no responde ninguno. Los mensajes que tenía pendientes
 por responder también se descartan. El bot retoma el chat cuando seleccionas
 **Devolver al bot**, o solo, cuando pasan las horas de **Cuando una persona
 interviene** sin mensajes del equipo.
+
+Con **Dejar que el bot pase chats a una persona** activado, el bot lo hace
+por su cuenta en chats privados: cuando un cliente pide hablar con una
+persona, o cuando tus [instrucciones del bot](#dile-a-tu-bot-cómo-responder)
+dicen que alguien se encarga de algo (un precio, una cotización, una queja).
+Le avisa al cliente que alguien continuará, deja de responder ese chat y
+envía a los administradores de tu organización lo que el cliente quiere, con
+el enlace a la conversación. La conversación muestra el resumen del bot
+encima del hilo. Di en las instrucciones del bot cuándo pasar el chat, por
+ejemplo: «Para precios, pide la dirección y el vehículo, y pasa el chat a una
+persona».
 
 En WhatsApp, si tu número también está en la app WhatsApp Business (Meta lo
 llama coexistencia), lo que tu equipo escribe desde la app o desde WhatsApp Web

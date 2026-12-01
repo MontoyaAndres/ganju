@@ -35,9 +35,11 @@ const config = async (c: Context<AppEnv>) => {
 
 const CONNECT_BODY = z.object({
   code: z.string().min(1),
-  businessAccountId: z.string().regex(/^\d+$/),
-  phoneNumberId: z.string().regex(/^\d+$/),
-  // Meta said the number came from the WhatsApp Business app.
+  // What the window reported. It doesn't always: then they're read from
+  // what the business granted.
+  businessAccountId: z.string().regex(/^\d+$/).optional(),
+  phoneNumberId: z.string().regex(/^\d+$/).optional(),
+  // Whether the window said the number came from the WhatsApp Business app.
   coexistence: z.boolean().optional(),
   llmId: z.uuid().nullable().optional()
 });
@@ -63,6 +65,110 @@ const graph = async (
   return data;
 };
 
+const NOT_ON_APP =
+  'Only a number on the WhatsApp Business app can be connected this way for now. Connect other numbers with a token.';
+
+// Pages of 100 numbers read per account.
+const NUMBER_PAGES = 5;
+
+interface FoundNumber {
+  businessAccountId: string;
+  phoneNumberId: string;
+  // Meta says the number is also on the WhatsApp Business app.
+  onApp: boolean;
+}
+
+/**
+ * The account and number the business connected: as the window reported
+ * them, or read from what the token was granted when it didn't say.
+ */
+const findNumber = async (
+  app: { appId: string; appSecret: string },
+  accessToken: string,
+  body: { businessAccountId?: string; phoneNumberId?: string }
+): Promise<FoundNumber | { error: string }> => {
+  if (body.businessAccountId && body.phoneNumberId) {
+    // Only whether it is on the app is left to ask; not knowing isn't a
+    // reason to fail a signup the window reported in full.
+    const number = await graph(
+      `/${body.phoneNumberId}?fields=id,is_on_biz_app`,
+      { token: accessToken }
+    ).catch(() => null);
+    return {
+      businessAccountId: body.businessAccountId,
+      phoneNumberId: body.phoneNumberId,
+      onApp: number?.is_on_biz_app === true
+    };
+  }
+  const numbers: FoundNumber[] = [];
+  try {
+    let accounts = body.businessAccountId ? [body.businessAccountId] : [];
+    if (accounts.length === 0) {
+      const debug = await graph(
+        `/debug_token?${new URLSearchParams({
+          input_token: accessToken,
+          access_token: `${app.appId}|${app.appSecret}`
+        })}`
+      );
+      const scopes = (debug.data?.granular_scopes ?? []) as Array<{
+        scope?: string;
+        target_ids?: string[];
+      }>;
+      accounts = [
+        ...new Set(
+          scopes
+            .filter(scope => scope.scope?.startsWith('whatsapp_business'))
+            .flatMap(scope => scope.target_ids ?? [])
+        )
+      ];
+    }
+    for (const account of accounts) {
+      let after: string | undefined;
+      for (let page = 0; page < NUMBER_PAGES; page++) {
+        const listed = await graph(
+          `/${account}/phone_numbers?${new URLSearchParams({
+            fields: 'id,is_on_biz_app',
+            limit: '100',
+            ...(after ? { after } : {})
+          })}`,
+          { token: accessToken }
+        );
+        for (const number of (listed.data ?? []) as Array<{
+          id?: string;
+          is_on_biz_app?: boolean;
+        }>) {
+          if (!number.id) continue;
+          if (body.phoneNumberId && number.id !== body.phoneNumberId) continue;
+          numbers.push({
+            businessAccountId: account,
+            phoneNumberId: number.id,
+            onApp: number.is_on_biz_app === true
+          });
+        }
+        after = listed.paging?.next ? listed.paging?.cursors?.after : undefined;
+        if (!after) break;
+      }
+    }
+  } catch (error) {
+    console.error('whatsapp-signup-lookup-failed', error);
+    return {
+      error:
+        "Ganju couldn't read which WhatsApp number Meta shared. Select Connect with Meta again."
+    };
+  }
+  // Several granted numbers: the one on the app is the one just connected.
+  const onApp = numbers.filter(number => number.onApp);
+  const pick =
+    numbers.length === 1 ? numbers[0] : onApp.length === 1 ? onApp[0] : null;
+  if (pick) return pick;
+  return {
+    error:
+      numbers.length === 0
+        ? "Meta didn't share a WhatsApp number with Ganju. Select Connect with Meta again and finish every step."
+        : 'Meta shared more than one WhatsApp number. Select Connect with Meta again and pick only the one to connect.'
+  };
+};
+
 /**
  * The signup finished in the browser: trade its code for the business's
  * token, create the channel, and send the account's webhooks to it. The app
@@ -76,14 +182,8 @@ const connect = async (c: Context<AppEnv>) => {
   const body = CONNECT_BODY.parse(await c.req.json());
   // A number that isn't on the WhatsApp Business app also needs registering
   // with a PIN, which this doesn't do yet.
-  if (!body.coexistence) {
-    return c.json(
-      {
-        error:
-          'Only a number on the WhatsApp Business app can be connected this way for now. Connect other numbers with a token.'
-      },
-      400
-    );
+  if (body.coexistence === false) {
+    return c.json({ error: NOT_ON_APP }, 400);
   }
   // Checked before Meta's code is spent: it works once.
   const values = await utils.Schema.CHANNEL_CREATE.parseAsync({
@@ -107,6 +207,12 @@ const connect = async (c: Context<AppEnv>) => {
   const accessToken = String(exchanged.access_token || '');
   if (!accessToken) throw new Error('Meta returned no access token.');
 
+  const found = await findNumber(app, accessToken, body);
+  if ('error' in found) return c.json({ error: found.error }, 400);
+  if (!found.onApp && !body.coexistence) {
+    return c.json({ error: NOT_ON_APP }, 400);
+  }
+
   const verifyToken = utils.generateRandomToken(32);
   // Meta's code is spent by now, so a refusal here says to start over.
   let channel: Awaited<ReturnType<typeof createChannel>>;
@@ -115,10 +221,10 @@ const connect = async (c: Context<AppEnv>) => {
       ...values,
       credentials: {
         accessToken,
-        phoneNumberId: body.phoneNumberId,
+        phoneNumberId: found.phoneNumberId,
         verifyToken,
         appSecret: app.appSecret,
-        businessAccountId: body.businessAccountId
+        businessAccountId: found.businessAccountId
       }
     });
   } catch (error) {
@@ -134,7 +240,7 @@ const connect = async (c: Context<AppEnv>) => {
   const problems: string[] = [];
   // Meta checks the callback with a GET right away, so the channel exists
   // first.
-  await graph(`/${body.businessAccountId}/subscribed_apps`, {
+  await graph(`/${found.businessAccountId}/subscribed_apps`, {
     method: 'POST',
     token: accessToken,
     body: {
@@ -149,7 +255,7 @@ const connect = async (c: Context<AppEnv>) => {
   // A number on the WhatsApp Business app shares its contacts and up to six
   // months of chats once, only when asked within a day of connecting.
   for (const syncType of ['smb_app_state_sync', 'history']) {
-    await graph(`/${body.phoneNumberId}/smb_app_data`, {
+    await graph(`/${found.phoneNumberId}/smb_app_data`, {
       method: 'POST',
       token: accessToken,
       body: { messaging_product: 'whatsapp', sync_type: syncType }
