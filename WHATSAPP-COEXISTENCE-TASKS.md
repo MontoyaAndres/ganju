@@ -32,7 +32,7 @@ business moves its existing number from the WhatsApp Business app to its own
 Meta app and connects it with a token; the owner answers from Ganju. What
 was built for coexistence (echoes, the **Connect with Meta** button, history
 logging) stays in the code, parked; the button only shows where the Meta app
-values are set (dev today). It becomes useful again if Ganju is a Tech
+values are set (none today: removed from dev 2026-12-01, kept in `.env`). It becomes useful again if Ganju is a Tech
 Provider: businesses could then move their number without making a Meta app.
 
 | Stage | What | Sections | Done when |
