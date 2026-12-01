@@ -96,6 +96,11 @@ const en = {
     "After connecting, you'll get a Request URL to paste into your Slack app's Event Subscriptions. The same URL works for any Slash Commands you add.",
   whatsappAfterConnect:
     "After connecting, you'll get a Callback URL to paste into the Meta app dashboard → WhatsApp → Configuration, together with the Verify token above.",
+  whatsappMoveNumber:
+    'Want to use the number you already have on the WhatsApp Business app? Customers keep writing to it and you answer from Ganju.',
+  whatsappMoveNumberLink: 'How to move it',
+  whatsappMoveNumberUrl:
+    'https://ganju.ai/docs/channels/whatsapp/#use-the-number-you-already-have',
 
   errorBotToken: 'Bot token is required',
   errorSigningSecret: 'Signing secret is required',
@@ -192,7 +197,7 @@ const en = {
 
   handbackLabel: 'When a person steps in',
   handbackHelp:
-    'When someone on your team writes to a customer from the WhatsApp Business app or WhatsApp Web on this number, or you pause the bot in a conversation, the bot stops answering that chat. It takes the chat back after this long without a word from the team, or when the team sends the keyword in the chat.',
+    'When you answer a customer from Ganju, pause the bot in a conversation, or the bot hands a chat over, the bot stops answering that chat. It takes the chat back after this long without a word from your team, or when you select Give back to the bot.',
   handbackHoursValue: '{count} hours later',
   handbackHoursRecommended: '{count} hours later (recommended)',
   handbackKeyword: 'Keyword to give the chat back',
@@ -203,6 +208,9 @@ const en = {
   pauseBotHere: 'Pause the bot here',
   tagPerson: 'Person',
   tagNeedsPerson: 'Needs a person',
+  originTitle: 'Where this customer came from',
+  originCode: 'Came from the link or button with the code {label}.',
+  originAd: 'Came from the WhatsApp ad or post "{label}".',
   previewYou: 'Business',
   botAnswering: 'The bot is answering this chat',
   replyLabel: 'Reply to the customer',
@@ -221,6 +229,26 @@ const en = {
   handoffHint:
     "In private chats, when a customer asks for a person or your bot instructions say someone handles it (a price, a complaint), the bot tells them someone will continue, stops answering and emails your organization's admins a summary with a link to the chat.",
   handoffReason: 'Why',
+  teamLabel: 'Your team',
+  teamNumbers: 'Team numbers',
+  teamNumbersHint:
+    'Personal numbers of people who work with you, with their country code, separated by commas. When they write to this number, the bot treats them as staff, not customers: it helps them look up or update customers and cases, and your functions see every customer. The alert numbers count as team too, while the bot can hand chats to a person.',
+  toastTeamNumbersSaved: 'Team numbers saved',
+  alertNumbers: 'Alert on WhatsApp',
+  alertNumbersHint:
+    'Personal numbers with their country code, separated by commas (up to 5). Each gets a WhatsApp message from this number when the bot hands a chat over.',
+  alertNumbersInvalid:
+    'Write each number with its country code, like +57 300 123 4567.',
+  alertTemplateMissing:
+    "Past 24 hours since the person last wrote to this number, WhatsApp only delivers an approved template. Send Ganju's alert template for review; until it's approved, those alerts go by email only.",
+  alertTemplateWaiting:
+    "The alert template is with Meta ({status}). Until it's approved, alerts past 24 hours go by email only.",
+  alertTemplateApproved:
+    'The alert template is approved: alerts arrive at any time.',
+  alertTemplateSubmit: 'Send the alert template for review',
+  alertTemplateSent: 'Sent to Meta for review',
+  alertTemplateFailed: "The template wasn't sent",
+  toastAlertNumbersSaved: 'Alert numbers saved',
   handoffSummary: "The bot's summary",
   roleTeam: 'Team',
 
@@ -420,6 +448,11 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
       'Después de conectar te damos una Request URL para pegar en Event Subscriptions de tu app de Slack. La misma URL sirve para los Slash Commands que agregues.',
     whatsappAfterConnect:
       'Después de conectar te damos una Callback URL para pegar en el panel de Meta → WhatsApp → Configuration, junto con el Verify token de arriba.',
+    whatsappMoveNumber:
+      '¿Quieres usar el número que ya tienes en la app WhatsApp Business? Tus clientes le siguen escribiendo y tú respondes desde Ganju.',
+    whatsappMoveNumberLink: 'Cómo pasarlo',
+    whatsappMoveNumberUrl:
+      'https://ganju.ai/es/docs/channels/whatsapp/#usa-el-número-que-ya-tienes',
 
     errorBotToken: 'El token del bot es obligatorio',
     errorSigningSecret: 'El signing secret es obligatorio',
@@ -513,7 +546,7 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
 
     handbackLabel: 'Cuando una persona interviene',
     handbackHelp:
-      'Cuando alguien de tu equipo le escribe a un cliente desde la app WhatsApp Business o WhatsApp Web con este número, o pausas el bot en una conversación, el bot deja de responder ese chat. Lo retoma después de este tiempo sin mensajes del equipo, o cuando el equipo envía la palabra clave en el chat.',
+      'Cuando respondes a un cliente desde Ganju, pausas el bot en una conversación o el bot pasa un chat, el bot deja de responder ese chat. Lo retoma después de este tiempo sin mensajes de tu equipo, o cuando seleccionas Devolver al bot.',
     handbackHoursValue: '{count} horas después',
     handbackHoursRecommended: '{count} horas después (recomendado)',
     handbackKeyword: 'Palabra clave para devolver el chat',
@@ -524,6 +557,9 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     pauseBotHere: 'Pausar el bot aquí',
     tagPerson: 'Persona',
     tagNeedsPerson: 'Necesita una persona',
+    originTitle: 'De dónde llegó este cliente',
+    originCode: 'Llegó desde el enlace o botón con el código {label}.',
+    originAd: 'Llegó desde el anuncio o publicación de WhatsApp «{label}».',
     previewYou: 'Negocio',
     botAnswering: 'El bot está respondiendo este chat',
     replyLabel: 'Responder al cliente',
@@ -543,6 +579,26 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     handoffHint:
       'En chats privados, cuando un cliente pide hablar con una persona o tus instrucciones del bot dicen que alguien se encarga (un precio, una queja), el bot le avisa que alguien continuará, deja de responder y envía a los administradores de tu organización un resumen con el enlace al chat.',
     handoffReason: 'Motivo',
+    teamLabel: 'Tu equipo',
+    teamNumbers: 'Números del equipo',
+    teamNumbersHint:
+      'Números personales de quienes trabajan contigo, con su código de país, separados por comas. Cuando le escriben a este número, el bot los trata como equipo, no como clientes: les ayuda a buscar o actualizar clientes y casos, y tus funciones ven a todos los clientes. Los números de aviso también cuentan como equipo, mientras el bot pueda pasar chats a una persona.',
+    toastTeamNumbersSaved: 'Números del equipo guardados',
+    alertNumbers: 'Avisar por WhatsApp',
+    alertNumbersHint:
+      'Números personales con su código de país, separados por comas (hasta 5). Cada uno recibe un WhatsApp desde este número cuando el bot pasa un chat.',
+    alertNumbersInvalid:
+      'Escribe cada número con su código de país, como +57 300 123 4567.',
+    alertTemplateMissing:
+      'Si pasaron más de 24 horas desde que la persona le escribió a este número, WhatsApp solo entrega una plantilla aprobada. Envía la plantilla de aviso de Ganju a revisión; mientras no esté aprobada, esos avisos llegan solo por correo.',
+    alertTemplateWaiting:
+      'La plantilla de aviso está con Meta ({status}). Mientras no esté aprobada, los avisos después de 24 horas llegan solo por correo.',
+    alertTemplateApproved:
+      'La plantilla de aviso está aprobada: los avisos llegan a cualquier hora.',
+    alertTemplateSubmit: 'Enviar la plantilla de aviso a revisión',
+    alertTemplateSent: 'Enviada a Meta para revisión',
+    alertTemplateFailed: 'La plantilla no se envió',
+    toastAlertNumbersSaved: 'Números de aviso guardados',
     handoffSummary: 'Resumen del bot',
     roleTeam: 'Equipo',
 

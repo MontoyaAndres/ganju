@@ -1,4 +1,5 @@
 import { constants } from './constants';
+import type { ConversationOrigin } from './channelOrigin';
 
 // How a burst of messages from one participant is coalesced into a single turn.
 // The buffer lives in a Durable Object keyed by (channel, conversation,
@@ -28,6 +29,9 @@ export interface BufferedChannelMessage {
   // It is downloaded and transcribed when the batch flushes — the webhook has
   // to answer the platform in seconds, and the flush has no such clock.
   voice?: BufferedVoiceNote | null;
+  // Where the chat came from, when the platform says so on this message (a
+  // click-to-WhatsApp ad).
+  origin?: ConversationOrigin | null;
 }
 
 // Where the audio is, the platform's way: a WhatsApp media id, a Telegram

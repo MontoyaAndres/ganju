@@ -31,6 +31,7 @@ import { WhatsappTemplates } from './templates';
 import { BotInstructions } from './bot-instructions';
 import { WhatsappSignup } from './whatsapp-signup';
 import { ReplyBox } from './reply-box';
+import { HandoffAlerts } from './handoff-alerts';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
@@ -832,13 +833,16 @@ export const Channels = () => {
         }
       });
       if (data && !data.error) {
-        const humanAt = (data as Conversation).humanAt ?? null;
+        // The handoff summary goes with the pause it belonged to.
+        const { humanAt = null, metadata = null } = data as Conversation;
         setActiveConversation(prev =>
-          prev && prev.id === conversationId ? { ...prev, humanAt } : prev
+          prev && prev.id === conversationId
+            ? { ...prev, humanAt, metadata }
+            : prev
         );
         setConversations(prev =>
           prev.map(conv =>
-            conv.id === conversationId ? { ...conv, humanAt } : conv
+            conv.id === conversationId ? { ...conv, humanAt, metadata } : conv
           )
         );
         snackbar.success(
@@ -1595,6 +1599,16 @@ export const Channels = () => {
                         <p className="panel-toggle-hint">
                           {t('whatsappAfterConnect')}
                         </p>
+                        <p className="panel-toggle-hint">
+                          {t('whatsappMoveNumber')}{' '}
+                          <a
+                            href={t('whatsappMoveNumberUrl')}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {t('whatsappMoveNumberLink')}
+                          </a>
+                        </p>
                       </>
                     )}
                   </>
@@ -1934,6 +1948,22 @@ export const Channels = () => {
                       }
                     />
                   </div>
+                  {selectedChannel.platform ===
+                    utils.constants.CHANNEL_PLATFORM_WHATSAPP &&
+                    utils.resolveHandoffEnabled(selectedChannel.config) && (
+                      <HandoffAlerts
+                        channelBase={`${apiBase}/${selectedChannel.id}`}
+                        config={selectedChannel.config}
+                        saving={savingConfig}
+                        onSave={alertNumbers =>
+                          saveChannelConfig(
+                            selectedChannel.id,
+                            { alertNumbers },
+                            t('toastAlertNumbersSaved')
+                          )
+                        }
+                      />
+                    )}
                   <UI.Select
                     label=""
                     name="channelHandbackAfterHours"
@@ -1972,39 +2002,52 @@ export const Channels = () => {
                       )
                     }
                   />
-                  {selectedChannel.platform ===
-                    utils.constants.CHANNEL_PLATFORM_WHATSAPP && (
+                </div>
+
+                {selectedChannel.platform ===
+                  utils.constants.CHANNEL_PLATFORM_WHATSAPP && (
+                  <div className="panel-section">
+                    <p className="panel-section-label">{t('teamLabel')}</p>
                     <UI.Input
-                      key={`${selectedChannel.id}-${utils.resolveHandbackKeyword(selectedChannel.config)}`}
-                      label={t('handbackKeyword')}
-                      name="channelHandbackKeyword"
+                      key={`${selectedChannel.id}-${utils.resolveOwnTeamNumbers(selectedChannel.config).join(',')}`}
+                      label={t('teamNumbers')}
+                      name="teamNumbers"
                       size="small"
-                      sx={{ mt: 2 }}
-                      defaultValue={utils.resolveHandbackKeyword(
-                        selectedChannel.config
-                      )}
+                      placeholder="+57 300 123 4567, +57 310 765 4321"
+                      defaultValue={utils
+                        .resolveOwnTeamNumbers(selectedChannel.config)
+                        .map(number => `+${number}`)
+                        .join(', ')}
                       disabled={savingConfig}
-                      slotProps={{
-                        htmlInput: { maxLength: utils.HANDBACK_KEYWORD_MAX }
-                      }}
+                      helperText={t('teamNumbersHint')}
                       onBlur={e => {
-                        const value = e.target.value.trim();
-                        if (
-                          !value ||
-                          value ===
-                            utils.resolveHandbackKeyword(selectedChannel.config)
-                        ) {
+                        const next = e.target.value
+                          .split(/[,;\n]/)
+                          .map(value => value.trim())
+                          .filter(Boolean);
+                        const cleaned = utils.resolveOwnTeamNumbers({
+                          teamNumbers: next
+                        });
+                        const saved = utils.resolveOwnTeamNumbers(
+                          selectedChannel.config
+                        );
+                        const typed = new Set(
+                          next.map(value => value.replace(/\D/g, ''))
+                        );
+                        if (cleaned.length !== typed.size) {
+                          snackbar.error(t('alertNumbersInvalid'));
                           return;
                         }
+                        if (cleaned.join(',') === saved.join(',')) return;
                         saveChannelConfig(
                           selectedChannel.id,
-                          { handbackKeyword: value },
-                          t('toastHandbackUpdated')
+                          { teamNumbers: cleaned.map(number => `+${number}`) },
+                          t('toastTeamNumbersSaved')
                         );
                       }}
                     />
-                  )}
-                </div>
+                  </div>
+                )}
 
                 <div className="panel-section">
                   <p className="panel-section-label">{t('memoryLabel')}</p>
@@ -2111,6 +2154,19 @@ export const Channels = () => {
                                 : t('tagPerson')}
                             </span>
                           )}
+                          {(() => {
+                            const origin = utils.readConversationOrigin(
+                              conv.metadata
+                            );
+                            return origin ? (
+                              <span
+                                className="panel-conversation-scope"
+                                title={t('originTitle')}
+                              >
+                                {utils.originLabel(origin)}
+                              </span>
+                            ) : null;
+                          })()}
                           <span className="panel-conversation-scope">
                             {labelFor(SCOPE_KEY, conv.scope, t)}
                           </span>
@@ -2154,6 +2210,9 @@ export const Channels = () => {
                   const handoff = utils.readHandoff(
                     activeConversation.metadata
                   );
+                  const origin = utils.readConversationOrigin(
+                    activeConversation.metadata
+                  );
                   return (
                     <div className="panel-memory">
                       <div className="panel-memory-header">
@@ -2164,6 +2223,16 @@ export const Channels = () => {
                           {handling && (
                             <p className="panel-toggle-hint">
                               {t('personHandlingHint')}
+                            </p>
+                          )}
+                          {origin && (
+                            <p className="panel-toggle-hint">
+                              {t(
+                                origin.kind === 'code'
+                                  ? 'originCode'
+                                  : 'originAd',
+                                { label: utils.originLabel(origin) }
+                              )}
                             </p>
                           )}
                         </div>

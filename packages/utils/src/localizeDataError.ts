@@ -149,8 +149,7 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     '"uris" lista de 1 a {0} uris de elementos del conocimiento.',
   'No resource in this project has the uri {0}; link an existing resource by its uri.':
     'Ningún recurso de este proyecto tiene el uri {0}; enlaza un recurso que exista por su uri.',
-  'File links are for the owner.':
-    'Los enlaces a archivos son para el dueño.',
+  'File links are for the owner.': 'Los enlaces a archivos son para el dueño.',
   '"changes" lists 1 to {0} { from, to } pairs.':
     '"changes" lista de 1 a {0} pares { from, to }.',
   'Each change is { from, to }; to is null to clear.':
@@ -433,8 +432,7 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     'Una programación necesita "every": "day" o "week".',
   '"at" is a time of day, 24-hour, such as "21:00" or "08:30".':
     '"at" es una hora del día, en formato de 24 horas, como "21:00" o "08:30".',
-  '"days" is for "every": "week" only.':
-    '"days" es solo para "every": "week".',
+  '"days" is for "every": "week" only.': '"days" es solo para "every": "week".',
   '"days" is a list of mon, tue, wed, thu, fri, sat and sun.':
     '"days" es una lista de mon, tue, wed, thu, fri, sat y sun.',
   'A schedule has no "{0}": it runs on the clock. Name a saved query in "query" for the rows it should carry.':
@@ -454,8 +452,7 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     '{0} lo usa la programación {1}; cámbiala o elimínala primero.',
   'A schedule runs "email", "function" or "webhook".':
     'Una programación ejecuta "email", "function" o "webhook".',
-  '"{0}" is for "on": "schedule" only.':
-    '"{0}" es solo para "on": "schedule".',
+  '"{0}" is for "on": "schedule" only.': '"{0}" es solo para "on": "schedule".',
   'A database holds up to {0} schedules.':
     'Una base de datos admite hasta {0} programaciones.',
   // Time triggers.
@@ -649,6 +646,8 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     'No hay ningún cliente {0} en los canales de este proyecto.',
   'A message needs "text", a "template", or both.':
     'Un mensaje necesita "text", una "template", o ambos.',
+  'Alerts go out on a WhatsApp channel.':
+    'Los avisos salen por un canal de WhatsApp.',
   'There is no such conversation in this project.':
     'No hay una conversación así en este proyecto.',
   'Answering from Ganju works in private chats only for now.':
@@ -729,7 +728,8 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     'No se puede eliminar: cambiaría una fila de {0} ({1}.{2}), que se sincroniza desde "{3}"; primero cambia la hoja, o deja de sincronizarla.',
   'Can\'t delete: it would change {0} rows of {1} ({2}.{3}), which is synced from "{4}"; change the sheet first, or stop syncing it.':
     'No se puede eliminar: cambiaría {0} filas de {1} ({2}.{3}), que se sincroniza desde "{4}"; primero cambia la hoja, o deja de sincronizarla.',
-  '{0} has no sheet "{1}". Sheets: {2}.': '{0} no tiene una hoja "{1}". Hojas: {2}.',
+  '{0} has no sheet "{1}". Sheets: {2}.':
+    '{0} no tiene una hoja "{1}". Hojas: {2}.',
   '{0} is over {1} MB.': '{0} pesa más de {1} MB.',
   '{0} is {1}; a table reads CSV and Excel files.':
     '{0} es {1}; una tabla lee archivos CSV y de Excel.',

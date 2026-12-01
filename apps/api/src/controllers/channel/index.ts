@@ -500,6 +500,15 @@ const listConversations = async (c: Context<AppEnv>) => {
     });
 
   const dbInstance = db.create(c);
+  if (
+    !(await loadProjectChannel(
+      dbInstance,
+      currentValues.projectId,
+      currentValues.channelId
+    ))
+  ) {
+    return c.json({ error: 'Channel not found' }, 404);
+  }
   const message = db.schema.channelMessage;
   const conversation = db.schema.channelConversation;
   // The newest message, so the list shows what the chat is about.
@@ -530,6 +539,25 @@ const listMessages = async (c: Context<AppEnv>) => {
   });
 
   const dbInstance = db.create(c);
+  // The conversation must be this project's channel's own.
+  const channelRow = await loadProjectChannel(
+    dbInstance,
+    currentValues.projectId,
+    currentValues.channelId
+  );
+  const [owned] = channelRow
+    ? await dbInstance
+        .select({ id: db.schema.channelConversation.id })
+        .from(db.schema.channelConversation)
+        .where(
+          and(
+            eq(db.schema.channelConversation.id, currentValues.conversationId),
+            eq(db.schema.channelConversation.channelId, channelRow.id)
+          )
+        )
+        .limit(1)
+    : [];
+  if (!owned) return c.json({ error: 'Conversation not found' }, 404);
 
   const messages = await dbInstance.query.channelMessage.findMany({
     where: eq(
@@ -894,7 +922,10 @@ const debouncedIngest = async (c: Context<AppEnv>) => {
       dbInstance,
       channelRow.id,
       envelope.externalConversationId,
-      batchId
+      batchId,
+      channelRow.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP
+        ? utils.whatsappIdVariants(envelope.externalConversationId).slice(1)
+        : []
     );
     if (claim.status === 'answered') {
       return c.json({ ok: true, skipped: 'answered' });

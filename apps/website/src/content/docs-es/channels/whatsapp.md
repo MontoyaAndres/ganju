@@ -2,7 +2,7 @@
 title: WhatsApp
 description: "Conecta la Cloud API de WhatsApp Business (Meta): crea un token permanente de usuario del sistema, toma tu Phone number ID, apunta el webhook a Ganju y administra las plantillas de mensaje."
 order: 52
-updated: 2026-11-13
+updated: 2026-12-01
 ---
 
 **WhatsApp** funciona sobre la **Cloud API de WhatsApp Business** de Meta. La
@@ -10,6 +10,44 @@ configuración tiene algunos pasos más que los otros canales porque ocurre en e
 panel de Meta, pero es una sola vez. Crearás una app de Meta, generarás un token
 de acceso **permanente**, copiarás tu **Phone number ID** y luego pegarás la
 **Callback URL** de Ganju de vuelta en Meta.
+
+## Usa el número que ya tienes
+
+Tus clientes pueden seguir escribiendo al número que conocen. Si hoy está en
+la **app WhatsApp Business** (o en WhatsApp normal), pásalo a tu app de Meta y
+responde desde Ganju: el bot contesta, y tú intervienes desde la conversación
+cuando quieras (mira
+[Deja que una persona tome un chat](/es/docs/channels/#deja-que-una-persona-tome-un-chat)).
+
+Antes de empezar, ten en cuenta qué cambia:
+
+- El número **sale de la app de WhatsApp** en ese celular. Tú y tu equipo
+  responden desde Ganju, en un computador o en el navegador del celular.
+- El **historial de chats queda en la copia de seguridad de la app**, no en
+  Ganju. Tus clientes conservan sus chats contigo y los mensajes nuevos llegan
+  como siempre.
+- Meta no cobra por pasar el número. Los mensajes se cobran como en cualquier
+  número de la Cloud API (mira los precios de Meta).
+
+Luego:
+
+1. **Haz una copia de tus chats** en la app (Ajustes → Chats → Copia de
+   seguridad) si quieres conservarlos.
+2. **Libera el número**: en la app, ve a **Ajustes → Cuenta → Eliminar
+   cuenta** y confirma con el número. Esto quita la cuenta de WhatsApp solo de
+   la app; el número de teléfono sigue siendo tuyo. Ten a mano un celular con
+   esa SIM: Meta le envía un código en los siguientes pasos.
+3. **Crea la app de Meta** (paso 1 más abajo). En **WhatsApp → Configuración
+   de producción → Agregar número de teléfono**, escribe el nombre del negocio
+   y **el mismo número**, y verifícalo con el código que Meta envía por SMS o
+   llamada. Meta revisa el nombre visible, normalmente en menos de un día.
+4. **Crea el token permanente, conecta el canal y apunta el webhook** (pasos
+   2 a 4 más abajo). Antes de que los mensajes reales lleguen a Ganju,
+   **publica tu app de Meta** (**Publicar** en el panel de la app, con la URL
+   de una política de privacidad).
+
+Si Meta dice que el número todavía está en uso, la cuenta de la app aún no se
+eliminó: espera unos minutos después de eliminarla e inténtalo de nuevo.
 
 ## 1. Crea una app de Meta con WhatsApp
 
@@ -62,7 +100,8 @@ luego el **Resumen** del canal muestra **Configuración de WhatsApp** con una
    **`message_template_status_update`** si vas a usar plantillas de mensaje.
 
 Una vez verificado, los mensajes enviados a tu número de WhatsApp llegan a tu
-asistente.
+asistente. Para un número real, la app de Meta debe estar **publicada**: una
+app sin publicar solo recibe los webhooks de prueba que envía el panel de Meta.
 
 Meta solo reenvía los mensajes de un número cuando tu app está **suscrita a su
 cuenta de WhatsApp Business**. Ganju lo hace por ti al conectar el canal, y
@@ -190,7 +229,8 @@ ganju channel templates
 - **La Callback URL no se verifica.** El **Verify token** en Meta debe ser
   exactamente el mismo que escribiste en Ganju.
 - **El Test de Meta funciona, pero no llegan los mensajes reales.** La app no
-  está suscrita a la cuenta de WhatsApp Business. Mira el final del paso 4.
+  está publicada, o no está suscrita a la cuenta de WhatsApp Business.
+  Publícala desde el panel de la app y mira el final del paso 4.
 - **Los mensajes dejaron de llegar después de un día.** Usaste el token temporal
   de API Setup. Genera un token permanente de System User y pégalo en la pestaña
   **Plantillas de mensaje**.

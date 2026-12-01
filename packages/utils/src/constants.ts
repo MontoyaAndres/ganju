@@ -1915,6 +1915,10 @@ const MCP_CHANNEL_CLIENT_USER_AGENT = 'ganju-channel/0.0.1';
 const MCP_CHANNEL_PARTICIPANT_HEADER = 'x-ganju-channel-participant-id';
 // The zone the channel resolves dates in; the data tools answer in it.
 const MCP_CHANNEL_TIME_ZONE_HEADER = 'x-ganju-channel-time-zone';
+// The participant, when a private chat is with a member of the business's
+// team: functions get them as `ctx.teamMember`, and the chat isn't scoped to
+// them as a customer.
+const MCP_CHANNEL_TEAM_MEMBER_HEADER = 'x-ganju-channel-team-member-id';
 // `1` when the turn is a private chat, where the participant is a customer.
 // In a group it's usually staff, so functions aren't scoped to them.
 const MCP_CHANNEL_PRIVATE_HEADER = 'x-ganju-channel-private';
@@ -3366,6 +3370,7 @@ export const constants = {
   MCP_CHANNEL_CONVERSATION_HEADER,
   MCP_CHANNEL_CLIENT_USER_AGENT,
   MCP_CHANNEL_PARTICIPANT_HEADER,
+  MCP_CHANNEL_TEAM_MEMBER_HEADER,
   MCP_CHANNEL_TIME_ZONE_HEADER,
   MCP_CHANNEL_PRIVATE_HEADER,
   MCP_SESSION_HEADER,

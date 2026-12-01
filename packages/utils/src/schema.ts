@@ -13,7 +13,9 @@ import {
 } from './channelCustomer';
 import {
   HANDBACK_AFTER_HOURS_MAX,
-  HANDBACK_KEYWORD_MAX
+  HANDBACK_KEYWORD_MAX,
+  HANDOFF_ALERT_NUMBERS_MAX,
+  TEAM_NUMBERS_MAX
 } from './channelHandoff';
 import {
   DATA_ACCESS_LEVELS,
@@ -1168,6 +1170,17 @@ const ORGANIZATION_UPDATE_LLM_VIEW = refineUpdateBaseUrl(
   })
 );
 
+// Digits are what's kept (8 to 15, as phone numbers run); spaces, dashes and
+// brackets are how people type them.
+const PHONE_WITH_COUNTRY_CODE = z
+  .string()
+  .trim()
+  .regex(/^\+?[\d\s()-]+$/, 'A phone number with its country code')
+  .refine(value => {
+    const digits = value.replace(/\D/g, '').length;
+    return digits >= 8 && digits <= 15;
+  }, 'A phone number with its country code');
+
 // The channel settings an owner can write. Strict: a typo or a setting that
 // no longer exists is refused rather than stored, where nothing would read it.
 // `debounceMs` is how long a burst from one participant is buffered before the
@@ -1204,7 +1217,17 @@ const CHANNEL_CONFIG = z.strictObject({
   // What the team sends in a chat to give it back to the bot.
   handbackKeyword: z.string().trim().min(1).max(HANDBACK_KEYWORD_MAX).optional(),
   // The bot may give a private chat to a person on the team.
-  handoff: z.boolean().optional()
+  handoff: z.boolean().optional(),
+  // Numbers of the business's team: the bot treats them as staff.
+  teamNumbers: z
+    .array(PHONE_WITH_COUNTRY_CODE)
+    .max(TEAM_NUMBERS_MAX)
+    .optional(),
+  // Personal WhatsApp numbers told when it does (WhatsApp channels).
+  alertNumbers: z
+    .array(PHONE_WITH_COUNTRY_CODE)
+    .max(HANDOFF_ALERT_NUMBERS_MAX)
+    .optional()
 });
 
 const CHANNEL_CREATE = z.object({

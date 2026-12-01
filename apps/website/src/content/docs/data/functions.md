@@ -169,6 +169,19 @@ rows the function adds are tied to that customer, it reads only theirs, and a
 named query that reads one of those tables is refused (its SQL would read every
 customer's rows). Other tables aren't affected.
 
+`ctx.customer.origin` says how that customer first reached you, when their
+chat recorded it: `kind` is `ad` or `post` (they tapped a click-to-WhatsApp
+ad or post; `id`, `headline`, `url` and Meta's `clickId` describe it) or
+`code` (their first message carried a code like `[G-123]` from a link or
+button you prefilled; `id` is the code). It's `null` otherwise. Save it with
+the customer's record instead of asking the model to copy it. See
+[Know where each customer came from](/docs/channels/#know-where-each-customer-came-from).
+
+When the person writing is on your team (a number in the WhatsApp channel's
+**Your team** or **Alert on WhatsApp**), `ctx.customer` is `null` and
+`ctx.teamMember` is `{ participantId }` instead: staff logging a call or
+closing a case. The function then works on every customer's rows.
+
 `ctx.customer` is `null` when there's no customer: a group or channel (where
 it's usually your staff, working on customers' rows), your own MCP client, a
 trigger, a schedule or a test run. The function then sees every row.

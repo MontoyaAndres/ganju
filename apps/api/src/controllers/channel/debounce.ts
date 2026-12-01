@@ -1,5 +1,5 @@
 import { Context } from 'hono';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, inArray } from 'drizzle-orm';
 import { db } from '@ganju/db';
 import type { DbExecutor } from '@ganju/db';
 import { utils } from '@ganju/utils';
@@ -106,7 +106,9 @@ export const claimBufferedBatch = async (
   dbInstance: ReturnType<typeof db.create>,
   channelId: string,
   externalConversationId: string,
-  batchId: string
+  batchId: string,
+  // Other spellings the chat may be stored under (a WhatsApp number).
+  aliases: string[] = []
 ): Promise<ClaimedBufferedBatch> => {
   const [conversation] = await dbInstance
     .select({ id: db.schema.channelConversation.id })
@@ -114,10 +116,10 @@ export const claimBufferedBatch = async (
     .where(
       and(
         eq(db.schema.channelConversation.channelId, channelId),
-        eq(
-          db.schema.channelConversation.externalConversationId,
-          externalConversationId
-        )
+        inArray(db.schema.channelConversation.externalConversationId, [
+          externalConversationId,
+          ...aliases
+        ])
       )
     )
     .limit(1);
@@ -189,5 +191,6 @@ export const toRunUserMessages = (
   messages.map(message => ({
     text: message.text,
     externalMessageId: message.externalMessageId,
-    voice: message.voice ?? null
+    voice: message.voice ?? null,
+    origin: message.origin ?? null
   }));

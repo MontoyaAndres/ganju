@@ -30,7 +30,7 @@ Buffered and returned with the result. Costs no network round trip. Only the
 first 50 lines per call are kept. Non-strings are JSON-encoded. Shown by
 `ganju test` and `ganju logs`.
 
-## `ctx.customer: { participantId } | null`
+## `ctx.customer: { participantId, origin } | null`
 
 Set by the platform when a channel bot (WhatsApp, Telegram, Slack, Discord)
 calls the function in a private chat; `null` in a group or channel (usually
@@ -45,6 +45,21 @@ customer's rows anyway (availability, clashes) sets `"data": { "allCustomers":
 true }` in `ganju.json`; its new rows are still tied to the customer.
 `ctx.channels.send({ participantId:
 ctx.customer.participantId, … })` messages them.
+
+`ctx.customer.origin` is how the customer first reached the business, or
+`null`: `{ kind, id, url, headline, clickId, at }`, where `kind` is `ad` or
+`post` (a click-to-WhatsApp ad or post Meta reported; `clickId` is Meta's
+ctwa_clid) or `code` (their first message carried `[CODE]` from a prefilled
+link; `id` is the code). Save it on the customer's record rather than asking
+the model to copy it.
+
+## `ctx.teamMember: { participantId } | null`
+
+Set instead of `ctx.customer` when the person writing to a WhatsApp bot is on
+the business's team (a number in the channel's team or alert numbers):
+staff logging a call or closing a case. `ctx.data` isn't scoped to them, so
+the function works on every customer's rows. Check it before doing staff-only
+work instead of keeping your own allowlist of numbers.
 
 ## `ctx.secret(name): Promise<string>`
 

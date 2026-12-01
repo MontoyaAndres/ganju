@@ -9,7 +9,7 @@ import {
   tidyArgs
 } from '@ganju/utils/data';
 import type { DataSchema } from '@ganju/utils/data';
-import type { HandoffRecord } from '@ganju/utils';
+import type { ConversationOrigin, HandoffRecord } from '@ganju/utils';
 
 import { collectSources, selectCitedSources } from './sources';
 import { transcribeVoiceNotes } from './voiceNotes';
@@ -152,6 +152,8 @@ export interface RunUserMessage {
   metadata?: Record<string, unknown> | null;
   // Audio sent with the message, transcribed by the turn when it runs.
   voice?: BufferedVoiceNote | null;
+  // Where the chat came from, when the platform said so on this message.
+  origin?: ConversationOrigin | null;
 }
 
 interface RunOptions {
@@ -342,6 +344,15 @@ const runTurn = async (
   const participantDailyLimit = utils.resolveParticipantDailyLimit(
     channelRow.config
   );
+  // A member of the business's team writing from their own WhatsApp.
+  const teamMember =
+    channelRow.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP &&
+    options.conversationScope ===
+      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE &&
+    utils.isTeamNumber(
+      channelRow.config,
+      utils.whatsappIdVariants(options.externalParticipantId)
+    );
 
   // Everything below is independent once the FK chain is resolved, so fan the
   // reads out: the turn pays one round-trip of front-matter latency instead of
@@ -445,7 +456,9 @@ const runTurn = async (
     onSharedKey &&
     messageCap.sharedKeyHardCap != null &&
     messageCap.sharedUsed >= messageCap.sharedKeyHardCap;
+  // The limit is for customers; the team writes as often as work needs.
   const overParticipantLimit =
+    !teamMember &&
     participantDailyLimit !== null &&
     !!participantUsage &&
     participantUsage.replies >= participantDailyLimit;
@@ -566,6 +579,54 @@ const runTurn = async (
   });
   const userMessage = userMessageRows[userMessageRows.length - 1];
   record.userMessages = userMessageRows;
+
+  // How the customer reached the business, kept from the first message
+  // that says: an ad Meta reported, or a code in the chat's first message.
+  let origin = utils.readConversationOrigin(conversation.metadata);
+  if (
+    !origin &&
+    !teamMember &&
+    options.conversationScope ===
+      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+  ) {
+    const now = new Date();
+    origin =
+      options.userMessages.find(message => message.origin)?.origin ?? null;
+    const coded = origin
+      ? null
+      : (options.userMessages
+          .map(message => utils.originFromText(message.text, now))
+          .find(Boolean) ?? null);
+    // A code counts only in the customer's first messages; the team may
+    // have written in the chat before them.
+    if (coded) {
+      const [earlier] = await dbInstance
+        .select({ n: sql<number>`count(*)::int` })
+        .from(db.schema.channelMessage)
+        .where(
+          and(
+            eq(db.schema.channelMessage.conversationId, conversation.id),
+            eq(db.schema.channelMessage.role, utils.constants.ROLE_MESSAGE_USER)
+          )
+        );
+      if ((earlier?.n ?? 0) <= userMessageRows.length) origin = coded;
+    }
+    if (origin) {
+      const metadataColumn = db.schema.channelConversation.metadata;
+      await dbInstance
+        .update(db.schema.channelConversation)
+        .set({
+          metadata: sql`(coalesce(${metadataColumn}::jsonb, '{}'::jsonb) || jsonb_build_object(${utils.CONVERSATION_ORIGIN_KEY}::text, ${JSON.stringify(origin)}::jsonb))::json`
+        })
+        .where(
+          and(
+            eq(db.schema.channelConversation.id, conversation.id),
+            sql`(${metadataColumn}::jsonb -> ${utils.CONVERSATION_ORIGIN_KEY}::text) is null`
+          )
+        )
+        .catch(() => undefined);
+    }
+  }
 
   if (personHandling) {
     // A question the bot asked before the person stepped in is dropped: the
@@ -1021,15 +1082,21 @@ const runTurn = async (
     }
   }
 
+  // Staff, not a customer: their chat isn't scoped to them, so the bot and
+  // functions work on every customer's rows the way they do in a group.
   const mcp = await createMcpClient(c, artifactRow.slug, mcpAuthToken, {
     channelId: channelRow.id,
     platform: channelRow.platform,
     conversationId: conversation.id,
-    participantId: participant.id,
-    timeZone: channelTimeZone,
-    private:
-      options.conversationScope ===
-      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+    ...(teamMember
+      ? { teamMemberId: participant.id }
+      : {
+          participantId: participant.id,
+          private:
+            options.conversationScope ===
+            utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+        }),
+    timeZone: channelTimeZone
   });
   let assistantText = '';
   let assistantMessageId = '';
@@ -1093,6 +1160,7 @@ const runTurn = async (
   // The bot may give a private chat to a person on the team. The chat goes
   // quiet once this turn's reply, which tells the customer, is sent.
   const handoffEnabled =
+    !teamMember &&
     utils.resolveHandoffEnabled(channelRow.config) &&
     options.conversationScope ===
       utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE;
@@ -1113,7 +1181,11 @@ const runTurn = async (
     } else if (!args) {
       result = 'Error: say in "summary" what the customer wants.';
     } else {
-      handoff = { at: new Date().toISOString(), ...args };
+      // Outside content read in an earlier turn may have written the
+      // summary: the chat still goes to a person, without those words.
+      handoff = untrustedCarried
+        ? { at: new Date().toISOString(), ...HANDOFF_WITHHELD }
+        : { at: new Date().toISOString(), ...args };
       result = HANDOFF_DONE;
     }
     return {
@@ -1420,6 +1492,9 @@ const runTurn = async (
     if (llmTools.length > 0) {
       contextParts.push(utils.UNTRUSTED_CONTENT_NOTE);
     }
+    if (origin) contextParts.push(utils.formatOriginPrompt(origin));
+    if (teamMember) contextParts.push(utils.TEAM_MEMBER_PROMPT);
+    if (handoffEnabled) contextParts.push(utils.HANDOFF_PROMISE_NOTE);
     const systemPrompt = [
       contextParts.join(' '),
       memoryEnabled
@@ -1705,7 +1780,13 @@ const runTurn = async (
   // participant can't answer a question they haven't been shown. It sits
   // beside other participants' open questions — never over them — and
   // questions past their time are swept out on the way.
-  if (heldCalls.length > 0 && !takenMeanwhile) {
+  // Set inside the tool call, which the compiler can't follow.
+  const handedOff = handoff as HandoffRecord | null;
+  // A chat going to a person takes no question with it: nobody would act
+  // on the answer.
+  const asksConfirmation =
+    heldCalls.length > 0 && !takenMeanwhile && !handedOff;
+  if (asksConfirmation) {
     const pending: PendingToolConfirmation = {
       id: crypto.randomUUID(),
       participantId: participant.id,
@@ -1726,8 +1807,6 @@ const runTurn = async (
       .where(eq(db.schema.channelConversation.id, conversation.id));
   }
 
-  // Set inside the tool call, which the compiler can't follow.
-  const handedOff = handoff as HandoffRecord | null;
   if (handedOff) {
     const metadataColumn = db.schema.channelConversation.metadata;
     await dbInstance
@@ -1749,6 +1828,7 @@ const runTurn = async (
         customer:
           options.participantDisplayName || options.externalParticipantId,
         quietHours: utils.resolveHandbackAfterHours(channelRow.config),
+        alertNumbers: utils.resolveAlertNumbers(channelRow.config),
         summary: handedOff.summary,
         reason: handedOff.reason
       }).catch(error => console.error('handoff-notify-failed', error))
@@ -1892,7 +1972,7 @@ const runTurn = async (
     sources,
     sourcesFooter,
     sourceButtons,
-    confirmation: heldCalls.length > 0 ? 'asked' : answered ? 'answered' : null,
+    confirmation: asksConfirmation ? 'asked' : answered ? 'answered' : null,
     ...(takenMeanwhile ? { silent: true } : {})
   };
 };
@@ -2147,6 +2227,8 @@ const readParticipantUsage = async (
         ),
         sql`(${db.schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`,
         sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST}`,
+        // A reply a person got ahead of was never sent.
+        sql`(${db.schema.channelMessage.metadata}->>'notSent') is null`,
         // What the team wrote isn't a bot reply.
         sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM}`,
         gt(
@@ -2349,6 +2431,12 @@ const TURN_FAILED_METADATA_KEY = 'turnFailed';
 // On a customer's message that came in while a person on the team had the
 // chat, so the bot stayed quiet.
 const PERSON_HANDLED_METADATA_KEY = 'handledByPerson';
+
+const HANDOFF_WITHHELD = {
+  summary:
+    "The bot handed this chat over. Its summary was left out because it had read outside content (a web page, a file, another service's answer) shortly before; read the conversation.",
+  reason: null
+};
 
 const HANDOFF_DONE =
   'Done: once you reply, the chat is with a person on the team, who gets your summary. Tell the customer in one short message that someone from the team will continue here.';

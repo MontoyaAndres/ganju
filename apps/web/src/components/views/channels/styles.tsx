@@ -698,6 +698,7 @@ export const Wrapper = styled.div<IProps>`
         /* The panel's own buttons: compact, like the rest of the panel. */
         .panel-memory-header,
         .reply-box-actions,
+        .handoff-alerts,
         .meta-signup {
           .MuiButtonBase-root.MuiButton-root {
             font-size: ${theme.fonts.sm};
@@ -710,6 +711,20 @@ export const Wrapper = styled.div<IProps>`
             .button-text {
               font-weight: 600;
             }
+          }
+        }
+
+        .handoff-alerts {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          margin-top: 4px;
+
+          .handoff-alerts-template {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
           }
         }
 

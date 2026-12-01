@@ -75,7 +75,8 @@ interface FoundNumber {
   businessAccountId: string;
   phoneNumberId: string;
   // Meta says the number is also on the WhatsApp Business app.
-  onApp: boolean;
+  // False only when Meta said so; null when it couldn't be asked.
+  onApp: boolean | null;
 }
 
 /**
@@ -97,7 +98,8 @@ const findNumber = async (
     return {
       businessAccountId: body.businessAccountId,
       phoneNumberId: body.phoneNumberId,
-      onApp: number?.is_on_biz_app === true
+      onApp:
+        typeof number?.is_on_biz_app === 'boolean' ? number.is_on_biz_app : null
     };
   }
   const numbers: FoundNumber[] = [];
@@ -209,7 +211,7 @@ const connect = async (c: Context<AppEnv>) => {
 
   const found = await findNumber(app, accessToken, body);
   if ('error' in found) return c.json({ error: found.error }, 400);
-  if (!found.onApp && !body.coexistence) {
+  if (found.onApp === false && !body.coexistence) {
     return c.json({ error: NOT_ON_APP }, 400);
   }
 
@@ -229,11 +231,19 @@ const connect = async (c: Context<AppEnv>) => {
     });
   } catch (error) {
     if (utils.isPlanLimitError(error)) throw error;
+    // Logged, and worded by the handler: a refusal the owner can act on
+    // keeps its message, anything else reads as a plain failure.
+    const handled = await dbUtils.handleError(c, error, {
+      service: utils.constants.SERVICE_NAME_API,
+      metadata: { source: 'whatsapp-signup-create' }
+    });
+    const reason =
+      handled.status < 500 && typeof handled.body.error === 'string'
+        ? handled.body.error
+        : 'The channel could not be created.';
     return c.json(
-      {
-        error: `${error instanceof Error ? error.message : 'The channel could not be created.'} Fix that and select Connect with Meta again.`
-      },
-      400
+      { error: `${reason} Select Connect with Meta again.` },
+      handled.status < 500 ? 400 : 500
     );
   }
 

@@ -7,6 +7,7 @@ import { StreamableHTTPTransport } from '@hono/mcp';
 import { JsonSchema, utils } from '@ganju/utils';
 import { db } from '@ganju/db';
 import type { ToolCallBudget } from '@ganju/db';
+import type { ConversationOrigin } from '@ganju/utils';
 import { and, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import {
@@ -225,9 +226,27 @@ const business = async (c: Context<AppEnv>) => {
     c.req.header(utils.constants.MCP_CHANNEL_PRIVATE_HEADER) === '1'
       ? channelParticipantId
       : null;
+  // A member of the business's team, in their private chat with the bot.
+  const channelTeamMemberId = channelTrust
+    ? (c.req.header(utils.constants.MCP_CHANNEL_TEAM_MEMBER_HEADER) ?? null)
+    : null;
   const channelTimeZone = channelTrust
     ? (c.req.header(utils.constants.MCP_CHANNEL_TIME_ZONE_HEADER) ?? undefined)
     : undefined;
+  // How that customer reached the business, for ctx.customer.origin. Read
+  // once, the first time a function needs it.
+  let customerOrigin: Promise<ConversationOrigin | null> | null = null;
+  const loadCustomerOrigin = () =>
+    (customerOrigin ??=
+      channelCustomerId && channelConversationId
+        ? dbInstance
+            .select({ metadata: db.schema.channelConversation.metadata })
+            .from(db.schema.channelConversation)
+            .where(eq(db.schema.channelConversation.id, channelConversationId))
+            .limit(1)
+            .then(([row]) => utils.readConversationOrigin(row?.metadata))
+            .catch(() => null)
+        : Promise.resolve(null));
   const signedInUser =
     !channelTrust && authContext?.kind === 'jwt' && jwtUserId
       ? jwtUserId
@@ -1300,7 +1319,13 @@ const business = async (c: Context<AppEnv>) => {
                   toolName: entry.name,
                   args,
                   ...(channelCustomerId
-                    ? { participantId: channelCustomerId }
+                    ? {
+                        participantId: channelCustomerId,
+                        origin: await loadCustomerOrigin()
+                      }
+                    : {}),
+                  ...(channelTeamMemberId
+                    ? { teamMemberId: channelTeamMemberId }
                     : {})
                 },
                 utils.getEnv(c, utils.constants.CUSTOM_CODE_TOKEN_SECRET_ENV)

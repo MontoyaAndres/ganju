@@ -655,9 +655,10 @@ export const listApprovedTemplates = async (
 };
 
 const notLimitNotice = sql`(${schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`;
-// An owner's test sends go to their own chat, and what the team wrote isn't
-// the bot's: neither uses up the limit.
-const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM}`;
+// An owner's test sends go to their own chat, what the team wrote isn't the
+// bot's, and a reply a person got ahead of was never sent: none uses up the
+// limit.
+const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM} and (${schema.channelMessage.metadata}->>'notSent') is null`;
 
 /**
  * Messages a customer the bot has spoken with, in their private chat. On
@@ -905,6 +906,7 @@ export const replyAsPerson = async (
   const [conversation] = await executor
     .select({
       scope: schema.channelConversation.scope,
+      humanAt: schema.channelConversation.humanAt,
       participantId: schema.channelMessage.participantId
     })
     .from(schema.channelConversation)
@@ -946,25 +948,140 @@ export const replyAsPerson = async (
       409
     );
   }
-  const sent = await sendToParticipant(executor, {
-    artifactId: input.artifactId,
-    encryptionKey: input.encryptionKey,
-    participantId: conversation.participantId,
-    conversationId: input.conversationId,
-    text: input.text,
-    template: input.template,
-    source: {
-      kind: utils.CHANNEL_MESSAGE_SOURCE_TEAM,
-      name: 'inbox',
-      member: input.member
-    },
-    now: input.now
-  });
+  // The chat is the person's before the message leaves, so a bot turn that
+  // is finishing sees it and doesn't answer on top. Put back if the send
+  // fails.
   await executor
     .update(schema.channelConversation)
     .set({ humanAt: input.now ?? new Date(), pendingToolConfirmation: null })
-    .where(eq(schema.channelConversation.id, sent.conversationId));
-  return sent;
+    .where(eq(schema.channelConversation.id, input.conversationId));
+  try {
+    return await sendToParticipant(executor, {
+      artifactId: input.artifactId,
+      encryptionKey: input.encryptionKey,
+      participantId: conversation.participantId,
+      conversationId: input.conversationId,
+      text: input.text,
+      template: input.template,
+      source: {
+        kind: utils.CHANNEL_MESSAGE_SOURCE_TEAM,
+        name: 'inbox',
+        member: input.member
+      },
+      now: input.now
+    });
+  } catch (error) {
+    await executor
+      .update(schema.channelConversation)
+      .set({ humanAt: conversation.humanAt })
+      .where(eq(schema.channelConversation.id, input.conversationId))
+      .catch(() => undefined);
+    throw error;
+  }
+};
+
+// Customer, summary, link: with the template's own text, under Meta's limit.
+const ALERT_PARAM_MAX = [60, 500, 300];
+
+/**
+ * Tells a person on the team, on their own WhatsApp, that the bot handed a
+ * chat over. Free text when they wrote to the business number in the last
+ * 24 hours; otherwise the approved alert template in their language (or any
+ * approved one). Not recorded: it isn't a conversation with a customer.
+ */
+export const sendHandoffAlert = async (
+  executor: DbExecutor,
+  input: {
+    channelId: string;
+    encryptionKey: string;
+    to: string;
+    text: string;
+    // The template's {{1}} customer, {{2}} summary, {{3}} link.
+    params: [string, string, string];
+    now?: Date;
+  }
+): Promise<'text' | 'template' | 'no_template'> => {
+  const now = input.now ?? new Date();
+  const [channel] = await executor
+    .select()
+    .from(schema.channel)
+    .where(eq(schema.channel.id, input.channelId))
+    .limit(1);
+  if (!channel || channel.platform !== constants.CHANNEL_PLATFORM_WHATSAPP) {
+    throw new ChannelSendError('Alerts go out on a WhatsApp channel.', 409);
+  }
+  const credentials = credentialsOf(channel, input.encryptionKey);
+  const [last] = await executor
+    .select({ at: schema.channelMessage.createdAt })
+    .from(schema.channelMessage)
+    .innerJoin(
+      schema.channelParticipant,
+      eq(schema.channelParticipant.id, schema.channelMessage.participantId)
+    )
+    .where(
+      and(
+        eq(schema.channelParticipant.channelId, channel.id),
+        inArray(
+          schema.channelParticipant.externalUserId,
+          utils.whatsappIdVariants(input.to)
+        ),
+        eq(schema.channelMessage.role, constants.ROLE_MESSAGE_USER)
+      )
+    )
+    .orderBy(desc(schema.channelMessage.createdAt))
+    .limit(1);
+  if (
+    last &&
+    now.getTime() - new Date(last.at).getTime() < WHATSAPP_WINDOW_MS
+  ) {
+    await sendText(channel, credentials, input.to, cleanText(input.text));
+    return 'text';
+  }
+
+  const approved = await executor
+    .select({ language: schema.channelWhatsappTemplate.language })
+    .from(schema.channelWhatsappTemplate)
+    .where(
+      and(
+        eq(schema.channelWhatsappTemplate.channelId, channel.id),
+        eq(
+          schema.channelWhatsappTemplate.name,
+          utils.HANDOFF_ALERT_TEMPLATE_NAME
+        ),
+        eq(
+          schema.channelWhatsappTemplate.status,
+          utils.WHATSAPP_TEMPLATE_STATUS_APPROVED
+        )
+      )
+    );
+  if (approved.length === 0) return 'no_template';
+  const wanted = utils.languageFromPhoneNumber(input.to);
+  const language =
+    approved.find(row => row.language.startsWith(wanted ?? ''))?.language ??
+    approved[0].language;
+  await postWhatsapp(credentials, {
+    messaging_product: 'whatsapp',
+    recipient_type: 'individual',
+    to: input.to,
+    type: 'template',
+    template: {
+      name: utils.HANDOFF_ALERT_TEMPLATE_NAME,
+      language: { code: language },
+      components: [
+        {
+          type: 'body',
+          // Meta refuses a filled body past 1,024 characters.
+          parameters: input.params.map((text, i) => ({
+            type: 'text',
+            text: utils
+              .cleanWhatsappTemplateParam(text)
+              .slice(0, ALERT_PARAM_MAX[i])
+          }))
+        }
+      ]
+    }
+  });
+  return 'template';
 };
 
 /**

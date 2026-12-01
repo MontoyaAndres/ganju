@@ -16,6 +16,8 @@ export interface McpClientChannelContext {
   timeZone?: string | null;
   // A private chat: functions treat the participant as their customer.
   private?: boolean;
+  // A private chat with a member of the business's team.
+  teamMemberId?: string;
 }
 
 export const createMcpClient = async (
@@ -74,6 +76,12 @@ export const createMcpClient = async (
         }
         if (channelContext.private) {
           headers.set(utils.constants.MCP_CHANNEL_PRIVATE_HEADER, '1');
+        }
+        if (channelContext.teamMemberId) {
+          headers.set(
+            utils.constants.MCP_CHANNEL_TEAM_MEMBER_HEADER,
+            channelContext.teamMemberId
+          );
         }
         if (channelContext.timeZone) {
           headers.set(

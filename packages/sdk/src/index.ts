@@ -1,7 +1,14 @@
 import * as constants from '@ganju/utils/sdkConstants';
 
 import { createContext } from './context';
-import type { ToolContext, ToolCustomer, ToolEnv, ToolHandler } from './types';
+import type {
+  ToolContext,
+  ToolCustomer,
+  ToolCustomerOrigin,
+  ToolEnv,
+  ToolHandler,
+  ToolTeamMember
+} from './types';
 
 /**
  * Identity function that types one tool handler.
@@ -39,6 +46,7 @@ export const createHandler = (
       input?: unknown;
       call?: unknown;
       customer?: unknown;
+      teamMember?: unknown;
     };
     try {
       body = (await request.json()) as typeof body;
@@ -77,7 +85,8 @@ export const createHandler = (
     const { ctx, logs } = createContext(
       env,
       typeof body.call === 'string' ? body.call : '',
-      readCustomer(body.customer)
+      readCustomer(body.customer),
+      readTeamMember(body.teamMember)
     );
     const input =
       body.input && typeof body.input === 'object'
@@ -101,6 +110,20 @@ export const createHandler = (
 });
 
 const readCustomer = (value: unknown): ToolCustomer | null => {
+  const raw = value as { participantId?: unknown; origin?: unknown } | null;
+  const id = raw?.participantId;
+  if (typeof id !== 'string' || !id) return null;
+  const origin = raw?.origin as ToolCustomer['origin'] | undefined;
+  return {
+    participantId: id,
+    origin:
+      origin && typeof origin === 'object' && typeof origin.kind === 'string'
+        ? origin
+        : null
+  };
+};
+
+const readTeamMember = (value: unknown): ToolTeamMember | null => {
   const id = (value as { participantId?: unknown } | null)?.participantId;
   return typeof id === 'string' && id ? { participantId: id } : null;
 };
@@ -111,7 +134,14 @@ const json = (body: unknown, status = 200): Response =>
     headers: { 'content-type': 'application/json' }
   });
 
-export type { ToolContext, ToolCustomer, ToolEnv, ToolHandler };
+export type {
+  ToolContext,
+  ToolCustomer,
+  ToolCustomerOrigin,
+  ToolEnv,
+  ToolHandler,
+  ToolTeamMember
+};
 export type {
   Connection,
   ChannelsContext,

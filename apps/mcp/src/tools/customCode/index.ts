@@ -2,6 +2,7 @@ import { CustomCodeToolConfig, utils } from '@ganju/utils';
 import type { DispatchNamespace } from '@cloudflare/workers-types';
 
 import { ToolDefinition } from '../types';
+import type { ConversationOrigin } from '@ganju/utils';
 
 type ToolResult = {
   content: Array<{ type: 'text'; text: string }>;
@@ -108,6 +109,10 @@ export const executeCustomCodeCall = async (
     args: Record<string, unknown>;
     // The customer a channel bot is serving, from the trusted channel headers.
     participantId?: string;
+    // How that customer reached the business.
+    origin?: ConversationOrigin | null;
+    // A member of the business's team, in their private chat with the bot.
+    teamMemberId?: string;
   },
   // Signs the call token. Without it the function runs, but ctx.data refuses.
   tokenSecret?: string
@@ -167,7 +172,15 @@ export const executeCustomCodeCall = async (
             input: input.args,
             // For ctx.customer. The broker trusts only the signed copy.
             ...(input.participantId
-              ? { customer: { participantId: input.participantId } }
+              ? {
+                  customer: {
+                    participantId: input.participantId,
+                    origin: input.origin ?? null
+                  }
+                }
+              : {}),
+            ...(input.teamMemberId
+              ? { teamMember: { participantId: input.teamMemberId } }
               : {}),
             ...(tokenSecret
               ? {

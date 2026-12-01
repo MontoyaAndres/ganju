@@ -47,6 +47,7 @@ import {
   sendToParticipant,
   recordTeamMessage,
   replyAsPerson,
+  sendHandoffAlert,
   lockConversation,
   postToChat,
   listApprovedTemplates
@@ -177,6 +178,7 @@ export const channels = {
   sendToParticipant,
   recordTeamMessage,
   replyAsPerson,
+  sendHandoffAlert,
   lockConversation,
   postToChat,
   listApprovedTemplates

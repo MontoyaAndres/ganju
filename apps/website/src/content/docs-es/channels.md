@@ -105,9 +105,15 @@ La pestaña **Resumen** reúne todo sobre un canal:
   más abajo), y elige cuánto tiempo se queda callado el bot en un chat que
   tomó alguien de tu equipo: **2**, **6**, **12** (recomendado, el
   valor por defecto), **24** o **48 horas** sin mensajes del equipo. En
-  WhatsApp, también la palabra clave que envía el equipo para devolver el chat
-  (**#bot** por defecto). Mira
-  [Deja que una persona tome un chat](#deja-que-una-persona-tome-un-chat).
+  WhatsApp, **Avisar por WhatsApp** también te avisa en tu propio celular.
+  Mira [Deja que una persona tome un chat](#deja-que-una-persona-tome-un-chat).
+- **Tu equipo** (WhatsApp): los números personales de quienes trabajan
+  contigo. Cuando le escriben al número del negocio, el bot los trata como
+  equipo, no como clientes: les ayuda a buscar o actualizar clientes y casos,
+  el límite diario por cliente no aplica, y tus
+  [funciones](/es/docs/data/functions/) los reciben como `ctx.teamMember` y
+  ven las filas de todos los clientes. Los números de **Avisar por WhatsApp**
+  también cuentan como equipo, mientras el bot pueda pasar chats.
 - **Actividad**: la cuenta de conversaciones y mensajes del canal.
 - **Zona de riesgo**: **Eliminar canal** lo desconecta y borra su historial de
   conversaciones. No se puede deshacer.
@@ -201,6 +207,24 @@ y cuándo llegó el último. Selecciona uno para leer el hilo:
 Para ver números de todos los canales (conversaciones, mensajes, herramientas),
 mira [Analítica](/es/docs/analytics/).
 
+### Sabe de dónde llegó cada cliente
+
+Un chat privado recuerda cómo llegó el cliente la primera vez, y la
+conversación lo muestra como etiqueta:
+
+- **Un anuncio o publicación que abre WhatsApp**: Meta lo indica en el primer
+  mensaje del cliente, con el id y el título del anuncio.
+- **Un código en un mensaje prellenado**, en cualquier canal: pon un código
+  entre corchetes en el texto de un enlace, y dale a cada botón o anuncio el
+  suyo. Para WhatsApp: `https://wa.me/573001234567?text=Hola%2C%20quiero%20una%20cotizaci%C3%B3n%20%5BWEB-1%5D`
+  abre un chat con «Hola, quiero una cotización [WEB-1]» listo para enviar.
+  Usa letras, números, `-` y `_`, hasta 32 caracteres.
+
+Solo se guarda el primer origen. El bot lo sabe sin preguntar, y tus
+[funciones](/es/docs/data/functions/) lo leen en `ctx.customer.origin`, así
+que una función que guarda el registro del cliente puede guardar de dónde
+llegó.
+
 ### Responde tú mismo a un cliente
 
 Al final de una conversación privada, escribe tu mensaje y selecciona
@@ -232,14 +256,15 @@ encima del hilo. Di en las instrucciones del bot cuándo pasar el chat, por
 ejemplo: «Para precios, pide la dirección y el vehículo, y pasa el chat a una
 persona».
 
-En WhatsApp, si tu número también está en la app WhatsApp Business (Meta lo
-llama coexistencia), lo que tu equipo escribe desde la app o desde WhatsApp Web
-aparece en la conversación con la etiqueta **Equipo**. Escribir en un chat
-pausa el bot ahí automáticamente. El bot lee esos mensajes como la voz del
-negocio, así que cuando retoma el chat no vuelve a preguntar lo que tu equipo
-ya resolvió. Para devolver el chat desde el celular, envía la palabra clave
-(**#bot** por defecto) en él. El cliente también ve ese mensaje, así que
-conviene elegir una que suene natural, como una despedida.
+En WhatsApp también te pueden avisar en tu propio celular: en **Avisar por
+WhatsApp**, agrega hasta cinco números personales con su código de país.
+Cada uno recibe un mensaje desde el número del negocio con el cliente, el
+resumen y el enlace. WhatsApp solo lo entrega libremente si esa persona le
+escribió al número del negocio en las últimas 24 horas; para cualquier otro
+momento, selecciona una vez **Enviar la plantilla de aviso a revisión** y
+Meta revisa la plantilla de aviso de Ganju (normalmente entre minutos y un
+día). Mientras no esté aprobada, esos avisos llegan solo por correo. Meta
+cobra cada aviso con plantilla como un mensaje de utilidad.
 
 ## Conecta cualquier cliente MCP
 

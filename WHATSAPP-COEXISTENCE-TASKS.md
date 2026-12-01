@@ -155,7 +155,8 @@ Embedded Signup, then use the number from the business's own Meta app.
       admins the summary with a link. The bot's own last message still goes
       out. WhatsApp to the person on duty is section 6.
 - [x] Bot instructions can say when to hand off; the docs show how.
-- [ ] The Assistant knows the setting and how to word the instructions.
+- [x] The Assistant knows the setting and how to word the instructions
+      (builder prompt); re-run the builder eval against its baseline.
 - [x] Debounced batches already buffered when the switch happens are dropped,
       not answered (the runner records them and stays quiet).
 - [ ] Bot instructions can say when to hand off (asked for a price, asked
@@ -174,15 +175,23 @@ Embedded Signup, then use the number from the business's own Meta app.
 
 ## 4. Ad and source attribution
 
-- [ ] Parse `referral` on inbound messages (`source_url`, `source_id`,
-      `source_type`, `headline`, `ctwa_clid`, media).
-- [ ] Store it on the conversation, first touch kept.
-- [ ] Expose it to the bot and to functions (for example on `ctx.customer`),
-      so the registry can save the source without the model copying it.
-- [ ] Prefilled-message codes (site buttons, Google Ads): read a code like
-      `[G-123]` from the first message into the same source field, without
-      relying on the model.
-- [ ] Docs: how to build wa.me links with a code per button and per ad.
+- [x] Parse `referral` on inbound WhatsApp messages (`source_url`,
+      `source_id`, `source_type`, `headline`, `ctwa_clid`).
+- [x] Store it on the conversation (`metadata.origin`), first touch kept,
+      also while a person has the chat.
+- [x] A code like `[G-123]` in a private chat's first message is read on any
+      platform, without relying on the model.
+- [x] The bot gets one line saying where the customer came from; functions
+      read `ctx.customer.origin` (MCP passes it with the customer; needs the
+      new `@ganju/sdk` in the function's build).
+- [x] The dashboard shows it as a tag in the list and a line in the chat.
+- [x] Docs (en/es): wa.me links with a code per button and per ad, and
+      `ctx.customer.origin` in the functions docs.
+- [x] `@ganju/sdk` 0.0.11 published with `ToolCustomerOrigin`; the CLI
+      skill (`ctx.md`, SKILL.md) and the Assistant's prompt mention
+      `ctx.customer.origin` and `ctx.teamMember` (0.0.12 to publish).
+- [ ] Check on dev with a prefilled link, and with a real ad when there is
+      one.
 
 ## 5. Shared inbox in the dashboard
 
@@ -210,23 +219,32 @@ Embedded Signup, then use the number from the business's own Meta app.
 
 ## 6. Notify the team on WhatsApp
 
-- [ ] An on-duty roster (members or phone numbers by schedule) the handoff
-      reads.
-- [ ] Send the handoff summary by WhatsApp from the business number to the
-      person on duty, with a utility template when outside their 24-hour
-      window. Ship a ready template the owner can submit.
-- [ ] Fallback when nobody is on duty or the send fails (next person, email).
-      Today every handoff emails the organization's admins.
+- [x] **Alert on WhatsApp** on a WhatsApp channel (shown when handoff is
+      on): up to 5 personal numbers. A handoff sends each one the customer,
+      the summary and the link from the business number: free text inside
+      their 24-hour window, otherwise Ganju's `ganju_handoff_alert` utility
+      template (es/en), which the owner sends for review with one button.
+      The admins' email always goes too.
+- [ ] Check on dev: alert inside the window, template approved and alert
+      outside it, no template (email only). Needs a second phone: alert
+      numbers count as team, and team chats don't hand off.
+- [ ] On-duty roster by schedule (who gets alerts when).
+- [ ] Fallback when the send fails: today the email covers it.
 - [ ] End-of-day reminder of open cases, built on schedules.
 
 ## 7. Team members talk to the bot
 
-- [ ] Mark phone numbers as team (a list per channel), so the bot treats
-      them as staff, not customers, in their private chat.
-- [ ] Expose it to functions (`ctx.customer` says the sender is team), so a
-      function can close a case or log a phone call from one line without
-      keeping its own allowlist.
-- [ ] Team chats with the bot don't create customer records.
+- [x] **Your team** on a WhatsApp channel: team numbers (up to 20); the
+      alert numbers count as team. In their private chat the bot is told
+      they're staff, the per-customer daily limit and the handoff tool don't
+      apply, and no source is recorded.
+- [x] Functions get `ctx.teamMember` instead of `ctx.customer`
+      (`@ganju/sdk` 0.0.12); the chat isn't scoped to them, so the bot and
+      functions see every customer's rows.
+- [x] Team chats don't create customer records (no customer scope).
+- [x] Checked on dev 2026-12-01 through WhatsApp Web: with the number as
+      team, the bot answered a staff request with the project's tables.
+- [ ] A team number logs a call through a function.
 
 ## 8. Data deletion on request
 
@@ -246,9 +264,12 @@ Embedded Signup, then use the number from the business's own Meta app.
 ## 10. Data out
 
 - [ ] Google Sheets: keep a sheet in sync with a table (rows added and
-      updated), without the owner writing a function.
-- [ ] Outgoing webhook on insert and update of a table, signed, with
-      retries, configurable from the dashboard.
+      updated), without the owner writing a function. Today's sheet sync goes
+      the other way (a table filled from a sheet); writing out needs Google
+      write access.
+- [x] Outgoing webhook on insert and update of a table, signed, with
+      retries, configurable from the dashboard: already there as a table
+      trigger's **Call a webhook**.
 - [ ] Read-only access for an outside analyst: a token or member role that
       reads Data and nothing else.
 - [ ] A reusable template: the customer record table, its triggers, the team
@@ -287,13 +308,25 @@ Embedded Signup, then use the number from the business's own Meta app.
 
 ## 13. Bot behaviour eval
 
-- [ ] Eval cases for a WhatsApp intake bot: never gives prices or arrival
-      times (10 different attempts) and hands off instead; asks the intake
-      questions and understands answers given out of order or all at once;
-      introduces itself as the business's assistant; after a handback,
-      doesn't repeat questions or contradict what the team said.
-- [ ] Voice notes and bursts of 4 messages answered once, on the dev number.
-- [ ] Baseline saved in `scripts/golden/`, compared with `--repeat 3`.
+- [x] `scripts/eval-channel-bot.mjs` with `scripts/golden/channel-bot-intake.json`
+      (a made-up tow-truck intake bot): 10 attempts at a price or an arrival
+      time, asking for a person, intake all at once and out of order, the
+      greeting, and a handback where the team already settled the service.
+      Each case is a new customer on a throwaway Telegram channel on dev
+      (shared model, handoff on), read back from the database and judged by
+      Claude; handoff is checked in the database.
+- [x] Baseline `scripts/golden/channel-bot-baseline.json`: 44/45 after the
+      handoff tool's description said to hand off right away and not re-ask
+      (37/45 before, kept as `channel-bot-before-handoff-fix.json`). The one
+      miss: the bot said it was passing the chat on without calling the
+      tool. Compare with `--baseline` after prompt or runner changes.
+      2026-12-01, with the rule against promising a person without handing
+      off and a 16th case (a `[WEB-1]` link code): 46/48. Misses: once the
+      bot re-asked what happened instead of handing off, once its emergency
+      reply was short but cold. Previous baseline kept as
+      `channel-bot-before-promise-rule.json`.
+- [ ] Voice notes and bursts of 4 messages answered once, on the dev number
+      (by hand).
 
 ## 14. Disconnect and branding
 
@@ -326,12 +359,12 @@ step back to the record and the data out while Meta's agent answers.
 
 ## 17. Move an existing WhatsApp Business number to Ganju
 
-- [ ] Guide in the WhatsApp channel docs (en/es): back up chats on the
-      phone, delete the WhatsApp account in the WhatsApp Business app to free
-      the number, add the same number in the business's Meta app (SMS or call
-      code, display name review), make the permanent token, connect it in
-      Ganju. What's lost: the app on that number and the app's chat history.
-- [ ] Link the guide from the WhatsApp token form.
+- [x] Guide in the WhatsApp channel docs (en/es), "Use the number you already
+      have": what changes, back up chats, delete the account in the app to
+      free the number, add the same number in the Meta app (code by SMS or
+      call, display name review), token, connect, webhook, and **publish the
+      Meta app** (an unpublished app gets no real messages).
+- [x] Linked from the WhatsApp token form ("How to move it").
 - [ ] Check it end to end with a number we own.
 
 ## Open questions

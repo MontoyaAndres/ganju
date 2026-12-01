@@ -25,6 +25,7 @@ import type {
   SendFileReceipt,
   ToolContext,
   ToolCustomer,
+  ToolTeamMember,
   ToolEnv
 } from './types';
 
@@ -75,7 +76,8 @@ const createLogBuffer = () => {
 export const createContext = (
   env: ToolEnv,
   callToken = '',
-  customer: ToolCustomer | null = null
+  customer: ToolCustomer | null = null,
+  teamMember: ToolTeamMember | null = null
 ) => {
   const logs = createLogBuffer();
 
@@ -84,8 +86,7 @@ export const createContext = (
       | { fetch: (url: string, init: RequestInit) => Promise<Response> }
       | undefined;
     const token = env[constants.CUSTOM_CODE_BINDING_TOKEN] as
-      | string
-      | undefined;
+      string | undefined;
 
     if (!broker || !token) {
       throw new Error(
@@ -209,6 +210,7 @@ export const createContext = (
 
   const ctx: ToolContext = {
     customer,
+    teamMember,
 
     connection: (provider: string) =>
       call<Connection>(constants.CUSTOM_CODE_BROKER_PATH_CONNECTION, {

@@ -97,10 +97,16 @@ The **Overview** tab holds everything about one channel:
   clear it from a conversation.
 - **When a person steps in**: turn on **Let the bot hand chats to a person**
   so the bot can give a private chat to your team (see below), and choose how
-  long the bot stays quiet in a chat a person on your team took: **2**, **6**, **12** (recommended, the default), **24** or
-  **48 hours** without a word from the team. On WhatsApp, also the keyword the
-  team sends to give the chat back (**#bot** by default). See
-  [Let a person take a chat](#let-a-person-take-a-chat).
+  long the bot stays quiet in a chat a person on your team took: **2**,
+  **6**, **12** (recommended, the default), **24** or **48 hours** without a
+  word from the team. On WhatsApp, **Alert on WhatsApp** also tells your own
+  phone. See [Let a person take a chat](#let-a-person-take-a-chat).
+- **Your team** (WhatsApp): the personal numbers of people who work with you.
+  When they write to the business number, the bot treats them as staff, not
+  customers: it helps them look up or update customers and cases, the
+  per-customer daily limit doesn't apply, and your
+  [functions](/docs/data/functions/) get them as `ctx.teamMember` and see
+  every customer's rows. The **Alert on WhatsApp** numbers count as team too, while handoff is on.
 - **Activity**: the channel's conversation and message counts.
 - **Danger zone**: **Remove channel** disconnects it and deletes its
   conversation history. This can't be undone.
@@ -188,6 +194,23 @@ Select one to read the thread:
 For numbers across all channels (conversations, messages, tools), see
 [Analytics](/docs/analytics/).
 
+### Know where each customer came from
+
+A private chat remembers how the customer first reached you, and the
+conversation shows it as a tag:
+
+- **A click-to-WhatsApp ad or post**: Meta says so on the customer's first
+  message, with the ad's id and headline.
+- **A code in a prefilled message**, on any channel: put a code in square
+  brackets in the text of a link, and give each button or ad its own. For
+  WhatsApp: `https://wa.me/573001234567?text=Hola%2C%20quiero%20una%20cotizaci%C3%B3n%20%5BWEB-1%5D`
+  opens a chat with "Hola, quiero una cotización [WEB-1]" ready to send. Use
+  letters, digits, `-` and `_`, up to 32 characters.
+
+Only the first source is kept. The bot knows it without asking, and your
+[functions](/docs/data/functions/) read it in `ctx.customer.origin`, so a
+function that saves the customer's record can store where they came from.
+
 ### Answer a customer yourself
 
 At the bottom of a private conversation, write your message and select
@@ -217,14 +240,14 @@ shows the bot's summary above the thread. Say in the bot instructions when to
 hand off, for example: "For prices, collect the address and the vehicle, then
 hand the chat to a person."
 
-On WhatsApp, if your number is also on the WhatsApp Business app (Meta calls
-this coexistence), what your team writes from the app or from WhatsApp Web
-shows up in the conversation, labeled **Team**. Writing in a chat pauses the
-bot there on its own. The bot reads those messages as the business speaking,
-so when it takes the chat back it doesn't ask again what your team already
-settled. To give the chat back from the phone, send the keyword (**#bot** by
-default) in it. The customer sees that message too, so you might pick one
-that reads naturally, like a sign-off.
+On WhatsApp you can also be told on your own phone: under **Alert on
+WhatsApp**, add up to five personal numbers with their country code. Each
+gets a message from the business number with the customer, the summary and
+the link. WhatsApp only delivers it freely if that person wrote to the
+business number in the last 24 hours; for any other time, select **Send the
+alert template for review** once, and Meta reviews Ganju's alert template
+(usually within minutes to a day). Until it's approved, those alerts go by
+email only. Meta charges each template alert as a utility message.
 
 ## Connect any MCP client
 

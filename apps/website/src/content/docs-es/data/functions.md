@@ -174,6 +174,20 @@ como el bot: las filas que agrega la función quedan ligadas a ese cliente, solo
 lee las suyas, y una consulta guardada que lee una de esas tablas se rechaza
 (su SQL leería las filas de todos los clientes). Las demás tablas no cambian.
 
+`ctx.customer.origin` dice cómo llegó ese cliente la primera vez, cuando su
+chat lo registró: `kind` es `ad` o `post` (tocó un anuncio o publicación que
+abre WhatsApp; `id`, `headline`, `url` y el `clickId` de Meta lo describen) o
+`code` (su primer mensaje traía un código como `[G-123]` de un enlace o botón
+que prellenaste; `id` es el código). Si no, es `null`. Guárdalo con el
+registro del cliente en vez de pedirle al modelo que lo copie. Mira
+[Sabe de dónde llegó cada cliente](/es/docs/channels/#sabe-de-dónde-llegó-cada-cliente).
+
+Cuando quien escribe es de tu equipo (un número en **Tu equipo** o en
+**Avisar por WhatsApp** del canal de WhatsApp), `ctx.customer` es `null` y
+`ctx.teamMember` es `{ participantId }`: alguien del equipo registrando una
+llamada o cerrando un caso. La función trabaja entonces con las filas de todos
+los clientes.
+
 `ctx.customer` es `null` cuando no hay cliente: un grupo o canal (donde suele
 ser tu equipo, trabajando con las filas de los clientes), tu propio cliente
 MCP, un disparador, una programación o una prueba. La función ve entonces todas las

@@ -415,15 +415,35 @@ import {
   isHandbackKeyword,
   isHumanHandling,
   HANDOFF_TOOL_NAME,
+  HANDOFF_PROMISE_NOTE,
   HANDOFF_TOOL_DESCRIPTION,
   HANDOFF_TOOL_SCHEMA,
   HANDOFF_METADATA_KEY,
   HANDOFF_SUMMARY_MAX,
   resolveHandoffEnabled,
   readHandoff,
-  parseHandoffArgs
+  parseHandoffArgs,
+  TEAM_NUMBERS_MAX,
+  resolveOwnTeamNumbers,
+  resolveTeamNumbers,
+  isTeamNumber,
+  TEAM_MEMBER_PROMPT,
+  HANDOFF_ALERT_NUMBERS_MAX,
+  resolveAlertNumbers,
+  HANDOFF_ALERT_TEMPLATE_NAME,
+  HANDOFF_ALERT_TEMPLATES,
+  HANDOFF_ALERT_TEMPLATE_LABELS
 } from './channelHandoff';
 import type { HandoffRecord } from './channelHandoff';
+import {
+  CONVERSATION_ORIGIN_KEY,
+  originFromWhatsappReferral,
+  originFromText,
+  readConversationOrigin,
+  formatOriginPrompt,
+  originLabel
+} from './channelOrigin';
+import type { ConversationOrigin, WhatsappReferral } from './channelOrigin';
 import type {
   WhatsappTemplateCategory,
   WhatsappTemplateDraft,
@@ -475,13 +495,30 @@ export const utils = {
   isHandbackKeyword,
   isHumanHandling,
   HANDOFF_TOOL_NAME,
+  HANDOFF_PROMISE_NOTE,
   HANDOFF_TOOL_DESCRIPTION,
   HANDOFF_TOOL_SCHEMA,
   HANDOFF_METADATA_KEY,
   HANDOFF_SUMMARY_MAX,
   resolveHandoffEnabled,
   readHandoff,
+  CONVERSATION_ORIGIN_KEY,
+  originFromWhatsappReferral,
+  originFromText,
+  readConversationOrigin,
+  formatOriginPrompt,
+  originLabel,
   parseHandoffArgs,
+  TEAM_NUMBERS_MAX,
+  resolveOwnTeamNumbers,
+  resolveTeamNumbers,
+  isTeamNumber,
+  TEAM_MEMBER_PROMPT,
+  HANDOFF_ALERT_NUMBERS_MAX,
+  resolveAlertNumbers,
+  HANDOFF_ALERT_TEMPLATE_NAME,
+  HANDOFF_ALERT_TEMPLATES,
+  HANDOFF_ALERT_TEMPLATE_LABELS,
   getEnv,
   fetcher,
   constants,
@@ -701,6 +738,8 @@ export const utils = {
 };
 
 export type {
+  ConversationOrigin,
+  WhatsappReferral,
   HandoffRecord,
   WhatsappEcho,
   ParticipantMemory,

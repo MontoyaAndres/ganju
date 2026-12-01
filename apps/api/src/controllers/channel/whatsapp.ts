@@ -25,7 +25,11 @@ import type {
   ChannelBufferEnvelope
 } from '@ganju/utils';
 import type { WhatsappTemplateTransition } from '@ganju/db';
-import type { WhatsappEcho } from '@ganju/utils';
+import type {
+  ConversationOrigin,
+  WhatsappEcho,
+  WhatsappReferral
+} from '@ganju/utils';
 import type { AppEnv, Bindings } from '../../types';
 
 const WHATSAPP_BASE = `${utils.constants.WHATSAPP_API_BASE}/${utils.constants.WHATSAPP_API_VERSION}`;
@@ -67,6 +71,8 @@ interface WhatsappInboundMessage {
     type?: string;
     button_reply?: { id?: string; title?: string };
   };
+  // Set when the customer came from a click-to-WhatsApp ad or post.
+  referral?: WhatsappReferral;
 }
 
 // What an inbound message says, as text: a typed message's body, or the answer
@@ -338,7 +344,8 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
       messageId: message.id,
       text: text || '',
       voice,
-      displayName
+      displayName,
+      origin: utils.originFromWhatsappReferral(message.referral, new Date())
     }).catch(err =>
       dbUtils.handleError(c, err, {
         service: utils.constants.SERVICE_NAME_API,
@@ -482,6 +489,7 @@ interface IncomingWhatsappMessage {
   text: string;
   voice: BufferedVoiceNote | null;
   displayName: string;
+  origin: ConversationOrigin | null;
 }
 
 const processWhatsappMessage = async (
@@ -551,7 +559,8 @@ const processWhatsappMessage = async (
     receivedAt: Date.now(),
     immediate: !!promptMatch,
     command: promptMatch,
-    voice: message.voice
+    voice: message.voice,
+    origin: message.origin
   };
 
   if (await bufferChannelMessage(c, channelRow.config, envelope, buffered)) {

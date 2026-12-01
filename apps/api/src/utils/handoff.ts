@@ -31,19 +31,56 @@ export const notifyHandoff = async (
     customer: string;
     // Hours the bot stays quiet unless the chat is given back sooner.
     quietHours: number;
+    // Personal WhatsApp numbers to tell, from this channel's number.
+    alertNumbers: string[];
     summary: string;
     reason: string | null;
   }
 ): Promise<void> => {
-  const to = await organizationAdminEmails(
-    db.create(source),
-    handoff.organizationId
-  );
-  if (to.length === 0) return;
+  const executor = db.create(source);
   const web = utils.getEnv(source, 'NEXT_PUBLIC_WEB_URL') ?? '';
   const link = `${web}/organization/${handoff.organizationId}/project/${handoff.projectId}/channels?${new URLSearchParams(
     { channel: handoff.channelId, conversation: handoff.conversationId }
   )}`;
+
+  // A WhatsApp message gets read sooner than an email; the email still goes,
+  // so nobody misses a chat when the alert can't be sent.
+  if (
+    handoff.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP &&
+    handoff.alertNumbers.length > 0
+  ) {
+    // Read per number, inside the catch: a missing key must not stop the
+    // email below.
+    for (const number of handoff.alertNumbers) {
+      await Promise.resolve()
+        .then(() =>
+          db.channels.sendHandoffAlert(executor, {
+            channelId: handoff.channelId,
+            encryptionKey: utils.getCredentialEncryptionKey(source),
+            to: number,
+            text: [
+              `${handoff.customer} needs a person${handoff.reason ? ` (${handoff.reason})` : ''}.`,
+              '',
+              handoff.summary,
+              '',
+              link
+            ].join('\n'),
+            params: [handoff.customer, handoff.summary, link]
+          })
+        )
+        .then(sent => {
+          if (sent === 'no_template') {
+            console.warn('handoff-alert-no-template', handoff.channelId);
+          }
+        })
+        .catch(error =>
+          console.error('handoff-alert-failed', handoff.channelId, error)
+        );
+    }
+  }
+
+  const to = await organizationAdminEmails(executor, handoff.organizationId);
+  if (to.length === 0) return;
   const platform = PLATFORM_NAMES[handoff.platform] ?? handoff.platform;
   await emailEach(source, to, {
     subject: `Ganju: ${handoff.customer} needs a person on ${handoff.projectName}`,

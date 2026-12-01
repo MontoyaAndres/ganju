@@ -2,7 +2,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { checkWhatsappTemplate } from '../src/whatsappTemplates.ts';
 import {
+  HANDOFF_ALERT_TEMPLATE_NAME,
+  HANDOFF_ALERT_TEMPLATES,
+  resolveAlertNumbers,
+  resolveTeamNumbers,
+  resolveOwnTeamNumbers,
+  isTeamNumber,
   HANDBACK_AFTER_HOURS_DEFAULT,
   HANDOFF_SUMMARY_MAX,
   parseHandoffArgs,
@@ -155,5 +162,57 @@ test("the conversation's handoff is read back, or nothing", () => {
       handoff: { at: '2026-11-30T12:00:00Z', summary: 'Tow from Cali' }
     }),
     { at: '2026-11-30T12:00:00Z', summary: 'Tow from Cali', reason: null }
+  );
+});
+
+test('alert numbers are kept as digits, without repeats or junk', () => {
+  assert.deepEqual(resolveAlertNumbers(null), []);
+  assert.deepEqual(
+    resolveAlertNumbers({
+      alertNumbers: [
+        '+57 300 123 4567',
+        '573001234567',
+        '12',
+        7,
+        '+1 (512) 555-0100'
+      ]
+    }),
+    ['573001234567', '15125550100']
+  );
+});
+
+test("Ganju's alert template passes Meta's rules in every language", () => {
+  for (const template of HANDOFF_ALERT_TEMPLATES) {
+    assert.deepEqual(
+      checkWhatsappTemplate({
+        name: HANDOFF_ALERT_TEMPLATE_NAME,
+        language: template.language,
+        category: 'UTILITY',
+        body: template.body,
+        examples: [...template.examples]
+      }),
+      []
+    );
+  }
+});
+
+test('team numbers include the alert numbers and match any spelling', () => {
+  const config = {
+    handoff: true,
+    teamNumbers: ['+52 1 55 1234 5678'],
+    alertNumbers: ['+57 300 123 4567']
+  };
+  assert.deepEqual(resolveTeamNumbers(config).sort(), [
+    '5215512345678',
+    '573001234567'
+  ]);
+  assert.equal(isTeamNumber(config, ['525512345678', '5215512345678']), true);
+  assert.equal(isTeamNumber(config, ['573001234567']), true);
+  assert.equal(isTeamNumber(config, ['573009999999']), false);
+  assert.deepEqual(resolveOwnTeamNumbers(config), ['5215512345678']);
+  // With handoff off the alert field is hidden, so its numbers aren't team.
+  assert.equal(
+    isTeamNumber({ ...config, handoff: false }, ['573001234567']),
+    false
   );
 });

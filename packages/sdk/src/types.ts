@@ -465,10 +465,36 @@ export interface TriggerEvent<Row = Record<string, unknown>> {
   rowCountMore?: true;
 }
 
+/** How a customer first reached the business, as their chat recorded it. */
+export interface ToolCustomerOrigin {
+  /**
+   * `ad` or `post`: they tapped a click-to-WhatsApp ad or post. `code`: their
+   * first message carried a code in square brackets, like `[G-123]`, from a
+   * prefilled link (a site button, a Google ad).
+   */
+  kind: 'ad' | 'post' | 'code';
+  /** The code, or the ad's or post's id. */
+  id: string | null;
+  url: string | null;
+  headline: string | null;
+  /** Meta's click id, for sending a conversion back to the ad. */
+  clickId: string | null;
+  /** When it was recorded (ISO 8601). */
+  at: string;
+}
+
+/** A member of the business's team writing to a channel bot. */
+export interface ToolTeamMember {
+  /** Their id on the channel; `ctx.channels.send` takes it. */
+  participantId: string;
+}
+
 /** The customer a channel bot was serving when it called this function. */
 export interface ToolCustomer {
   /** Their id on the channel; `ctx.channels.send` takes it. */
   participantId: string;
+  /** How they first reached the business, or null when nothing said. */
+  origin: ToolCustomerOrigin | null;
 }
 
 export interface ToolContext {
@@ -485,6 +511,13 @@ export interface ToolContext {
    * `"data": { "allCustomers": true }`; its new rows are still tied to them.
    */
   customer: ToolCustomer | null;
+  /**
+   * Set instead of `customer` when the person writing to a channel bot is on
+   * the business's team (a number in the channel's team or alert numbers):
+   * staff logging a call or closing a case. `ctx.data` isn't scoped to them,
+   * so the function works on every customer's rows.
+   */
+  teamMember: ToolTeamMember | null;
   /**
    * A short-lived access token for one of the artifact's managed connections.
    * Throws when the provider isn't declared in the tool's `connections`, isn't
