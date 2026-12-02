@@ -351,6 +351,13 @@ app
     UserMiddleware.verify,
     ProjectController.get
   )
+  // The caller's role here: the dashboard shows a support member only the
+  // conversations.
+  .get(
+    '/organization/:organizationId/project/:projectId/me',
+    UserMiddleware.verify,
+    c => c.json({ role: c.get('projectRole') ?? null })
+  )
   .get(
     '/organization/:organizationId/project/:projectId/overview',
     UserMiddleware.verify,

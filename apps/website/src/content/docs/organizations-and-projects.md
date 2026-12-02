@@ -100,7 +100,14 @@ Organization membership and project membership are separate:
   Only the Owner can remove the organization.
 - **Project members** can open that project. Whoever creates a project is a
   member of it; anyone else is added from **Settings → Projects → Members**, or
-  by an invitation to that project.
+  by an invitation to that project. The invitation picks their role:
+  - **Admin**: everything in the project, the bot, its data, actions and
+    chats.
+  - **Support**: only the chats, in **Channels → Conversations**. They take
+    chats, answer customers, pass chats on and give them back to the bot. They
+    don't see the bot's setup, knowledge, data, actions, channel settings or
+    templates, can't connect the project to an AI app, and Ganju's API refuses
+    them everything else too. Use it for the people who answer customers.
 
 So someone can be in a project without being in the organization (their card
 on **Organizations** reads **Project access**, and Settings shows them only the

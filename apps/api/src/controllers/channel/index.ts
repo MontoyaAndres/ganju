@@ -2,6 +2,7 @@ import { Context } from 'hono';
 import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
 import { v7 as uuid } from 'uuid';
+import { z } from 'zod';
 import { db, utils as dbUtils } from '@ganju/db';
 import { utils } from '@ganju/utils';
 import type { DbExecutor } from '@ganju/db';
@@ -642,6 +643,8 @@ const remove = async (c: Context<AppEnv>) => {
 };
 
 const LAST_MESSAGE_PREVIEW = 140;
+const CONVERSATION_LIST_LIMIT = 200;
+const CONVERSATION_LIST_MAX = 2000;
 
 const listConversations = async (c: Context<AppEnv>) => {
   const currentValues =
@@ -667,17 +670,55 @@ const listConversations = async (c: Context<AppEnv>) => {
   // The newest message, so the list shows what the chat is about.
   const newest = (column: AnyColumn) =>
     sql`(select ${column} from ${message} where ${message.conversationId} = ${conversation.id} and (${message.metadata}->>'notSent') is null order by ${message.createdAt} desc, ${message.id} desc limit 1)`;
-  const rows = await dbInstance
-    .select({
-      ...getTableColumns(conversation),
-      lastMessage: sql<
-        string | null
-      >`left(${newest(message.content)}, ${LAST_MESSAGE_PREVIEW})`,
-      lastMessageRole: sql<string | null>`${newest(message.role)}`
-    })
-    .from(conversation)
+  const select = () =>
+    dbInstance
+      .select({
+        ...getTableColumns(conversation),
+        lastMessage: sql<
+          string | null
+        >`left(${newest(message.content)}, ${LAST_MESSAGE_PREVIEW})`,
+        lastMessageRole: sql<string | null>`${newest(message.role)}`,
+        assigneeName: db.schema.user.name,
+        assigneeImage: db.schema.user.image
+      })
+      .from(conversation)
+      .leftJoin(
+        db.schema.user,
+        eq(db.schema.user.id, conversation.assignedUserId)
+      );
+  // The inbox asks again every few seconds, so it gets the recent chats and
+  // asks for more when someone scrolls for them. A chat that never had a
+  // message goes last, not first.
+  const asked = Number(c.req.query('limit'));
+  const limit = Number.isInteger(asked)
+    ? Math.min(Math.max(asked, 1), CONVERSATION_LIST_MAX)
+    : CONVERSATION_LIST_LIMIT;
+  const rows = await select()
     .where(eq(conversation.channelId, currentValues.channelId))
-    .orderBy(desc(conversation.lastMessageAt));
+    .orderBy(
+      sql`${conversation.lastMessageAt} desc nulls last`,
+      desc(conversation.id)
+    )
+    .limit(limit);
+
+  // The chat a link opens, or the one open on screen, even when it's older
+  // than the page.
+  const include = c.req.query('include');
+  if (
+    include &&
+    z.uuid().safeParse(include).success &&
+    !rows.some(row => row.id === include)
+  ) {
+    const [extra] = await select()
+      .where(
+        and(
+          eq(conversation.id, include),
+          eq(conversation.channelId, currentValues.channelId)
+        )
+      )
+      .limit(1);
+    if (extra) rows.push(extra);
+  }
 
   return c.json(rows);
 };
@@ -754,11 +795,35 @@ const listMessages = async (c: Context<AppEnv>) => {
   );
 };
 
-// Pause the bot in one chat for a person on the team, or give it back. A
-// paused chat goes back to the bot by itself after the channel's handback
-// hours, as if the team had written then.
+// For the dashboard to say it in the member's language.
+const CONVERSATION_HELD = 'held';
+
+// The pause a person started has run out (or there is none): the bot answers.
+const pauseOver = (channelConfig: unknown) => {
+  const column = db.schema.channelConversation.humanAt;
+  const cutoff = new Date(
+    Date.now() - utils.resolveHandbackAfterHours(channelConfig) * 3_600_000
+  );
+  // As text: a Date can't be bound inside a raw fragment.
+  return sql`(${column} is null or ${column} < ${cutoff.toISOString()}::timestamp)`;
+};
+
+// Nobody else is answering the chat: it's unassigned, this member's, or the
+// bot's again.
+const notHeldByAnother = (channelConfig: unknown, userId: string) => {
+  const column = db.schema.channelConversation.assignedUserId;
+  return sql`(${column} is null or ${column} = ${userId} or ${pauseOver(channelConfig)})`;
+};
+
+// Someone on the team takes a chat (the bot goes quiet in it), hands it to
+// another member, or gives it back to the bot. A paused chat goes back to
+// the bot by itself after the channel's handback hours, as if the team had
+// written then.
 const setConversationHandler = async (c: Context<AppEnv>) => {
-  const body = await c.req.json().catch(() => ({}));
+  const body = (await c.req.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
   const currentValues =
     await utils.Schema.CHANNEL_CONVERSATION_HANDLER.parseAsync({
       channelId: c.req.param('channelId'),
@@ -766,7 +831,9 @@ const setConversationHandler = async (c: Context<AppEnv>) => {
       projectId: c.req.param('projectId'),
       userId: c.get('user').id,
       organizationId: c.req.param('organizationId'),
-      handler: (body as { handler?: unknown }).handler
+      handler: body.handler,
+      assigneeId: body.assigneeId,
+      takeOver: body.takeOver
     });
   const dbInstance = db.create(c);
   const channelRow = await loadProjectChannel(
@@ -775,24 +842,86 @@ const setConversationHandler = async (c: Context<AppEnv>) => {
     currentValues.channelId
   );
   if (!channelRow) return c.json({ error: 'Channel not found' }, 404);
-  const [updated] = await dbInstance
-    .update(db.schema.channelConversation)
-    .set({
-      humanAt: currentValues.handler === 'human' ? new Date() : null,
-      // A question the bot had open doesn't outlive the pause.
-      pendingToolConfirmation: null,
-      // Nor does an earlier handoff's summary: this pause is the owner's.
-      metadata: sql`(${db.schema.channelConversation.metadata}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json`
-    })
-    .where(
-      and(
-        eq(db.schema.channelConversation.id, currentValues.conversationId),
-        eq(db.schema.channelConversation.channelId, channelRow.id)
+  const conversation = db.schema.channelConversation;
+  const where = and(
+    eq(conversation.id, currentValues.conversationId),
+    eq(conversation.channelId, channelRow.id)
+  );
+
+  // Only the member answering a chat changes who has it, unless another
+  // member says they're taking it over. Checked in the update itself, so two
+  // members acting at once can't both win.
+  const open = currentValues.takeOver
+    ? sql`true`
+    : notHeldByAnother(channelRow.config, currentValues.userId);
+  const refused = async () => {
+    const [row] = await dbInstance
+      .select({ assignedUserId: conversation.assignedUserId })
+      .from(conversation)
+      .where(where)
+      .limit(1);
+    return row
+      ? c.json(
+          {
+            error: 'Someone else is answering this chat.',
+            code: CONVERSATION_HELD,
+            assignedUserId: row.assignedUserId
+          },
+          409
+        )
+      : c.json({ error: 'Conversation not found' }, 404);
+  };
+
+  if (currentValues.handler === 'bot') {
+    const [updated] = await dbInstance
+      .update(conversation)
+      .set({
+        humanAt: null,
+        assignedUserId: null,
+        assignedAt: null,
+        pendingToolConfirmation: null,
+        // Given back: the handoff's summary is history.
+        metadata: sql`(${conversation.metadata}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json`
+      })
+      .where(and(where, open))
+      .returning();
+    return updated ? c.json(updated) : refused();
+  }
+
+  const assigneeId = currentValues.assigneeId ?? currentValues.userId;
+  if (assigneeId !== currentValues.userId) {
+    const [member] = await dbInstance
+      .select({ userId: db.schema.projectUser.userId })
+      .from(db.schema.projectUser)
+      .where(
+        and(
+          eq(db.schema.projectUser.projectId, currentValues.projectId),
+          eq(db.schema.projectUser.userId, assigneeId)
+        )
       )
-    )
+      .limit(1);
+    if (!member) {
+      return c.json(
+        { error: "That person isn't on this project.", code: 'not_member' },
+        400
+      );
+    }
+  }
+  const [updated] = await dbInstance
+    .update(conversation)
+    .set({
+      humanAt: new Date(),
+      assignedUserId: assigneeId,
+      assignedAt: new Date(),
+      // A question the bot had open is meant for the person now.
+      pendingToolConfirmation: null,
+      // A handoff summary from a pause that already ran out isn't why this
+      // chat is with a person now.
+      metadata: sql`case when ${pauseOver(channelRow.config)} then (${conversation.metadata}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json else ${conversation.metadata} end`
+    })
+    .where(and(where, open))
     .returning();
-  if (!updated) return c.json({ error: 'Conversation not found' }, 404);
-  return c.json(updated);
+  return updated ? c.json(updated) : refused();
 };
 
 // A person on the team answers a customer from the conversation.
@@ -810,7 +939,8 @@ const replyToConversation = async (c: Context<AppEnv>) => {
       userId: user.id,
       organizationId: c.req.param('organizationId'),
       text: body.text,
-      template: body.template
+      template: body.template,
+      takeOver: body.takeOver
     });
   const dbInstance = db.create(c);
   const channelRow = await loadProjectChannel(
@@ -819,6 +949,51 @@ const replyToConversation = async (c: Context<AppEnv>) => {
     currentValues.channelId
   );
   if (!channelRow) return c.json({ error: 'Channel not found' }, 404);
+  const conversation = db.schema.channelConversation;
+  const where = and(
+    eq(conversation.id, currentValues.conversationId),
+    eq(conversation.channelId, channelRow.id)
+  );
+  const [previous] = await dbInstance
+    .select({
+      humanAt: conversation.humanAt,
+      assignedUserId: conversation.assignedUserId,
+      assignedAt: conversation.assignedAt
+    })
+    .from(conversation)
+    .where(where)
+    .limit(1);
+  if (!previous) return c.json({ error: 'Conversation not found' }, 404);
+  // Two people answering one customer say different things. The chat is
+  // claimed in one step before anything is sent, so two replies at the same
+  // moment can't both go out.
+  const claimedAt = new Date();
+  const [claimed] = await dbInstance
+    .update(conversation)
+    .set({
+      humanAt: claimedAt,
+      assignedUserId: user.id,
+      assignedAt: claimedAt
+    })
+    .where(
+      and(
+        where,
+        currentValues.takeOver
+          ? sql`true`
+          : notHeldByAnother(channelRow.config, user.id)
+      )
+    )
+    .returning({ id: conversation.id });
+  if (!claimed) {
+    return c.json(
+      {
+        error: 'Someone else is answering this chat.',
+        code: CONVERSATION_HELD,
+        assignedUserId: previous.assignedUserId
+      },
+      409
+    );
+  }
   try {
     const sent = await db.channels.replyAsPerson(dbInstance, {
       artifactId: channelRow.artifactId,
@@ -831,6 +1006,19 @@ const replyToConversation = async (c: Context<AppEnv>) => {
     });
     return c.json(sent);
   } catch (error) {
+    // Nothing went out: the chat is whose it was, unless something else
+    // happened to it since this claim (another reply of theirs went out).
+    await dbInstance
+      .update(conversation)
+      .set(previous)
+      .where(
+        and(
+          where,
+          eq(conversation.assignedUserId, user.id),
+          eq(conversation.assignedAt, claimedAt)
+        )
+      )
+      .catch(() => undefined);
     if (error instanceof db.channels.ChannelSendError) {
       return c.json({ error: error.message }, error.status);
     }

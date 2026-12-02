@@ -43,7 +43,8 @@ const loadForUser = async (
       db.schema.projectUser,
       and(
         eq(db.schema.projectUser.projectId, db.schema.project.id),
-        eq(db.schema.projectUser.userId, userId)
+        eq(db.schema.projectUser.userId, userId),
+        eq(db.schema.projectUser.role, utils.constants.USER_ROLE_ADMIN)
       )
     )
     .where(

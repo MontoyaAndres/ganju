@@ -135,6 +135,11 @@ const HomeLayout = ({ page }: { page: HomePage }) => {
     'idle' | 'pending' | 'rejected' | 'resolved'
   >('idle');
   const [projectAccessDenied, setProjectAccessDenied] = useState(false);
+  // The caller's role on the open project; support only answers chats.
+  const [projectRole, setProjectRole] = useState<{
+    projectId: string;
+    role: string | null;
+  } | null>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const accountTriggerRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -235,8 +240,31 @@ const HomeLayout = ({ page }: { page: HomePage }) => {
     ]
   ];
 
+  // Only the answer for the project on screen counts: the last project's
+  // role says nothing about this one.
+  const isSupport =
+    !!currentProjectId &&
+    projectRole?.projectId === currentProjectId &&
+    projectRole.role === utils.constants.USER_ROLE_SUPPORT;
+  // Support sees the conversations and nothing else.
+  const visibleGroups = isSupport
+    ? navGroups
+        .map(group => group.filter(item => item.section === 'channels'))
+        .filter(group => group.length > 0)
+    : navGroups;
+
+  useEffect(() => {
+    if (!isSupport || !projectBase) return;
+    if (
+      pathname.startsWith(PROJECT_PATH) &&
+      pathname !== `${PROJECT_PATH}/channels`
+    ) {
+      router.replace(`${projectBase}/channels`);
+    }
+  }, [isSupport, pathname, projectBase]);
+
   const projectNav = (place: 'rail' | 'menu') =>
-    navGroups.map((group, groupIndex) => (
+    visibleGroups.map((group, groupIndex) => (
       <Fragment key={group[0].label}>
         {groupIndex > 0 && <span className={`${place}-divider`} />}
         {group.map(({ label, section, pages, Icon, ActiveIcon }) => {
@@ -269,17 +297,25 @@ const HomeLayout = ({ page }: { page: HomePage }) => {
   useEffect(() => {
     if (!currentOrgId || !currentProjectId) {
       setProjectAccessDenied(false);
+      setProjectRole(null);
       return;
     }
     const controller = new AbortController();
     (async () => {
       try {
         const data = await utils.fetcher({
-          url: `/organization/${currentOrgId}/project/${currentProjectId}`,
+          url: `/organization/${currentOrgId}/project/${currentProjectId}/me`,
           config: { credentials: 'include', signal: controller.signal }
         });
         if (controller.signal.aborted) return;
         setProjectAccessDenied(utils.isApiError(data));
+        setProjectRole({
+          projectId: currentProjectId,
+          role:
+            !utils.isApiError(data) && typeof data?.role === 'string'
+              ? data.role
+              : null
+        });
       } catch {
         // aborted or network failure — leave the current state
       }

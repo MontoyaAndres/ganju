@@ -704,7 +704,9 @@ export const Wrapper = styled.div<IProps>`
         .panel-memory-header,
         .reply-box-actions,
         .handoff-alerts,
-        .meta-signup {
+        .meta-signup,
+        .inbox-held,
+        .channel-problem-fix {
           .MuiButtonBase-root.MuiButton-root {
             font-size: ${theme.fonts.sm};
             padding: 6px 14px;
@@ -716,6 +718,97 @@ export const Wrapper = styled.div<IProps>`
             .button-text {
               font-weight: 600;
             }
+          }
+        }
+
+        .inbox-actions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 8px;
+
+          /* "Pasar a…" as tall as the buttons beside it. */
+          .inbox-assign {
+            min-width: 140px;
+            width: auto;
+
+            .MuiInputBase-root {
+              font-size: ${theme.fonts.sm};
+              border-radius: 8px;
+            }
+
+            .MuiSelect-select {
+              padding-top: 6px;
+              padding-bottom: 6px;
+              min-height: 0;
+            }
+
+            .MuiInputLabel-root:not(.MuiInputLabel-shrink) {
+              font-size: ${theme.fonts.sm};
+              transform: translate(14px, 7px) scale(1);
+            }
+          }
+        }
+
+        .inbox-filters {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          margin-bottom: 10px;
+
+          .inbox-filter {
+            border: 1px solid ${theme.colors.alto};
+            background: ${theme.colors.white};
+            color: ${theme.colors.bastille};
+            border-radius: 16px;
+            padding: 4px 12px;
+            font-size: ${theme.fonts.sm};
+            cursor: pointer;
+
+            &.is-active {
+              background: ${theme.colors.bastille};
+              border-color: ${theme.colors.bastille};
+              color: ${theme.colors.white};
+            }
+
+            .inbox-filter-count {
+              opacity: 0.7;
+              margin-left: 2px;
+            }
+          }
+        }
+
+        .inbox-more {
+          display: flex;
+          justify-content: center;
+          margin-top: 10px;
+
+          .MuiButtonBase-root.MuiButton-root {
+            font-size: ${theme.fonts.sm};
+            padding: 6px 14px;
+            border-radius: 8px;
+            min-height: 0;
+          }
+        }
+
+        .inbox-held {
+          position: sticky;
+          bottom: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 8px;
+          padding: 12px 14px;
+          border-radius: 10px;
+          border: 1px solid ${theme.colors.alto};
+          background: ${theme.colors.white};
+
+          p {
+            margin: 0;
+            font-size: ${theme.fonts.sm};
+            color: ${theme.colors.bastille};
+            line-height: 1.4;
           }
         }
 

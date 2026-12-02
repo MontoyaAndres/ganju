@@ -238,14 +238,22 @@ pueden responder desde Ganju.
 
 ### Deja que una persona tome un chat
 
-Selecciona **Pausar el bot aquí** en una conversación y el bot deja de
-responder ese chat. Guarda cada mensaje que envía el cliente, así el hilo
+Selecciona **Tomar este chat** en una conversación y el bot deja de responder
+ese chat; tú lo atiendes. Guarda cada mensaje que envía el cliente, así el hilo
 queda completo, pero no responde ninguno. Una nota de voz igual se pasa a
 texto, así la lees en la conversación (hasta 20 al día por cliente, mientras
 tu plan tenga mensajes; una más larga aparece como nota de voz sin texto). Los mensajes que tenía pendientes
 por responder también se descartan. El bot retoma el chat cuando seleccionas
 **Devolver al bot**, o solo, cuando pasan las horas de **Cuando una persona
 interviene** sin mensajes del equipo.
+
+Cuando responden varias personas, la conversación dice quién tiene cada chat.
+**Pasar a…** se lo entrega a otra persona del proyecto. Mientras alguien tiene
+un chat, los demás ven "Laura está atendiendo este chat" y no pueden
+responder hasta que seleccionan **Tomarlo**, así el cliente nunca recibe dos
+respuestas. La lista muestra el estado de cada chat (**Necesita una
+persona**, **Contigo**, **Con Laura**), filtra los que necesitan una persona o
+son tuyos, y se actualiza sola cada pocos segundos mientras está abierta.
 
 Con **Dejar que el bot pase chats a una persona** activado, el bot lo hace
 por su cuenta en chats privados: cuando un cliente pide hablar con una

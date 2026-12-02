@@ -1093,7 +1093,9 @@ const runTurn = async (
       .where(
         and(
           eq(db.schema.projectUser.projectId, artifactRow.projectId),
-          eq(db.schema.projectUser.userId, linkedIdentity.userId)
+          eq(db.schema.projectUser.userId, linkedIdentity.userId),
+          // A support member chats with the bot like any customer.
+          eq(db.schema.projectUser.role, utils.constants.USER_ROLE_ADMIN)
         )
       )
       .limit(1);
@@ -1840,6 +1842,9 @@ const runTurn = async (
       .update(db.schema.channelConversation)
       .set({
         humanAt: new Date(),
+        // A new handoff waits for someone to take it.
+        assignedUserId: null,
+        assignedAt: null,
         pendingToolConfirmation: null,
         metadata: sql`(coalesce(${metadataColumn}::jsonb, '{}'::jsonb) || jsonb_build_object(${utils.HANDOFF_METADATA_KEY}::text, ${JSON.stringify(handedOff)}::jsonb))::json`
       })
@@ -1860,15 +1865,30 @@ const runTurn = async (
         reason: handedOff.reason
       }).catch(error => console.error('handoff-notify-failed', error))
     );
-  } else if (!personHandling && utils.readHandoff(conversation.metadata)) {
-    // The bot answered again: an earlier handoff's summary is history.
+  } else if (
+    !personHandling &&
+    !takenMeanwhile &&
+    (utils.readHandoff(conversation.metadata) || conversation.assignedUserId)
+  ) {
+    // The bot answered again: an earlier handoff's summary is history, and
+    // the chat is no longer anyone's.
     const metadataColumn = db.schema.channelConversation.metadata;
     await dbInstance
       .update(db.schema.channelConversation)
       .set({
+        assignedUserId: null,
+        assignedAt: null,
         metadata: sql`(${metadataColumn}::jsonb - ${utils.HANDOFF_METADATA_KEY}::text)::json`
       })
-      .where(eq(db.schema.channelConversation.id, conversation.id))
+      .where(
+        and(
+          eq(db.schema.channelConversation.id, conversation.id),
+          // Not if someone took the chat while this turn was running.
+          conversation.humanAt
+            ? eq(db.schema.channelConversation.humanAt, conversation.humanAt)
+            : sql`${db.schema.channelConversation.humanAt} is null`
+        )
+      )
       .catch(() => undefined);
   }
 

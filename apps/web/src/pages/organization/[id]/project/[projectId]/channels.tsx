@@ -4,7 +4,7 @@ import { ssr } from '../../../../../utils';
 import type { IProps } from '../[projectId]';
 
 const ChannelsPage = (props: IProps) => {
-  return <Components.Views.Channels />;
+  return <Components.Views.Channels currentUserId={props.auth?.id} />;
 };
 
 ChannelsPage.getLayout = Components.Layouts.Home;

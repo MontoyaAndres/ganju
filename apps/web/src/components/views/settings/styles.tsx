@@ -621,6 +621,12 @@ export const MembersManagerWrapper = styled.div`
         flex: 1;
       }
 
+      .mm-invite-role {
+        width: 150px;
+        flex-shrink: 0;
+        margin-top: 8px;
+      }
+
       .MuiButtonBase-root {
         flex-shrink: 0;
         margin-top: 8px;

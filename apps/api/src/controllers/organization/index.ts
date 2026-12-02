@@ -187,10 +187,16 @@ const list = async (c: Context<AppEnv>) => {
   // Projects the caller belongs to. These can sit in organizations the caller
   // is NOT a member of — org and project memberships are independent.
   const projectMemberships = await dbInstance
-    .select({ projectId: db.schema.projectUser.projectId })
+    .select({
+      projectId: db.schema.projectUser.projectId,
+      role: db.schema.projectUser.role
+    })
     .from(db.schema.projectUser)
     .where(eq(db.schema.projectUser.userId, currentValues.userId));
   const memberProjectIds = new Set(projectMemberships.map(m => m.projectId));
+  const projectRoles = new Map(
+    projectMemberships.map(m => [m.projectId, m.role])
+  );
 
   const memberProjects =
     memberProjectIds.size > 0
@@ -262,7 +268,9 @@ const list = async (c: Context<AppEnv>) => {
       .map(project => ({
         id: project.id,
         name: project.name,
-        isMember: memberProjectIds.has(project.id)
+        isMember: memberProjectIds.has(project.id),
+        // The caller's role there; a support member only answers its chats.
+        role: projectRoles.get(project.id) ?? null
       }));
 
     return {

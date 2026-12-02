@@ -223,14 +223,22 @@ fill in its variables instead. Group chats can't be answered from Ganju yet.
 
 ### Let a person take a chat
 
-Select **Pause the bot here** in a conversation and the bot stops answering
-that chat. It keeps every message the customer sends, so the thread stays
+Select **Take this chat** in a conversation and the bot stops answering that
+chat; you're the one answering it. It keeps every message the customer sends, so the thread stays
 whole, but replies to none of them. A voice note is still put into words, so
 you can read it in the conversation (up to 20 a day per customer, while your
 plan has messages left; a longer one shows as a voice note without text). Any messages it was waiting to answer are
 dropped too. The bot takes the chat back when you select **Give back to the
 bot**, or by itself after the hours set in **When a person steps in** pass
 with no word from the team.
+
+When several people answer, the conversation says who has each chat. **Pass
+to…** hands it to someone else on the project. While someone has a chat,
+the others see "Laura is answering this chat" and can't reply until they
+select **Take it over**, so the customer never gets two answers. The list
+shows each chat's state (**Needs a person**, **With you**, **With Laura**),
+filters to the chats that need a person or are yours, and updates by itself
+every few seconds while it's open.
 
 With **Let the bot hand chats to a person** on, the bot does this itself in
 private chats: when a customer asks for a person, or your

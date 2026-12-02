@@ -107,7 +107,15 @@ distintas:
   organización.
 - **Los miembros de un proyecto** pueden abrir ese proyecto. Quien crea un
   proyecto es miembro de él; a cualquier otra persona se la agrega desde
-  **Ajustes → Proyectos → Miembros**, o con una invitación a ese proyecto.
+  **Ajustes → Proyectos → Miembros**, o con una invitación a ese proyecto. La
+  invitación elige su rol:
+  - **Administrador**: todo el proyecto, el bot, sus datos, acciones y chats.
+  - **Soporte**: solo los chats, en **Canales → Conversaciones**. Toma chats,
+    responde a los clientes, los pasa a otra persona y los devuelve al bot. No
+    ve la configuración del bot, el conocimiento, los datos, las acciones, los
+    ajustes de los canales ni las plantillas, no puede conectar el proyecto a
+    una app de IA, y la API de Ganju le niega todo lo demás. Es para quienes
+    atienden a los clientes.
 
 Así que alguien puede estar en un proyecto sin estar en la organización (su
 tarjeta en **Organizaciones** dice **Acceso al proyecto**, y en Ajustes solo ve

@@ -553,6 +553,10 @@ export const recordTeamMessage = async (
       // next "yes" is meant for the person.
       .set({
         humanAt: handback ? null : now,
+        // Written from the phone, not by whoever had taken the chat in the
+        // dashboard: it's nobody's there.
+        assignedUserId: null,
+        assignedAt: null,
         pendingToolConfirmation: null,
         // Given back: the bot's handoff summary is history.
         ...(handback

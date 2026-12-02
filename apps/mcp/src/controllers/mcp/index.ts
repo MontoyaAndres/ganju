@@ -118,9 +118,17 @@ const business = async (c: Context<AppEnv>) => {
         project: {
           with: {
             organization: { columns: { requireToolConfirmation: true } },
+            // Admins only: a support member answers conversations in the
+            // dashboard and doesn't get the project's tools or data.
             projectUsers: jwtUserId
               ? {
-                  where: eq(db.schema.projectUser.userId, jwtUserId),
+                  where: and(
+                    eq(db.schema.projectUser.userId, jwtUserId),
+                    eq(
+                      db.schema.projectUser.role,
+                      utils.constants.USER_ROLE_ADMIN
+                    )
+                  ),
                   columns: { userId: true },
                   limit: 1
                 }

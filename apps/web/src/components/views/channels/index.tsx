@@ -32,6 +32,8 @@ import { BotInstructions } from './bot-instructions';
 import { WhatsappSignup } from './whatsapp-signup';
 import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
+import { holderOf, InboxStatusActions, matchesFilter } from './inbox';
+import type { InboxFilter, InboxHolder, InboxMember } from './inbox';
 import { ChannelProblemBox } from './channel-problem';
 import { i18n } from '../../../lib';
 
@@ -111,6 +113,9 @@ interface Conversation {
   // The newest message, cut short, and who sent it.
   lastMessage?: string | null;
   lastMessageRole?: string | null;
+  // Who on the team answers the chat while a person has it.
+  assignedUserId?: string | null;
+  assigneeName?: string | null;
   createdAt: string;
 }
 
@@ -477,7 +482,25 @@ const WhatsappRequirements = ({ t }: { t: ChannelsT }) => (
   </div>
 );
 
-export const Channels = () => {
+// The list's tag for who answers a chat; none while the bot does.
+const holderLabel = (holder: InboxHolder, t: ChannelsT): string | null =>
+  holder.kind === 'bot'
+    ? null
+    : holder.kind === 'me'
+      ? t('inboxTagMine')
+      : holder.kind === 'other'
+        ? t('inboxTagOther', { name: holder.name })
+        : holder.handoff
+          ? t('tagNeedsPerson')
+          : t('tagPerson');
+
+// How many chats the inbox list asks for at a time.
+const CONVERSATIONS_PAGE = 200;
+
+// How often an open inbox checks for new messages and who took which chat.
+const INBOX_REFRESH_MS = 5000;
+
+export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const router = useRouter();
   const snackbar = UI.Alert.useSnackbar();
   const t = i18n.useT(i18n.copy.CHANNELS);
@@ -494,6 +517,29 @@ export const Channels = () => {
   >('idle');
   const [activeConversation, setActiveConversation] =
     useState<Conversation | null>(null);
+  const [inboxFilter, setInboxFilter] = useState<InboxFilter>('all');
+  // A support member only answers conversations: no settings, templates,
+  // new channels or bot instructions.
+  const [projectRole, setProjectRole] = useState<{
+    projectId: string;
+    role: string | null;
+  } | null>(null);
+  // How many chats the list asks for; "load more" raises it.
+  const [listLimit, setListLimit] = useState(CONVERSATIONS_PAGE);
+  const listLimitRef = useRef(CONVERSATIONS_PAGE);
+  listLimitRef.current = listLimit;
+  const [members, setMembers] = useState<InboxMember[]>([]);
+  const membersProjectRef = useRef<string | null>(null);
+  const messagesOrderRef = useRef(0);
+  // What is on screen now, for answers that arrive late: a refresh asked for
+  // one chat must not land on another, nor undo a change made after it left.
+  const viewRef = useRef({
+    channelId: null as string | null,
+    conversationId: null as string | null,
+    changedAt: 0
+  });
+  viewRef.current.channelId = selectedChannel?.id ?? null;
+  viewRef.current.conversationId = activeConversation?.id ?? null;
   const contentRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [messagesStatus, setMessagesStatus] = useState<
@@ -545,6 +591,11 @@ export const Channels = () => {
     projectId: string;
   };
   const apiBase = `/organization/${organizationId}/project/${projectId}/channel`;
+  // Unknown until the answer for this project is in: nothing to click on is
+  // shown before then, so a support member never sees an admin's view.
+  const roleKnown = !!projectId && projectRole?.projectId === projectId;
+  const isSupport =
+    roleKnown && projectRole?.role === utils.constants.USER_ROLE_SUPPORT;
   const [instructionsOpen, setInstructionsOpen] = useState(false);
 
   const fetchChannels = async (signal?: AbortSignal) => {
@@ -570,25 +621,79 @@ export const Channels = () => {
     return () => controller.abort();
   }, [organizationId, projectId]);
 
+  // `quiet`: refresh in place, as the inbox does every few seconds.
   const fetchConversations = async (
-    channelId: string
+    channelId: string,
+    quiet = false,
+    include?: string
   ): Promise<Conversation[]> => {
-    setConversations([]);
-    setConversationsStatus('pending');
+    if (!quiet) {
+      setConversations([]);
+      setConversationsStatus('pending');
+    }
+    const askedAt = Date.now();
+    const query = new URLSearchParams({ limit: String(listLimitRef.current) });
+    // The chat on screen, or the one a link opens, even when it's an old one.
+    const keep = include ?? viewRef.current.conversationId;
+    if (keep) query.set('include', keep);
     try {
       const data = await utils.fetcher({
-        url: `${apiBase}/${channelId}/conversation`,
+        url: `${apiBase}/${channelId}/conversation?${query}`,
         config: { credentials: 'include' }
       });
+      if (viewRef.current.channelId !== channelId) return [];
+      if (
+        quiet &&
+        (!data || data.error || viewRef.current.changedAt > askedAt)
+      ) {
+        return [];
+      }
       const list: Conversation[] = data && !data.error ? data : [];
       setConversations(list);
       setConversationsStatus('resolved');
       return list;
     } catch {
-      setConversationsStatus('rejected');
+      if (!quiet) setConversationsStatus('rejected');
       return [];
     }
   };
+
+  // Who a chat can be passed to.
+  useEffect(() => {
+    if (!organizationId || !projectId || activeTab !== 'conversations') return;
+    if (membersProjectRef.current === projectId) return;
+    membersProjectRef.current = projectId;
+    setMembers([]);
+    utils
+      .fetcher({
+        url: `/organization/${organizationId}/project/${projectId}/member`,
+        config: { credentials: 'include' }
+      })
+      .then(data => {
+        if (membersProjectRef.current !== projectId) return;
+        if (!Array.isArray(data)) {
+          // Asked again the next time the tab opens.
+          membersProjectRef.current = null;
+          return;
+        }
+        setMembers(
+          data.map(
+            (row: {
+              userId: string;
+              user?: { name?: string | null; email?: string | null };
+            }) => ({
+              userId: row.userId,
+              name: row.user?.name || row.user?.email || row.userId
+            })
+          )
+        );
+      })
+      .catch(() => {
+        if (membersProjectRef.current === projectId) {
+          membersProjectRef.current = null;
+        }
+      });
+  }, [organizationId, projectId, activeTab]);
 
   // `quiet`: keep the thread on screen while it reloads (after a reply).
   const fetchMessages = async (
@@ -600,15 +705,29 @@ export const Channels = () => {
       setMessages([]);
       setMessagesStatus('pending');
     }
+    const askedAt = Date.now();
+    const order = ++messagesOrderRef.current;
     try {
       const data = await utils.fetcher({
         url: `${apiBase}/${channelId}/conversation/${conversationId}/message`,
         config: { credentials: 'include' }
       });
+      // The chat this was asked for is no longer the one open, or a newer
+      // request for it has gone out since (a reply was just sent).
+      if (
+        viewRef.current.channelId !== channelId ||
+        viewRef.current.conversationId !== conversationId ||
+        order !== messagesOrderRef.current ||
+        (quiet && viewRef.current.changedAt > askedAt)
+      ) {
+        return;
+      }
       if (data && !data.error) setMessages(data);
-      setMessagesStatus('resolved');
+      if (!quiet || (data && !data.error)) setMessagesStatus('resolved');
     } catch {
-      setMessagesStatus('rejected');
+      // A refresh that failed leaves the thread, and a reply being typed,
+      // as they are.
+      if (!quiet) setMessagesStatus('rejected');
     }
   };
 
@@ -633,7 +752,7 @@ export const Channels = () => {
     setActiveTab('conversations');
     setActiveConversation(null);
     setMessages([]);
-    fetchConversations(channel.id).then(list => {
+    fetchConversations(channel.id, false, linkedConversation).then(list => {
       const conversation = list.find(item => item.id === linkedConversation);
       if (!conversation) return;
       setActiveConversation(conversation);
@@ -649,13 +768,63 @@ export const Channels = () => {
     if (content) content.scrollTop = content.scrollHeight;
   }, [activeConversation?.id, messagesStatus, messageCount]);
 
+  // The inbox stays current while it's open: new messages, and who took
+  // which chat. Every few seconds, only while the page is in view.
+  useEffect(() => {
+    if (!selectedChannel || activeTab !== 'conversations') return;
+    const channelId = selectedChannel.id;
+    const openId = activeConversation?.id ?? null;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      fetchConversations(channelId, true).then(list => {
+        if (!openId) return;
+        const fresh = list.find(item => item.id === openId);
+        if (fresh) {
+          setActiveConversation(prev =>
+            prev && prev.id === openId ? { ...prev, ...fresh } : prev
+          );
+        }
+      });
+      if (openId) fetchMessages(channelId, openId, true);
+    }, INBOX_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [selectedChannel?.id, activeTab, activeConversation?.id]);
+
+  useEffect(() => {
+    if (!organizationId || !projectId) return;
+    utils
+      .fetcher({
+        url: `/organization/${organizationId}/project/${projectId}/me`,
+        config: { credentials: 'include' }
+      })
+      .then(data =>
+        setProjectRole({
+          projectId,
+          role: typeof data?.role === 'string' ? data.role : null
+        })
+      )
+      .catch(() => setProjectRole({ projectId, role: null }));
+  }, [organizationId, projectId]);
+
+  // A support member only has the conversations.
+  useEffect(() => {
+    if (!isSupport || !selectedChannel || activeTab === 'conversations') return;
+    setActiveTab('conversations');
+    fetchConversations(selectedChannel.id);
+  }, [isSupport, selectedChannel?.id, activeTab]);
+
   const handleSelect = (channel: Channel) => {
     setSelectedChannel(channel);
     setIsCreating(false);
-    setActiveTab('overview');
     setActiveConversation(null);
     setConversations([]);
     setMessages([]);
+    if (isSupport) {
+      setActiveTab('conversations');
+      fetchConversations(channel.id);
+    } else {
+      setActiveTab('overview');
+    }
   };
 
   const handleClose = () => {
@@ -711,11 +880,12 @@ export const Channels = () => {
   };
 
   useEffect(() => {
-    if (!organizationId) return;
+    // The models are an admin's to see and pick.
+    if (!organizationId || !roleKnown || isSupport) return;
     const controller = new AbortController();
     fetchLlms(controller.signal);
     return () => controller.abort();
-  }, [organizationId]);
+  }, [organizationId, roleKnown, isSupport]);
 
   const handleChannelLlmChange = async (channelId: string, llmId: string) => {
     if (savingLlm) return;
@@ -817,10 +987,28 @@ export const Channels = () => {
     }
   };
 
+  // Who has a chat, read again after the server said someone else does.
+  const refreshHolder = (channelId: string, conversationId: string) =>
+    fetchConversations(channelId, true).then(list => {
+      const fresh = list.find(item => item.id === conversationId);
+      if (fresh) {
+        setActiveConversation(prev =>
+          prev && prev.id === conversationId ? { ...prev, ...fresh } : prev
+        );
+      }
+    });
+
+  // More chats were asked for: read the longer list.
+  useEffect(() => {
+    if (listLimit === CONVERSATIONS_PAGE || !selectedChannel) return;
+    fetchConversations(selectedChannel.id, true);
+  }, [listLimit]);
+
   const handleConversationHandler = async (
     channelId: string,
     conversationId: string,
-    handler: 'bot' | 'human'
+    handler: 'bot' | 'human',
+    options: { assigneeId?: string; takeOver?: boolean } = {}
   ) => {
     if (savingHandler) return;
     setSavingHandler(true);
@@ -831,28 +1019,49 @@ export const Channels = () => {
           method: 'PUT',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ handler })
+          body: JSON.stringify({ handler, ...options })
         }
       });
       if (data && !data.error) {
-        // The handoff summary goes with the pause it belonged to.
-        const { humanAt = null, metadata = null } = data as Conversation;
+        const {
+          humanAt = null,
+          metadata = null,
+          assignedUserId = null
+        } = data as Conversation;
+        const assigneeName =
+          members.find(member => member.userId === assignedUserId)?.name ??
+          null;
+        const patch = { humanAt, metadata, assignedUserId, assigneeName };
+        viewRef.current.changedAt = Date.now();
         setActiveConversation(prev =>
-          prev && prev.id === conversationId
-            ? { ...prev, humanAt, metadata }
-            : prev
+          prev && prev.id === conversationId ? { ...prev, ...patch } : prev
         );
         setConversations(prev =>
           prev.map(conv =>
-            conv.id === conversationId ? { ...conv, humanAt, metadata } : conv
+            conv.id === conversationId ? { ...conv, ...patch } : conv
           )
         );
         snackbar.success(
-          t(handler === 'human' ? 'toastHandlerHuman' : 'toastHandlerBot')
+          t(
+            handler === 'bot'
+              ? 'toastHandlerBot'
+              : options.assigneeId && options.assigneeId !== currentUserId
+                ? 'toastAssigned'
+                : 'toastTaken',
+            { name: assigneeName ?? '' }
+          )
         );
+      } else if (data?.code === 'held') {
+        // A teammate took it a moment ago: say so, and show who.
+        snackbar.error(t('inboxHeldToast'));
+        refreshHolder(channelId, conversationId);
       } else {
         snackbar.error(
-          typeof data?.error === 'string' ? data.error : t('toastHandlerFailed')
+          data?.code === 'not_member'
+            ? t('inboxNotMember')
+            : typeof data?.error === 'string'
+              ? data.error
+              : t('toastHandlerFailed')
         );
       }
     } catch {
@@ -1107,16 +1316,22 @@ export const Channels = () => {
             <h1 className="channels-title">{t('title')}</h1>
             <p className="channels-subtitle">{t('subtitle')}</p>
           </div>
-          <div className="channels-header-actions">
-            <UI.Button size="small" onClick={() => setInstructionsOpen(true)}>
-              <TuneOutlined />
-              <span className="button-text">{t('botInstructions')}</span>
-            </UI.Button>
-            <UI.Button variant="contained" size="small" onClick={handleCreate}>
-              <Add />
-              <span className="button-text">{t('addChannel')}</span>
-            </UI.Button>
-          </div>
+          {roleKnown && !isSupport && (
+            <div className="channels-header-actions">
+              <UI.Button size="small" onClick={() => setInstructionsOpen(true)}>
+                <TuneOutlined />
+                <span className="button-text">{t('botInstructions')}</span>
+              </UI.Button>
+              <UI.Button
+                variant="contained"
+                size="small"
+                onClick={handleCreate}
+              >
+                <Add />
+                <span className="button-text">{t('addChannel')}</span>
+              </UI.Button>
+            </div>
+          )}
         </div>
         <BotInstructions
           organizationId={organizationId}
@@ -1125,7 +1340,7 @@ export const Channels = () => {
           onClose={() => setInstructionsOpen(false)}
         />
 
-        {status === 'pending' && channels.length === 0 && (
+        {((status === 'pending' && channels.length === 0) || !roleKnown) && (
           <div className="channels-items">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="channel-item channel-item-skeleton">
@@ -1139,20 +1354,26 @@ export const Channels = () => {
           </div>
         )}
 
-        {status !== 'pending' && channels.length === 0 && (
+        {status !== 'pending' && roleKnown && channels.length === 0 && (
           <div className="channels-empty-state">
             <ForumOutlined />
             <h3>{t('emptyTitle')}</h3>
-            <p>{t('emptyText')}</p>
-            <UI.Button variant="contained" size="small" onClick={handleCreate}>
-              <Add />
-              <span className="button-text">{t('addChannel')}</span>
-            </UI.Button>
+            <p>{t(isSupport ? 'emptyTextSupport' : 'emptyText')}</p>
+            {!isSupport && (
+              <UI.Button
+                variant="contained"
+                size="small"
+                onClick={handleCreate}
+              >
+                <Add />
+                <span className="button-text">{t('addChannel')}</span>
+              </UI.Button>
+            )}
           </div>
         )}
 
         <div className="channels-items">
-          {channels.map(channel => {
+          {(roleKnown ? channels : []).map(channel => {
             const active = channel.status === utils.constants.STATUS_ACTIVE;
             const broken =
               active && !!utils.readChannelProblem(channel.metadata);
@@ -1240,34 +1461,37 @@ export const Channels = () => {
             </div>
           </div>
 
-          {selectedChannel && !isCreating && !activeConversation && (
-            <div className="panel-tabs">
-              <button
-                type="button"
-                className={`panel-tab ${activeTab === 'overview' ? 'active' : ''}`}
-                onClick={() => handleTabChange('overview')}
-              >
-                {t('tabOverview')}
-              </button>
-              <button
-                type="button"
-                className={`panel-tab ${activeTab === 'conversations' ? 'active' : ''}`}
-                onClick={() => handleTabChange('conversations')}
-              >
-                {t('tabConversations')}
-              </button>
-              {selectedChannel.platform ===
-                utils.constants.CHANNEL_PLATFORM_WHATSAPP && (
+          {selectedChannel &&
+            !isCreating &&
+            !activeConversation &&
+            !isSupport && (
+              <div className="panel-tabs">
                 <button
                   type="button"
-                  className={`panel-tab ${activeTab === 'templates' ? 'active' : ''}`}
-                  onClick={() => handleTabChange('templates')}
+                  className={`panel-tab ${activeTab === 'overview' ? 'active' : ''}`}
+                  onClick={() => handleTabChange('overview')}
                 >
-                  {t('tabTemplates')}
+                  {t('tabOverview')}
                 </button>
-              )}
-            </div>
-          )}
+                <button
+                  type="button"
+                  className={`panel-tab ${activeTab === 'conversations' ? 'active' : ''}`}
+                  onClick={() => handleTabChange('conversations')}
+                >
+                  {t('tabConversations')}
+                </button>
+                {selectedChannel.platform ===
+                  utils.constants.CHANNEL_PLATFORM_WHATSAPP && (
+                  <button
+                    type="button"
+                    className={`panel-tab ${activeTab === 'templates' ? 'active' : ''}`}
+                    onClick={() => handleTabChange('templates')}
+                  >
+                    {t('tabTemplates')}
+                  </button>
+                )}
+              </div>
+            )}
 
           <div className="panel-content" ref={contentRef}>
             {isCreating && (
@@ -2158,71 +2382,144 @@ export const Channels = () => {
                     conversations.length === 0 && (
                       <p className="panel-empty">{t('conversationsEmpty')}</p>
                     )}
-                  <div className="panel-conversation-list">
-                    {conversations.map(conv => (
-                      <div
-                        key={conv.id}
-                        className="panel-conversation-item"
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleOpenConversation(conv)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            handleOpenConversation(conv);
-                          }
-                        }}
-                      >
-                        <div className="panel-conversation-row">
-                          <p className="panel-conversation-title">
-                            {conv.title || t('conversationUntitled')}
-                          </p>
-                          {utils.isHumanHandling(
-                            conv.humanAt,
-                            selectedChannel?.config
-                          ) && (
-                            <span className="panel-conversation-scope is-person">
-                              {utils.readHandoff(conv.metadata)
-                                ? t('tagNeedsPerson')
-                                : t('tagPerson')}
-                            </span>
-                          )}
-                          {(() => {
-                            const origin = utils.readConversationOrigin(
-                              conv.metadata
-                            );
-                            return origin ? (
-                              <span
-                                className="panel-conversation-scope"
-                                title={t('originTitle')}
-                              >
-                                {utils.originLabel(origin)}
+                  {conversations.length > 0 && (
+                    <div className="inbox-filters" role="tablist">
+                      {(['all', 'needsPerson', 'mine'] as InboxFilter[]).map(
+                        filter => {
+                          const count = conversations.filter(conv =>
+                            matchesFilter(
+                              holderOf(
+                                conv,
+                                selectedChannel.config,
+                                currentUserId,
+                                t('inboxSomeone')
+                              ),
+                              filter
+                            )
+                          ).length;
+                          return (
+                            <button
+                              key={filter}
+                              type="button"
+                              role="tab"
+                              aria-selected={inboxFilter === filter}
+                              className={`inbox-filter${inboxFilter === filter ? ' is-active' : ''}`}
+                              onClick={() => setInboxFilter(filter)}
+                            >
+                              {t(
+                                filter === 'all'
+                                  ? 'inboxFilterAll'
+                                  : filter === 'mine'
+                                    ? 'inboxFilterMine'
+                                    : 'inboxFilterNeedsPerson'
+                              )}{' '}
+                              <span className="inbox-filter-count">
+                                {count}
                               </span>
-                            ) : null;
-                          })()}
-                          <span className="panel-conversation-scope">
-                            {labelFor(SCOPE_KEY, conv.scope, t)}
-                          </span>
-                        </div>
-                        {conv.lastMessage && (
-                          <p className="panel-conversation-preview">
-                            {conv.lastMessageRole !==
-                              utils.constants.ROLE_MESSAGE_USER &&
-                              `${t('previewYou')}: `}
-                            {conv.lastMessage}
+                            </button>
+                          );
+                        }
+                      )}
+                    </div>
+                  )}
+                  <div className="panel-conversation-list">
+                    {conversations
+                      .filter(conv =>
+                        matchesFilter(
+                          holderOf(
+                            conv,
+                            selectedChannel.config,
+                            currentUserId,
+                            t('inboxSomeone')
+                          ),
+                          inboxFilter
+                        )
+                      )
+                      .map(conv => (
+                        <div
+                          key={conv.id}
+                          className="panel-conversation-item"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleOpenConversation(conv)}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleOpenConversation(conv);
+                            }
+                          }}
+                        >
+                          <div className="panel-conversation-row">
+                            <p className="panel-conversation-title">
+                              {conv.title || t('conversationUntitled')}
+                            </p>
+                            {(() => {
+                              const label = holderLabel(
+                                holderOf(
+                                  conv,
+                                  selectedChannel.config,
+                                  currentUserId,
+                                  t('inboxSomeone')
+                                ),
+                                t
+                              );
+                              return label ? (
+                                <span className="panel-conversation-scope is-person">
+                                  {label}
+                                </span>
+                              ) : null;
+                            })()}
+                            {(() => {
+                              const origin = utils.readConversationOrigin(
+                                conv.metadata
+                              );
+                              return origin ? (
+                                <span
+                                  className="panel-conversation-scope"
+                                  title={t('originTitle')}
+                                >
+                                  {utils.originLabel(origin)}
+                                </span>
+                              ) : null;
+                            })()}
+                            <span className="panel-conversation-scope">
+                              {labelFor(SCOPE_KEY, conv.scope, t)}
+                            </span>
+                          </div>
+                          {conv.lastMessage && (
+                            <p className="panel-conversation-preview">
+                              {conv.lastMessageRole !==
+                                utils.constants.ROLE_MESSAGE_USER &&
+                                `${t('previewYou')}: `}
+                              {conv.lastMessage}
+                            </p>
+                          )}
+                          <p className="panel-conversation-meta">
+                            <span>
+                              {t.plural('countMessages', conv.messageCount)}
+                            </span>
+                            <span>
+                              {t.relative(conv.lastMessageAt, c('never'))}
+                            </span>
                           </p>
-                        )}
-                        <p className="panel-conversation-meta">
-                          <span>
-                            {t.plural('countMessages', conv.messageCount)}
-                          </span>
-                          <span>
-                            {t.relative(conv.lastMessageAt, c('never'))}
-                          </span>
-                        </p>
-                      </div>
-                    ))}
+                        </div>
+                      ))}
                   </div>
+                  {conversations.length >= listLimit && (
+                    <div className="inbox-more">
+                      <UI.Button
+                        size="small"
+                        variant="outlined"
+                        onClick={() =>
+                          setListLimit(limit => limit + CONVERSATIONS_PAGE)
+                        }
+                      >
+                        <span className="button-text">
+                          {t('inboxLoadMore')}
+                        </span>
+                      </UI.Button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -2235,10 +2532,13 @@ export const Channels = () => {
                   <p className="panel-empty">{t('threadEmpty')}</p>
                 )}
                 {(() => {
-                  const handling = utils.isHumanHandling(
-                    activeConversation.humanAt,
-                    selectedChannel.config
+                  const holder = holderOf(
+                    activeConversation,
+                    selectedChannel.config,
+                    currentUserId,
+                    t('inboxSomeone')
                   );
+                  const handling = holder.kind !== 'bot';
                   // What the bot told the team when it handed the chat over.
                   const handoff = utils.readHandoff(
                     activeConversation.metadata
@@ -2251,7 +2551,15 @@ export const Channels = () => {
                       <div className="panel-memory-header">
                         <div>
                           <p className="panel-section-label">
-                            {handling ? t('personHandling') : t('botAnswering')}
+                            {holder.kind === 'bot'
+                              ? t('botAnswering')
+                              : holder.kind === 'me'
+                                ? t('inboxYouHandling')
+                                : holder.kind === 'other'
+                                  ? t('inboxOtherHandling', {
+                                      name: holder.name
+                                    })
+                                  : t('inboxNobodyHandling')}
                           </p>
                           {handling && (
                             <p className="panel-toggle-hint">
@@ -2269,22 +2577,35 @@ export const Channels = () => {
                             </p>
                           )}
                         </div>
-                        <UI.Button
-                          size="small"
-                          variant="outlined"
-                          disabled={savingHandler}
-                          onClick={() =>
+                        <InboxStatusActions
+                          holder={holder}
+                          members={members}
+                          currentUserId={currentUserId}
+                          saving={savingHandler}
+                          onTake={takeOver =>
                             handleConversationHandler(
                               selectedChannel.id,
                               activeConversation.id,
-                              handling ? 'bot' : 'human'
+                              'human',
+                              { takeOver }
                             )
                           }
-                        >
-                          <span className="button-text">
-                            {t(handling ? 'returnToBot' : 'pauseBotHere')}
-                          </span>
-                        </UI.Button>
+                          onAssign={assigneeId =>
+                            handleConversationHandler(
+                              selectedChannel.id,
+                              activeConversation.id,
+                              'human',
+                              { assigneeId }
+                            )
+                          }
+                          onGiveBack={() =>
+                            handleConversationHandler(
+                              selectedChannel.id,
+                              activeConversation.id,
+                              'bot'
+                            )
+                          }
+                        />
                       </div>
                       {handling && handoff && (
                         <dl className="panel-memory-facts">
@@ -2321,21 +2642,23 @@ export const Channels = () => {
                         <p className="panel-section-label">
                           {t('memoryRemembered')}
                         </p>
-                        <UI.Button
-                          size="small"
-                          variant="outlined"
-                          disabled={clearingMemory}
-                          onClick={() =>
-                            handleClearMemory(
-                              selectedChannel.id,
-                              participant.id
-                            )
-                          }
-                        >
-                          <span className="button-text">
-                            {t('memoryForget')}
-                          </span>
-                        </UI.Button>
+                        {!isSupport && (
+                          <UI.Button
+                            size="small"
+                            variant="outlined"
+                            disabled={clearingMemory}
+                            onClick={() =>
+                              handleClearMemory(
+                                selectedChannel.id,
+                                participant.id
+                              )
+                            }
+                          >
+                            <span className="button-text">
+                              {t('memoryForget')}
+                            </span>
+                          </UI.Button>
+                        )}
                       </div>
                       <dl className="panel-memory-facts">
                         {facts.map(([key, value]) => (
@@ -2625,38 +2948,82 @@ export const Channels = () => {
                     </div>
                   );
                 })}
-                {messagesStatus === 'resolved' && (
-                  <ReplyBox
-                    channelBase={`${apiBase}/${selectedChannel.id}`}
-                    platform={selectedChannel.platform}
-                    conversationId={activeConversation.id}
-                    scope={activeConversation.scope}
-                    lastCustomerAt={
-                      messages.find(
-                        m => m.role === utils.constants.ROLE_MESSAGE_USER
-                      )?.createdAt ?? null
-                    }
-                    onSent={() => {
-                      // Answering takes the chat for a person.
-                      const humanAt = new Date().toISOString();
-                      setActiveConversation(prev =>
-                        prev ? { ...prev, humanAt } : prev
-                      );
-                      setConversations(prev =>
-                        prev.map(conv =>
-                          conv.id === activeConversation.id
-                            ? { ...conv, humanAt }
-                            : conv
-                        )
-                      );
-                      fetchMessages(
-                        selectedChannel.id,
-                        activeConversation.id,
-                        true
-                      );
-                    }}
-                  />
-                )}
+                {messagesStatus === 'resolved' &&
+                  (() => {
+                    const holder = holderOf(
+                      activeConversation,
+                      selectedChannel.config,
+                      currentUserId,
+                      t('inboxSomeone')
+                    );
+                    return holder.kind === 'other' ? (
+                      <div className="inbox-held">
+                        <p>{t('inboxHeldNotice', { name: holder.name })}</p>
+                        <UI.Button
+                          size="small"
+                          variant="contained"
+                          disabled={savingHandler}
+                          onClick={() =>
+                            handleConversationHandler(
+                              selectedChannel.id,
+                              activeConversation.id,
+                              'human',
+                              { takeOver: true }
+                            )
+                          }
+                        >
+                          <span className="button-text">
+                            {t('inboxTakeOver')}
+                          </span>
+                        </UI.Button>
+                      </div>
+                    ) : null;
+                  })()}
+                {messagesStatus === 'resolved' &&
+                  holderOf(
+                    activeConversation,
+                    selectedChannel.config,
+                    currentUserId,
+                    t('inboxSomeone')
+                  ).kind !== 'other' && (
+                    <ReplyBox
+                      channelBase={`${apiBase}/${selectedChannel.id}`}
+                      platform={selectedChannel.platform}
+                      conversationId={activeConversation.id}
+                      scope={activeConversation.scope}
+                      onHeld={() =>
+                        refreshHolder(selectedChannel.id, activeConversation.id)
+                      }
+                      lastCustomerAt={
+                        messages.find(
+                          m => m.role === utils.constants.ROLE_MESSAGE_USER
+                        )?.createdAt ?? null
+                      }
+                      onSent={() => {
+                        // Answering takes the chat.
+                        viewRef.current.changedAt = Date.now();
+                        const patch = {
+                          humanAt: new Date().toISOString(),
+                          assignedUserId: currentUserId ?? null
+                        };
+                        setActiveConversation(prev =>
+                          prev ? { ...prev, ...patch } : prev
+                        );
+                        setConversations(prev =>
+                          prev.map(conv =>
+                            conv.id === activeConversation.id
+                              ? { ...conv, ...patch }
+                              : conv
+                          )
+                        );
+                        fetchMessages(
+                          selectedChannel.id,
+                          activeConversation.id,
+                          true
+                        );
+                      }}
+                    />
+                  )}
               </div>
             )}
           </div>

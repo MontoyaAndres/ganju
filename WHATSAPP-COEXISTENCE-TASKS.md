@@ -73,13 +73,13 @@ left is checking and the business's own setup.
 - [ ] §4 Origin with a prefilled link, and with a real ad when there is one.
       Link done on prod 2026-12-02 (`[WEB-1]` saved as the chat's origin);
       a real ad is left.
-- [ ] §13 Voice notes and bursts of 4 messages answered once, on the dev
+- [x] §13 Voice notes and bursts of 4 messages answered once, on the dev
       number (by hand). Voice notes pass (dev and prod, 2026-12-02). Burst,
       2026-12-02 from WhatsApp Web: 4 messages got 2 replies. Three arrived
       together and got one reply; the third one sent reached Ganju about 14
       seconds after the others, after the 5-second wait had closed, and got
-      its own reply. Try again from a phone; if Meta delivers late again,
-      consider a longer wait on WhatsApp.
+      its own reply. From a phone the same day: 4 messages, one batch, one
+      reply. The late one was WhatsApp Web, not Ganju's wait.
 - [x] §7 A team number logs work through a function. Checked on dev
       2026-12-02 with actions deployed by CLI (`guardar-pedido`,
       `reportar-entrega`, a `pedidos` table): an order from WhatsApp Web was
@@ -164,12 +164,68 @@ one has several people answering.
 
 ### Several people answering (§5)
 
-- [ ] Conversation list with state: bot, waiting for a person, assigned to
-      whom, last message, unread.
-- [ ] Take, assign and release a conversation; one owner at a time so nothing
-      is answered twice.
-- [ ] Live updates (several members on the same chat at once).
-- [ ] A member role limited to the inbox (no settings, billing or code).
+- [x] Conversation list with state: bot, needs a person, with you, with
+      someone else; filters All / Need a person / Mine. Unread is left.
+- [x] Take, assign and release a conversation (migration 0102:
+      `assigned_user_id`, `assigned_at`); one owner at a time: a reply or a
+      take from someone else is refused (409) unless they take it over.
+- [x] Live updates: the list and the open chat refresh every 5 seconds
+      while the page is in view (no realtime channel yet).
+      Checked on dev 2026-12-02: took a chat, passed it to another member
+      (the reply box turned into "Diey está atendiendo…" with **Tomarlo**,
+      and a reply or a take sent straight to the API got 409), took it
+      back, and a message from the phone showed up in the open chat within
+      seconds without reloading.
+      After review: the chat is claimed in one database step before a reply
+      goes out, giving back or passing on someone else's chat also needs a
+      take-over, the assignee clears when the bot answers again, late
+      refreshes can't land on another chat or undo a change, and the list
+      holds the 200 most recent chats. Checked on dev 2026-12-02 through
+      the API: take 200, pass 200, then give back, take and reply from
+      another member all 409, take-over 200, give back 200. A reply sent
+      with the test number's token expired failed cleanly and left the chat
+      as it was. Not seen yet: a delivered reply after the claim.
+- [x] A member role limited to the inbox: **Support** (`SUPPORT`), picked
+      when inviting to a project. The API lets them call only the inbox
+      routes (`SUPPORT_ROUTES`: channels list, conversations, messages,
+      reply, take/pass/give back, members, WhatsApp templates for the reply
+      box, and `/me`); the MCP server, tool approvals and a linked chat
+      account need an admin. The dashboard shows them only Channels →
+      Conversations. Checked on dev 2026-12-02 with a Support account:
+      only Canales in the menu, /data and /tools sent back to Canales, the
+      channel opened straight to its conversations with no tabs or setup
+      buttons; the inbox routes answered 200 and the project, invitations
+      and tokens routes 403; it took a chat, passed it to an admin, took it
+      over and gave it back to the bot. Then found: other pages still
+      opened (the redirect ran in the browser after the page loaded, and
+      organization settings and the organization list weren't covered).
+      Now every dashboard page checks on the server first: a support
+      member is sent to their project's Canales from any other project
+      page, and from organization settings or the organization list when
+      support is all they have there. Checked on dev: project home,
+      Asistente, Datos, Acciones, Conocimiento, Prompts and the
+      organization's Settings all answered with a redirect to Canales; the
+      organization list stayed, since that account also owns an
+      organization of its own.
+      After a second review: taking a chat while the bot is mid-reply
+      keeps the assignment; the role is tied to the project it was read
+      for (no bounce when switching projects, and the channel list waits
+      for it); the list shows the 200 newest chats with **Show older
+      chats**, always includes the open or linked chat, and puts chats
+      with no message last; support doesn't see "forget" or the models; a
+      failed reply only undoes its own claim; removing a member releases
+      their chats; and "someone else is answering" shows in the member's
+      language. Checked on dev 2026-12-02 as the Support account: a
+      channel clicked the instant it appeared opened on its conversations
+      with no tabs or setup buttons; `?limit=1` returned the newest chat
+      and `&include=` added an older one; take and pass 200, a take or a
+      give-back on a teammate's chat 409 with the code the dashboard
+      translates ("Alguien más de tu equipo está atendiendo este chat
+      ahora", then the chat showed "Diey está atendiendo" with only
+      **Tomarlo**). Not exercised: the hidden "forget" button (no chat
+      with remembered facts on dev), **Show older chats** past 200, a
+      member removed with chats assigned, and the take-during-a-bot-turn
+      race.
 - [ ] Metering: inbox replies are not assistant replies; Meta bills them as
       service messages (they go through the API).
 - [ ] Branding: what a team member sees (domain, name, emails). Today the

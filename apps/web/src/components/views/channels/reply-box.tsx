@@ -26,6 +26,8 @@ interface Props {
   // When the customer last wrote, if they have.
   lastCustomerAt: string | null;
   onSent: () => void;
+  // A teammate took the chat before this reply went out.
+  onHeld: () => void;
 }
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +41,8 @@ export const ReplyBox = ({
   conversationId,
   scope,
   lastCustomerAt,
-  onSent
+  onSent,
+  onHeld
 }: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const snackbar = UI.Alert.useSnackbar();
@@ -107,6 +110,9 @@ export const ReplyBox = ({
         setTemplateId('');
         setParams([]);
         onSent();
+      } else if (data?.code === 'held') {
+        snackbar.error(t('inboxHeldToast'));
+        onHeld();
       } else {
         snackbar.error(
           typeof data?.error === 'string' ? data.error : t('replyFailed')

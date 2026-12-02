@@ -161,6 +161,21 @@ const removeForProject = async (c: Context<AppEnv>) => {
       throw new Error('Member not found');
     }
 
+    // Chats they were answering here wait for someone else, instead of
+    // staying held by a person who can no longer open them.
+    await tx
+      .update(db.schema.channelConversation)
+      .set({ assignedUserId: null, assignedAt: null })
+      .where(
+        and(
+          eq(
+            db.schema.channelConversation.assignedUserId,
+            currentValues.memberUserId
+          ),
+          sql`${db.schema.channelConversation.channelId} in (select ${db.schema.channel.id} from ${db.schema.channel} inner join ${db.schema.artifact} on ${db.schema.artifact.id} = ${db.schema.channel.artifactId} where ${db.schema.artifact.projectId} = ${currentValues.projectId})`
+        )
+      );
+
     await tx
       .update(db.schema.project)
       .set({

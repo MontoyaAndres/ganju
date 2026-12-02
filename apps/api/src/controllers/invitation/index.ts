@@ -243,6 +243,7 @@ const createForProject = async (c: Context<AppEnv>) => {
         email: currentValues.email,
         organizationId: project.organizationId,
         projectId: project.id,
+        role: currentValues.role ?? utils.constants.USER_ROLE_ADMIN,
         invitedById: currentValues.userId,
         token: utils.generateRandomToken(),
         expiresAt: computeExpiresAt()

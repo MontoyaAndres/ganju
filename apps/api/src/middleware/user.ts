@@ -1,4 +1,5 @@
 import type { Context, Next } from 'hono';
+import { routePath } from 'hono/route';
 import { and, eq, isNull, or, gt } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
 import { db } from '@ganju/db';
@@ -274,21 +275,27 @@ export const verify = async (c: Context<AppEnv>, next: Next) => {
   }
 
   if (projectId) {
-    const [adminOnProject] = await dbInstance
-      .select()
+    const [member] = await dbInstance
+      .select({ role: db.schema.projectUser.role })
       .from(db.schema.projectUser)
       .where(
         and(
           eq(db.schema.projectUser.projectId, projectId),
-          eq(db.schema.projectUser.userId, user.id),
-          eq(db.schema.projectUser.role, utils.constants.USER_ROLE_ADMIN)
+          eq(db.schema.projectUser.userId, user.id)
         )
       )
       .limit(1);
 
-    if (!adminOnProject) {
+    const allowed =
+      member?.role === utils.constants.USER_ROLE_ADMIN ||
+      (member?.role === utils.constants.USER_ROLE_SUPPORT &&
+        utils.constants.SUPPORT_ROUTES.includes(
+          `${c.req.method} ${routePath(c)}`
+        ));
+    if (!allowed) {
       return c.json({ error: 'Forbidden' }, 403);
     }
+    c.set('projectRole', member.role);
   } else if (organizationId) {
     const [adminOnOrganization] = await dbInstance
       .select()

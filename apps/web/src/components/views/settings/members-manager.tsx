@@ -59,6 +59,10 @@ export const MembersManager = (props: IProps) => {
   const [accessDenied, setAccessDenied] = useState(false);
 
   const [inviteEmail, setInviteEmail] = useState('');
+  // A project invite can be for support: someone who only answers chats.
+  const [inviteRole, setInviteRole] = useState<string>(
+    utils.constants.USER_ROLE_ADMIN
+  );
   const [inviteError, setInviteError] = useState('');
   const [inviting, setInviting] = useState(false);
 
@@ -147,7 +151,9 @@ export const MembersManager = (props: IProps) => {
         config: {
           method: 'POST',
           credentials: 'include',
-          body: JSON.stringify({ email })
+          body: JSON.stringify(
+            isProject ? { email, role: inviteRole } : { email }
+          )
         }
       });
       if (utils.isApiError(data)) {
@@ -268,7 +274,11 @@ export const MembersManager = (props: IProps) => {
                   </p>
                   <p className="mm-row-sub">{member.user.email}</p>
                 </div>
-                <span className="mm-role">{member.role}</span>
+                <span className="mm-role">
+                  {member.role === utils.constants.USER_ROLE_SUPPORT
+                    ? t('roleSupport')
+                    : t('roleAdmin')}
+                </span>
                 {canRemove(member) && (
                   <IconButton
                     aria-label={t('removeMember')}
@@ -287,6 +297,30 @@ export const MembersManager = (props: IProps) => {
       </div>
 
       <form className="mm-invite" onSubmit={handleInvite}>
+        {isProject && (
+          <div className="mm-invite-role">
+            <UI.Select
+              label={t('inviteRoleLabel')}
+              name="inviteRole"
+              size="small"
+              value={inviteRole}
+              disabled={inviting}
+              options={[
+                {
+                  label: t('roleAdmin'),
+                  value: utils.constants.USER_ROLE_ADMIN,
+                  description: t('roleAdminHint')
+                },
+                {
+                  label: t('roleSupport'),
+                  value: utils.constants.USER_ROLE_SUPPORT,
+                  description: t('roleSupportHint')
+                }
+              ]}
+              onChange={event => setInviteRole(String(event.target.value))}
+            />
+          </div>
+        )}
         <div className="mm-invite-field">
           <UI.Input
             label={t('inviteLabel')}

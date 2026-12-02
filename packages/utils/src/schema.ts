@@ -195,6 +195,10 @@ const ORGANIZATION_INVITATION_REMOVE = z.object({
 
 const PROJECT_INVITATION_CREATE = z.object({
   email: INVITATION_EMAIL,
+  // Support members only answer conversations.
+  role: z
+    .enum([constants.USER_ROLE_ADMIN, constants.USER_ROLE_SUPPORT])
+    .optional(),
   userId: z.uuid(),
   organizationId: z.uuid(),
   projectId: z.uuid()
@@ -2243,6 +2247,8 @@ const CHANNEL_LIST_MESSAGES = z.object({
 // A person on the team answers a chat from the dashboard: text, or an
 // approved WhatsApp template outside the 24-hour window.
 const CHANNEL_CONVERSATION_REPLY = CHANNEL_LIST_MESSAGES.extend({
+  // Answer a chat another member has, which takes it from them.
+  takeOver: z.boolean().optional(),
   text: z.string().trim().min(1).max(4000).optional(),
   template: z
     .object({
@@ -2255,7 +2261,11 @@ const CHANNEL_CONVERSATION_REPLY = CHANNEL_LIST_MESSAGES.extend({
 
 // The owner pauses the bot in one chat (`human`) or gives it back (`bot`).
 const CHANNEL_CONVERSATION_HANDLER = CHANNEL_LIST_MESSAGES.extend({
-  handler: z.enum(['bot', 'human'])
+  handler: z.enum(['bot', 'human']),
+  // With 'human': who answers the chat; the caller when left out.
+  assigneeId: z.uuid().optional(),
+  // Take a chat another member has.
+  takeOver: z.boolean().optional()
 });
 
 const CHANNEL_WHATSAPP_PARAMS = z.object({

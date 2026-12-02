@@ -971,6 +971,12 @@ export const channelConversation = pgTable(
     // the bot here; null while the bot answers. The bot stays quiet until the
     // channel's handback hours pass without another word from the team.
     humanAt: timestamp('human_at', { mode: 'date' }),
+    // The team member answering this chat while a person has it, so two
+    // don't answer the same customer. Only meaningful while humanAt holds.
+    assignedUserId: text('assigned_user_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    assignedAt: timestamp('assigned_at', { mode: 'date' }),
     messageCount: integer('message_count').notNull().default(0),
     lastMessageAt: timestamp('last_message_at', { mode: 'date' }),
     channelId: text('channel_id')

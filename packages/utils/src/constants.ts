@@ -36,7 +36,25 @@ import {
 } from './sdkConstants';
 
 const USER_ROLE_ADMIN = 'ADMIN';
-const USER_ROLES = [USER_ROLE_ADMIN];
+// A project member who only answers the channels' conversations: no
+// settings, billing, bot setup, data or actions.
+const USER_ROLE_SUPPORT = 'SUPPORT';
+const USER_ROLES = [USER_ROLE_ADMIN, USER_ROLE_SUPPORT];
+const PROJECT_BASE_ROUTE = '/organization/:organizationId/project/:projectId';
+const CONVERSATION_ROUTE = `${PROJECT_BASE_ROUTE}/channel/:channelId/conversation`;
+// The project routes a support member may call, as "METHOD pattern". Every
+// other project route refuses them, so a route added later is closed to them
+// until it's listed here.
+const SUPPORT_ROUTES = [
+  `GET ${PROJECT_BASE_ROUTE}/me`,
+  `GET ${PROJECT_BASE_ROUTE}/member`,
+  `GET ${PROJECT_BASE_ROUTE}/channel`,
+  `GET ${PROJECT_BASE_ROUTE}/channel/:channelId/whatsapp/template`,
+  `GET ${CONVERSATION_ROUTE}`,
+  `GET ${CONVERSATION_ROUTE}/:conversationId/message`,
+  `POST ${CONVERSATION_ROUTE}/:conversationId/reply`,
+  `PUT ${CONVERSATION_ROUTE}/:conversationId/handler`
+];
 
 const STATUS_COMPLETED = 'COMPLETED';
 const STATUS_PENDING = 'PENDING';
@@ -2844,7 +2862,9 @@ export const constants = {
   ALERT_SIGNATURE_LENGTH,
   ALERT_SPIKE_THRESHOLD,
   USER_ROLE_ADMIN,
+  USER_ROLE_SUPPORT,
   USER_ROLES,
+  SUPPORT_ROUTES,
   INVITATION_STATUS,
   INVITATION_SCOPE_ORGANIZATION,
   INVITATION_SCOPE_PROJECT,
