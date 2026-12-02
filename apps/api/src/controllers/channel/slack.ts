@@ -15,6 +15,8 @@ import { runChannelTurn } from './runner';
 import { resolveSlashPrompt } from './slashPrompt';
 import { markdownToSlackMrkdwn } from '../../utils';
 import { startChannelLink } from './link';
+import { addOutcome, afterBotReply } from './health';
+import type { ChannelSendOutcome } from './health';
 
 import type { ChannelAttachment, RunUserMessage } from './runner';
 import type { VoiceNoteDownload } from './voiceNotes';
@@ -605,13 +607,14 @@ interface SlackRunOptions {
 
 const runSlackTurnAndReply = async (
   c: Context<AppEnv>,
-  channelRow: { id: string },
+  channelRow: { id: string; metadata?: unknown },
   botToken: string,
   options: SlackRunOptions,
   replyChannel: string,
   replyThreadTs?: string
 ): Promise<void> => {
   let replyText: string;
+  let assistantMessageId: string | null = null;
   let attachments: ChannelAttachment[] = [];
   let sourcesFooter: string | null = null;
   try {
@@ -622,6 +625,7 @@ const runSlackTurnAndReply = async (
     });
     if (result.silent) return;
     replyText = result.assistantText;
+    assistantMessageId = result.assistantMessageId || null;
     attachments = result.attachments;
     sourcesFooter = result.sourcesFooter;
   } catch (error: any) {
@@ -637,13 +641,14 @@ const runSlackTurnAndReply = async (
     replyText = `Sorry, something went wrong while processing your message (ref: ${refId}). The team has been notified.`;
   }
 
-  await sendSlackMessage(
+  const outcome = await sendSlackMessage(
     botToken,
     replyChannel,
     replyThreadTs,
     replyText,
     sourcesFooter
   );
+  await afterBotReply(c, channelRow, assistantMessageId, outcome);
 
   for (const attachment of attachments) {
     await sendSlackAttachment(
@@ -678,7 +683,7 @@ interface SlackBlock {
 const postSlackMessage = async (
   botToken: string,
   body: Record<string, unknown>
-): Promise<boolean> => {
+): Promise<ChannelSendOutcome> => {
   const response = await fetch(`${SLACK_BASE}/chat.postMessage`, {
     method: 'POST',
     headers: {
@@ -687,9 +692,15 @@ const postSlackMessage = async (
     },
     body: JSON.stringify(body)
   }).catch(() => null);
-  if (!response) return false;
-  const data = (await response.json().catch(() => ({}))) as { ok?: boolean };
-  return data.ok === true;
+  if (!response) return { sent: false, problem: null };
+  const data = (await response.json().catch(() => ({}))) as {
+    ok?: boolean;
+    error?: string;
+  };
+  return {
+    sent: data.ok === true,
+    problem: data.ok === true ? null : utils.slackChannelProblem(data.error)
+  };
 };
 
 const sendSlackMessage = async (
@@ -698,8 +709,9 @@ const sendSlackMessage = async (
   threadTs: string | undefined,
   markdown: string,
   sourcesFooter?: string | null
-) => {
+): Promise<ChannelSendOutcome> => {
   const mrkdwn = markdownToSlackMrkdwn(markdown);
+  let outcome: ChannelSendOutcome = { sent: false, problem: null };
   const chunks = chunkMessage(mrkdwn);
 
   for (let i = 0; i < chunks.length; i++) {
@@ -725,7 +737,7 @@ const sendSlackMessage = async (
     }
 
     const base = { channel, ...(threadTs && { thread_ts: threadTs }) };
-    const ok = await postSlackMessage(botToken, {
+    let piece = await postSlackMessage(botToken, {
       ...base,
       text: chunks[i],
       blocks,
@@ -734,15 +746,18 @@ const sendSlackMessage = async (
     });
     // Fallback: a malformed block (e.g. an over-long run) shouldn't drop the
     // reply — resend as plain text.
-    if (!ok) {
-      await postSlackMessage(botToken, {
+    if (!piece.sent && !piece.problem) {
+      piece = await postSlackMessage(botToken, {
         ...base,
         text: chunks[i],
         unfurl_links: false,
         unfurl_media: false
       });
     }
+    outcome = addOutcome(outcome, piece);
+    if (outcome.problem) break;
   }
+  return outcome;
 };
 
 const sendSlackAttachment = async (

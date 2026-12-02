@@ -16,6 +16,8 @@ import { VoiceNoteTooLong } from './voiceNotes';
 import { markdownToWhatsapp } from '../../utils';
 import { notifyStoppedTemplates } from '../../utils/whatsappTemplates';
 import { startChannelLink } from './link';
+import { addOutcome, afterBotReply } from './health';
+import type { ChannelSendOutcome } from './health';
 
 import type { ChannelAttachment, RunUserMessage } from './runner';
 import type { ParsedSlashCommand } from './slashPrompt';
@@ -662,7 +664,7 @@ type WhatsappPromptMatch = Awaited<ReturnType<typeof resolveSlashPrompt>>;
 // buffering disabled) and the debounced flush.
 const runWhatsappTurnAndReply = async (
   c: Context<AppEnv>,
-  channelRow: { id: string },
+  channelRow: { id: string; metadata?: unknown },
   credentials: WhatsappCredentials,
   envelope: ChannelBufferEnvelope,
   userMessages: RunUserMessage[],
@@ -671,6 +673,7 @@ const runWhatsappTurnAndReply = async (
   const { to, replyToMessageId } = readWhatsappDelivery(envelope);
 
   let replyText: string;
+  let assistantMessageId: string | null = null;
   let attachments: ChannelAttachment[] = [];
   let sourcesFooter: string | null = null;
   let confirmationAsked = false;
@@ -694,6 +697,7 @@ const runWhatsappTurnAndReply = async (
     });
     if (result.silent) return;
     replyText = result.assistantText;
+    assistantMessageId = result.assistantMessageId || null;
     attachments = result.attachments;
     sourcesFooter = result.sourcesFooter;
     confirmationAsked = result.confirmation === 'asked';
@@ -711,7 +715,7 @@ const runWhatsappTurnAndReply = async (
     replyText = `Sorry, something went wrong while processing your message (ref: ${refId}). The team has been notified.`;
   }
 
-  await sendWhatsappMessage(
+  const outcome = await sendWhatsappMessage(
     c,
     channelRow.id,
     credentials,
@@ -721,6 +725,7 @@ const runWhatsappTurnAndReply = async (
     sourcesFooter,
     confirmationAsked
   );
+  await afterBotReply(c, channelRow, assistantMessageId, outcome);
 
   for (const attachment of attachments) {
     await sendWhatsappAttachment(
@@ -781,12 +786,13 @@ const sendWhatsappMessage = async (
   markdown: string,
   sourcesFooter?: string | null,
   confirmationAsked = false
-) => {
+): Promise<ChannelSendOutcome> => {
   let body = markdownToWhatsapp(markdown);
   if (sourcesFooter) {
     body = `${body}\n\n${markdownToWhatsapp(sourcesFooter)}`;
   }
   const chunks = chunkMessage(body);
+  let outcome: ChannelSendOutcome = { sent: false, problem: null };
 
   for (let i = 0; i < chunks.length; i++) {
     const isLast = i === chunks.length - 1;
@@ -842,6 +848,25 @@ const sendWhatsappMessage = async (
       payload.context = { message_id: replyToMessageId };
     }
     const result = await postWhatsapp(credentials, payload);
+    if (result.ok) {
+      outcome = addOutcome(outcome, { sent: true, problem: null });
+    } else {
+      const error = (
+        result.body as {
+          error?: {
+            code?: number;
+            message?: string;
+            error_data?: { details?: string };
+          };
+        }
+      )?.error;
+      const { text } = utils.whatsappSendError(
+        error?.code,
+        error?.error_data?.details ?? error?.message
+      );
+      const problem = utils.whatsappChannelProblem(error?.code, text);
+      if (problem) outcome = addOutcome(outcome, { sent: false, problem });
+    }
     // The Cloud API rejects a send for reasons the user must act on (recipient
     // not in the test allow-list = 131030, expired/again token = 190, number not
     // registered, …). The turn already persisted, so a silent failure looks like
@@ -864,6 +889,7 @@ const sendWhatsappMessage = async (
       );
     }
   }
+  return outcome;
 };
 
 const sendWhatsappAttachment = async (

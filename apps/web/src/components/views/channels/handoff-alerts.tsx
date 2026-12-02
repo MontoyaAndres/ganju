@@ -3,6 +3,7 @@ import { UI } from '@ganju/ui';
 import { utils } from '@ganju/utils';
 
 import { i18n } from '../../../lib';
+import { templateStatusLabel } from './templates';
 
 // Who hears on their own WhatsApp when the bot hands a chat over, and the
 // template that lets the alert through past WhatsApp's 24-hour window.
@@ -28,6 +29,7 @@ export const HandoffAlerts = ({
   onSave
 }: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
+  const tt = i18n.useT(i18n.copy.WHATSAPP_TEMPLATES);
   const snackbar = UI.Alert.useSnackbar();
   const saved = utils.resolveAlertNumbers(config);
   const [templates, setTemplates] = useState<TemplateRow[] | null>(null);
@@ -101,14 +103,25 @@ export const HandoffAlerts = ({
   const approved = templates?.some(
     row => row.status === utils.WHATSAPP_TEMPLATE_STATUS_APPROVED
   );
+  // Meta may still approve it: anything else (rejected, paused, disabled)
+  // needs the owner.
+  const waiting = templates?.some(
+    row => row.status === 'PENDING' || row.status === 'IN_APPEAL'
+  );
   const status = !templates
     ? null
     : approved
       ? t('alertTemplateApproved')
       : templates.length > 0
-        ? t('alertTemplateWaiting', {
-            status: templates.map(row => row.status.toLowerCase()).join(', ')
-          })
+        ? waiting
+          ? t('alertTemplateWaiting')
+          : t('alertTemplateStopped', {
+              status: [
+                ...new Set(
+                  templates.map(row => templateStatusLabel(tt, row.status))
+                )
+              ].join(', ')
+            })
         : t('alertTemplateMissing');
 
   return (
@@ -140,7 +153,7 @@ export const HandoffAlerts = ({
       />
       {saved.length > 0 && status && (
         <div className="handoff-alerts-template">
-          <p className="panel-toggle-hint">{status}</p>
+          <p className="handoff-alerts-hint">{status}</p>
           {missing && (
             <UI.Button
               size="small"

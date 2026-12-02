@@ -13,6 +13,8 @@ import { getResourceHandler } from '@ganju/containers';
 import { runChannelTurn } from './runner';
 import { resolveSlashPrompt } from './slashPrompt';
 import { startChannelLink } from './link';
+import { addOutcome, afterBotReply } from './health';
+import type { ChannelSendOutcome } from './health';
 import { bufferChannelMessage, toRunUserMessages } from './debounce';
 import { fetchVoiceNoteAudio } from './voiceNotes';
 import { markdownToTelegramHtml } from '../../utils';
@@ -328,7 +330,7 @@ type TelegramPromptMatch = Awaited<ReturnType<typeof resolveSlashPrompt>>;
 // identically.
 const runTelegramTurnAndReply = async (
   c: Context<AppEnv>,
-  channelRow: { id: string },
+  channelRow: { id: string; metadata?: unknown },
   botToken: string,
   envelope: ChannelBufferEnvelope,
   userMessages: RunUserMessage[],
@@ -337,6 +339,7 @@ const runTelegramTurnAndReply = async (
   const { chatId, replyToMessageId } = readTelegramDelivery(envelope);
 
   let replyText: string;
+  let assistantMessageId: string | null = null;
   let attachments: ChannelAttachment[] = [];
   let sourceButtons: SourceButton[] = [];
   let confirmation: 'asked' | 'answered' | null = null;
@@ -359,6 +362,7 @@ const runTelegramTurnAndReply = async (
     });
     if (result.silent) return;
     replyText = result.assistantText;
+    assistantMessageId = result.assistantMessageId || null;
     attachments = result.attachments;
     sourceButtons = result.sourceButtons;
     confirmation = result.confirmation;
@@ -390,16 +394,22 @@ const runTelegramTurnAndReply = async (
       : undefined
   );
 
+  let outcome: ChannelSendOutcome = { sent: false, problem: null };
   for (let i = 0; i < chunks.length; i++) {
     const isLast = i === chunks.length - 1;
-    await sendTelegramMessage(
-      botToken,
-      chatId,
-      replyToMessageId,
-      chunks[i],
-      isLast ? replyMarkup : undefined
+    outcome = addOutcome(
+      outcome,
+      await sendTelegramMessage(
+        botToken,
+        chatId,
+        replyToMessageId,
+        chunks[i],
+        isLast ? replyMarkup : undefined
+      )
     );
+    if (outcome.problem) break;
   }
+  await afterBotReply(c, channelRow, assistantMessageId, outcome);
 
   for (const attachment of attachments) {
     await sendTelegramAttachment(
@@ -484,7 +494,7 @@ const sendTelegramMessage = async (
   replyToMessageId: number,
   markdown: string,
   replyMarkup?: TelegramReplyMarkup
-) => {
+): Promise<ChannelSendOutcome> => {
   const html = markdownToTelegramHtml(markdown);
   const send = async (body: Record<string, unknown>) =>
     fetch(`${utils.constants.TELEGRAM_API_BASE}/bot${botToken}/sendMessage`, {
@@ -502,14 +512,17 @@ const sendTelegramMessage = async (
     ...(replyMarkup && { reply_markup: replyMarkup })
   });
 
-  if (!response.ok) {
-    await send({
-      chat_id: chatId,
-      text: markdown,
-      reply_to_message_id: replyToMessageId,
-      ...(replyMarkup && { reply_markup: replyMarkup })
-    });
+  if (response.status === 401) {
+    return { sent: false, problem: utils.TELEGRAM_TOKEN_PROBLEM };
   }
+  if (response.ok) return { sent: true, problem: null };
+  const plain = await send({
+    chat_id: chatId,
+    text: markdown,
+    reply_to_message_id: replyToMessageId,
+    ...(replyMarkup && { reply_markup: replyMarkup })
+  });
+  return { sent: plain.ok, problem: null };
 };
 
 const sendTelegramAttachment = async (

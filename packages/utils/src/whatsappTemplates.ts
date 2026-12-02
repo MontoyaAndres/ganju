@@ -405,6 +405,9 @@ const SEND_ERRORS: Record<number, { text: string; retry?: true }> = {
     text: "The channel's access token expired or was revoked; connect a new one in the channel's settings."
   },
   200: { text: "The channel's access token isn't allowed to send messages." },
+  131005: {
+    text: "The channel's access token expired or lacks permission to send messages; connect a new one in the channel's settings."
+  },
   368: {
     text: 'Meta has temporarily blocked this WhatsApp Business account for policy violations.'
   },
@@ -436,6 +439,9 @@ const SEND_ERRORS: Record<number, { text: string; retry?: true }> = {
   131056: {
     text: 'Too many messages to this customer in a short time; it will be tried again.',
     retry: true
+  },
+  133010: {
+    text: "The number isn't registered on WhatsApp's Cloud API; register it in Meta's WhatsApp Manager."
   },
   132000: {
     text: "The number of values doesn't match the template's variables."

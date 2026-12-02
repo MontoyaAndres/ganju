@@ -295,6 +295,13 @@ See [Settings](/docs/settings/) for plans and usage.
 - **A customer stopped getting answers.** They probably hit **Replies per
   customer**; the conversation shows **Daily limit reached**. Raise the limit or
   wait for the day to free up.
+- **The channel shows "Not working".** The platform refused the bot's last
+  messages for a reason only you can fix: a revoked or expired token, a missing
+  permission, or a WhatsApp Business account that Meta blocked or a number
+  that isn't registered. Open the channel: the box under **Status** says what
+  happened, and for a token you paste the new one there (same bot or number, so
+  the conversations stay). Your organization's admins also get one email when it
+  starts. The channel shows as working again once a message goes out.
 - **"…is already connected to project…".** That bot, app or number is
   connected to another project's channel. Remove that channel first, or use a
   different bot.

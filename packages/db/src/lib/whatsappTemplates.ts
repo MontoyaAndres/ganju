@@ -15,6 +15,7 @@ const { constants } = utils;
 const GRAPH = `${constants.WHATSAPP_API_BASE}/${constants.WHATSAPP_API_VERSION}`;
 // The permission templates need, besides whatsapp_business_messaging.
 export const WHATSAPP_MANAGEMENT_SCOPE = 'whatsapp_business_management';
+const WHATSAPP_MESSAGING_SCOPE = 'whatsapp_business_messaging';
 const MAX_PAGES = 20;
 
 export interface WhatsappChannelCredentials {
@@ -139,7 +140,12 @@ const toError = (error: GraphError | undefined): WhatsappTemplateError => {
 export const detectBusinessAccount = async (
   accessToken: string,
   phoneNumberId: string
-): Promise<{ businessAccountId: string | null; canManage: boolean | null }> => {
+): Promise<{
+  businessAccountId: string | null;
+  canManage: boolean | null;
+  // Whether the token may send messages; null when Meta doesn't say.
+  canMessage: boolean | null;
+}> => {
   const debug = await graph(
     accessToken,
     `/debug_token?input_token=${encodeURIComponent(accessToken)}`
@@ -150,14 +156,21 @@ export const detectBusinessAccount = async (
         granular_scopes?: { scope?: string; target_ids?: string[] }[];
       }
     | undefined;
-  if (!debug.ok || !data) return { businessAccountId: null, canManage: null };
+  if (!debug.ok || !data) {
+    return { businessAccountId: null, canManage: null, canMessage: null };
+  }
   const canManage = Array.isArray(data.scopes)
     ? data.scopes.includes(WHATSAPP_MANAGEMENT_SCOPE)
+    : null;
+  const canMessage = Array.isArray(data.scopes)
+    ? data.scopes.includes(WHATSAPP_MESSAGING_SCOPE)
     : null;
   const ids =
     data.granular_scopes?.find(s => s.scope === WHATSAPP_MANAGEMENT_SCOPE)
       ?.target_ids ?? [];
-  if (ids.length === 1) return { businessAccountId: ids[0], canManage };
+  if (ids.length === 1) {
+    return { businessAccountId: ids[0], canManage, canMessage };
+  }
   for (const id of ids.slice(0, 10)) {
     const numbers = await graph(
       accessToken,
@@ -165,10 +178,10 @@ export const detectBusinessAccount = async (
     );
     const list = (numbers.body.data as { id?: string }[] | undefined) ?? [];
     if (list.some(n => n.id === phoneNumberId)) {
-      return { businessAccountId: id, canManage };
+      return { businessAccountId: id, canManage, canMessage };
     }
   }
-  return { businessAccountId: null, canManage };
+  return { businessAccountId: null, canManage, canMessage };
 };
 
 /**

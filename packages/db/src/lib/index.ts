@@ -50,7 +50,10 @@ import {
   sendHandoffAlert,
   lockConversation,
   postToChat,
-  listApprovedTemplates
+  listApprovedTemplates,
+  markChannelProblem,
+  clearChannelProblem,
+  markChannelProblemNotified
 } from './channels';
 import {
   WHATSAPP_MANAGEMENT_SCOPE,
@@ -181,7 +184,10 @@ export const channels = {
   sendHandoffAlert,
   lockConversation,
   postToChat,
-  listApprovedTemplates
+  listApprovedTemplates,
+  markChannelProblem,
+  clearChannelProblem,
+  markChannelProblemNotified
 };
 
 export const whatsappTemplates = {

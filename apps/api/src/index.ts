@@ -59,6 +59,7 @@ import {
   runAbandonedDatabases
 } from './utils';
 import { runBuilderHealthAlerts } from './controllers/builder/health';
+import { runChannelProblemAlerts } from './utils/channelProblems';
 import { runFreePlanNotices } from './utils/noPlanNotice';
 import {
   handleIndexBatch,
@@ -794,6 +795,11 @@ app
     UserMiddleware.verify,
     ChannelController.remove
   )
+  .put(
+    '/organization/:organizationId/project/:projectId/channel/:channelId/token',
+    UserMiddleware.verify,
+    ChannelController.replaceToken
+  )
   .get(
     '/organization/:organizationId/project/:projectId/channel/:channelId/conversation',
     UserMiddleware.verify,
@@ -946,6 +952,10 @@ export default {
     // digest runs every 15 minutes; the heavier hourly work does not.
     if (controller.cron === utils.constants.CRON_ERROR_ALERTS) {
       ctx.waitUntil(runErrorAlerts({ env }));
+      // A channel that can't send leaves customers unanswered: no hourly
+      // wait. Only here: both crons fire on the hour, and two runs would
+      // email twice.
+      ctx.waitUntil(runChannelProblemAlerts({ env }));
       return;
     }
 

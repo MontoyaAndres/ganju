@@ -166,6 +166,24 @@ const en = {
   statusReceiving: 'Receiving messages',
   statusPaused: 'Paused',
   statusReceivingHint: 'Incoming webhook events are processed by the agent.',
+  statusProblem: 'Not working',
+  problemTitle: 'Not sending messages',
+  problemSince: 'Since {date}:',
+  problemToken:
+    "The platform no longer accepts this channel's token, so customers who write get no answer. Paste a new token for the same bot or number.",
+  problemPermission:
+    "The channel's token is missing a permission it needs to send. Give it the permission and paste it here.",
+  problemBlocked:
+    "Meta blocked or locked this WhatsApp Business account, so the bot can't answer anyone. Check the account's status in Meta's Business Support Home.",
+  problemUnregistered:
+    "This number isn't registered on WhatsApp's Cloud API, so nothing can be sent from it. Register it in Meta's WhatsApp Manager.",
+  problemNewToken: 'New token',
+  problemNewTokenHint:
+    "Saved encrypted and never shown again. It's checked with the platform before it's saved.",
+  problemSave: 'Save token',
+  problemSaving: 'Saving…',
+  problemSaved: 'Token saved. The channel is working again.',
+  problemSaveFailed: "The token wasn't saved",
   statusPausedHint:
     'Webhook still configured but events are dropped until re-enabled.',
   channelLlmHelpEmpty:
@@ -183,7 +201,7 @@ const en = {
 
   participantLimit: 'Replies per customer',
   participantLimitHelp:
-    'How many replies one customer gets in 24 hours. Past it, they are told once and then the bot stays quiet until the day frees up — so spam and all-day chats stop costing you messages and model time.',
+    'How many replies one customer gets in 24 hours. Past it, they are told once and then the bot stays quiet until the day frees up, so spam and all-day chats stop costing you messages and model time.',
   participantLimitOff: 'No limit',
   participantLimitValue: '{count} a day',
   participantLimitRecommended: '{count} a day (recommended)',
@@ -191,7 +209,7 @@ const en = {
   memoryLabel: 'Customer memory',
   memoryToggle: 'Remember customers',
   memoryHint:
-    'The bot keeps what each customer tells it about themselves — name, address, allergies, important dates — and uses it next time ("same address as always?"). Private chats only. Customers can ask it to forget; you can clear it from a conversation.',
+    'The bot keeps what each customer tells it about themselves (name, address, allergies, important dates) and uses it next time ("same address as always?"). Private chats only. Customers can ask it to forget; you can clear it from a conversation.',
   memoryRemembered: 'Remembered about this customer',
   memoryForget: 'Forget',
 
@@ -242,7 +260,9 @@ const en = {
   alertTemplateMissing:
     "Past 24 hours since the person last wrote to this number, WhatsApp only delivers an approved template. Send Ganju's alert template for review; until it's approved, those alerts go by email only.",
   alertTemplateWaiting:
-    "The alert template is with Meta ({status}). Until it's approved, alerts past 24 hours go by email only.",
+    "The alert template is waiting for Meta's review. Until it's approved, alerts past 24 hours go by email only.",
+  alertTemplateStopped:
+    "Meta isn't delivering the alert template ({status}), so alerts past 24 hours go by email only. Open it in the Message templates tab to see why and edit it.",
   alertTemplateApproved:
     'The alert template is approved: alerts arrive at any time.',
   alertTemplateSubmit: 'Send the alert template for review',
@@ -268,6 +288,7 @@ const en = {
     "The channel was created, but Meta didn't take every setting. Check the Callback URL below.",
   signupUnavailable: "Meta's window didn't open. Try again.",
   tagNotSent: 'Not sent · a person answered first',
+  tagNotDelivered: 'Not delivered · the platform refused it',
 
   tagVoiceNote: 'Voice note',
   tagVoiceNoteUnreadable: 'Voice note · not understood',
@@ -515,6 +536,24 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     statusReceiving: 'Recibiendo mensajes',
     statusPaused: 'En pausa',
     statusReceivingHint: 'El agente procesa los eventos que llegan al webhook.',
+    statusProblem: 'No funciona',
+    problemTitle: 'No está enviando mensajes',
+    problemSince: 'Desde {date}:',
+    problemToken:
+      'La plataforma ya no acepta el token de este canal, así que los clientes que escriben no reciben respuesta. Pega un token nuevo del mismo bot o número.',
+    problemPermission:
+      'Al token del canal le falta un permiso para enviar. Dale el permiso y pégalo aquí.',
+    problemBlocked:
+      'Meta bloqueó esta cuenta de WhatsApp Business, así que el bot no le puede responder a nadie. Revisa el estado de la cuenta en el Business Support Home de Meta.',
+    problemUnregistered:
+      'Este número no está registrado en la Cloud API de WhatsApp, así que no se puede enviar nada desde él. Regístralo en WhatsApp Manager de Meta.',
+    problemNewToken: 'Token nuevo',
+    problemNewTokenHint:
+      'Se guarda cifrado y no se vuelve a mostrar. Se revisa con la plataforma antes de guardarlo.',
+    problemSave: 'Guardar token',
+    problemSaving: 'Guardando…',
+    problemSaved: 'Token guardado. El canal volvió a funcionar.',
+    problemSaveFailed: 'El token no se guardó',
     statusPausedHint:
       'El webhook sigue configurado, pero los eventos se descartan hasta que lo vuelvas a activar.',
     channelLlmHelpEmpty:
@@ -592,7 +631,9 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     alertTemplateMissing:
       'Si pasaron más de 24 horas desde que la persona le escribió a este número, WhatsApp solo entrega una plantilla aprobada. Envía la plantilla de aviso de Ganju a revisión; mientras no esté aprobada, esos avisos llegan solo por correo.',
     alertTemplateWaiting:
-      'La plantilla de aviso está con Meta ({status}). Mientras no esté aprobada, los avisos después de 24 horas llegan solo por correo.',
+      'La plantilla de aviso está en revisión de Meta. Mientras no esté aprobada, los avisos después de 24 horas llegan solo por correo.',
+    alertTemplateStopped:
+      'Meta no está entregando la plantilla de aviso ({status}), así que los avisos después de 24 horas llegan solo por correo. Ábrela en la pestaña Plantillas de mensaje para ver por qué y editarla.',
     alertTemplateApproved:
       'La plantilla de aviso está aprobada: los avisos llegan a cualquier hora.',
     alertTemplateSubmit: 'Enviar la plantilla de aviso a revisión',
@@ -618,6 +659,7 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
       'El canal se creó, pero Meta no aceptó todos los ajustes. Revisa la Callback URL abajo.',
     signupUnavailable: 'No se abrió la ventana de Meta. Inténtalo de nuevo.',
     tagNotSent: 'No enviado · una persona respondió primero',
+    tagNotDelivered: 'No entregado · la plataforma lo rechazó',
 
     tagVoiceNote: 'Nota de voz',
     tagVoiceNoteUnreadable: 'Nota de voz · no se entendió',

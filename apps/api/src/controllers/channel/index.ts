@@ -447,6 +447,159 @@ const update = async (c: Context<AppEnv>) => {
   return c.json(safe);
 };
 
+/**
+ * A new token for a channel whose old one was revoked or expired. It must
+ * belong to the same bot or number, so the conversations stay where they
+ * are; then the channel's problem is cleared.
+ */
+const replaceToken = async (c: Context<AppEnv>) => {
+  const { token } = await utils.Schema.CHANNEL_TOKEN.parseAsync(
+    await c.req.json()
+  );
+  const dbInstance = db.create(c);
+  const channel = await loadProjectChannel(
+    dbInstance,
+    c.req.param('projectId') ?? '',
+    c.req.param('channelId') ?? ''
+  );
+  if (!channel) return c.json({ error: 'Channel not found' }, 404);
+
+  const encryptionKey = utils.getCredentialEncryptionKey(c);
+  const credentials = JSON.parse(
+    utils.decryptString(channel.credentials, encryptionKey)
+  ) as Record<string, string>;
+  const metadata = (channel.metadata ?? {}) as {
+    telegram?: { bot?: TelegramBotInfo };
+    slack?: { bot?: SlackBotInfo };
+    discord?: { bot?: DiscordBotInfo };
+  };
+  const otherBot = () =>
+    c.json(
+      {
+        error:
+          'This token belongs to a different bot. Use the new token of the bot this channel was connected with.'
+      },
+      400
+    );
+  const refused = (platform: string) =>
+    c.json(
+      {
+        error: `${platform} didn't accept this token. Check it and try again.`
+      },
+      400
+    );
+  const updates: Record<string, unknown> = {};
+  let telegramSecret: string | null = null;
+
+  if (channel.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP) {
+    try {
+      await getWhatsappBotInfo(token, credentials.phoneNumberId);
+    } catch {
+      return c.json(
+        {
+          error:
+            "Meta didn't accept this token for the channel's phone number. Check that it belongs to the same app and number."
+        },
+        400
+      );
+    }
+    // Reading the number doesn't prove the token may send.
+    const found = await db.whatsappTemplates
+      .detectBusinessAccount(token, credentials.phoneNumberId)
+      .catch(() => null);
+    if (found?.canMessage === false) {
+      return c.json(
+        {
+          error:
+            "This token can't send messages: it's missing the whatsapp_business_messaging permission. Add it to the token in Meta and paste it again."
+        },
+        400
+      );
+    }
+    if (!credentials.businessAccountId && found?.businessAccountId) {
+      credentials.businessAccountId = found.businessAccountId;
+    }
+    credentials.accessToken = token;
+  } else if (channel.platform === utils.constants.CHANNEL_PLATFORM_TELEGRAM) {
+    const bot = await getTelegramBotInfo(token).catch(() => null);
+    if (!bot) return refused('Telegram');
+    if (bot.id !== metadata.telegram?.bot?.id) return otherBot();
+    // Only the secret's hash is kept, so the webhook gets a new one.
+    telegramSecret = uuid().replace(/-/g, '') + uuid().replace(/-/g, '');
+    updates.webhookSecret = await utils.sha256Hex(telegramSecret);
+    credentials.botToken = token;
+  } else if (channel.platform === utils.constants.CHANNEL_PLATFORM_SLACK) {
+    const bot = await getSlackBotInfo(token).catch(() => null);
+    if (!bot) return refused('Slack');
+    const known = metadata.slack?.bot;
+    if (bot.teamId !== known?.teamId || bot.userId !== known?.userId) {
+      return otherBot();
+    }
+    credentials.botToken = token;
+  } else if (channel.platform === utils.constants.CHANNEL_PLATFORM_DISCORD) {
+    const bot = await getDiscordBotInfo(token).catch(() => null);
+    if (!bot) return refused('Discord');
+    if (bot.id !== metadata.discord?.bot?.id) return otherBot();
+    credentials.botToken = token;
+  } else {
+    return c.json({ error: "This channel doesn't use a token." }, 400);
+  }
+
+  await dbInstance
+    .update(db.schema.channel)
+    .set({
+      ...updates,
+      credentials: utils.encryptString(
+        JSON.stringify(credentials),
+        encryptionKey
+      )
+    })
+    .where(eq(db.schema.channel.id, channel.id));
+  if (telegramSecret) {
+    // Stored first: a webhook already signing with a secret the database
+    // doesn't have would get every message refused. If Telegram says no,
+    // the old token and secret go back.
+    const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
+    try {
+      if (!apiUrl) throw new Error('Missing env: NEXT_PUBLIC_API_URL');
+      await registerTelegramWebhook(
+        token,
+        `${apiUrl}/channel/${channel.id}/webhook/telegram`,
+        telegramSecret
+      );
+    } catch (error) {
+      await dbInstance
+        .update(db.schema.channel)
+        .set({
+          credentials: channel.credentials,
+          webhookSecret: channel.webhookSecret
+        })
+        .where(eq(db.schema.channel.id, channel.id));
+      throw error;
+    }
+  }
+  // A token from another Meta app: that app has to be subscribed to the
+  // business account, or its messages never reach the webhook.
+  if (
+    channel.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP &&
+    credentials.businessAccountId
+  ) {
+    await subscribeWhatsappApp(
+      c,
+      channel.id,
+      credentials as unknown as Parameters<typeof subscribeWhatsappApp>[2]
+    );
+  }
+  await db.channels.clearChannelProblem(dbInstance, channel.id);
+  if (
+    channel.platform === utils.constants.CHANNEL_PLATFORM_DISCORD &&
+    channel.status === utils.constants.STATUS_ACTIVE
+  ) {
+    await startGateway(c, channel.id);
+  }
+  return c.json({ id: channel.id });
+};
+
 const remove = async (c: Context<AppEnv>) => {
   const currentValues = await utils.Schema.CHANNEL_REMOVE.parseAsync({
     channelId: c.req.param('channelId'),
@@ -966,6 +1119,7 @@ export const ChannelController = {
   create,
   update,
   remove,
+  replaceToken,
   listConversations,
   listMessages,
   clearParticipantMemory,

@@ -2416,6 +2416,9 @@ const sentBy = (metadata: unknown, content: string): string => {
   if (source === db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST) {
     return `(A test the owner sent to themselves of a trigger message on ${String(meta?.[source] ?? '')}:) ${content}`;
   }
+  if (meta?.[NOT_SENT_METADATA_KEY] === utils.CHANNEL_MESSAGE_NOT_DELIVERED) {
+    return `(Not delivered: the platform refused this reply, so the customer never saw it. If they ask again, answer again.) ${content}`;
+  }
   if (meta?.[NOT_SENT_METADATA_KEY] === true) {
     return `(Not sent: a person on the business's team answered first, so the customer never saw this. Anything it says was done, was done.) ${content}`;
   }
@@ -2441,8 +2444,7 @@ const HANDOFF_WITHHELD = {
 const HANDOFF_DONE =
   'Done: once you reply, the chat is with a person on the team, who gets your summary. Tell the customer in one short message that someone from the team will continue here.';
 
-// On a reply the bot wrote but didn't send, because a person answered first.
-const NOT_SENT_METADATA_KEY = 'notSent';
+const NOT_SENT_METADATA_KEY = utils.CHANNEL_MESSAGE_NOT_SENT_KEY;
 
 const PERSON_HANDLED_NOTE =
   "(Not answered by you: a person on the business's team was handling the chat when these messages came in. Do not carry out what they asked unless the customer asks again.)";

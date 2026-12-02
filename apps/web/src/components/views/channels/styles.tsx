@@ -246,6 +246,11 @@ export const Wrapper = styled.div<IProps>`
               color: ${theme.colors.saltBox};
               background-color: ${theme.colors.bastille}10;
             }
+
+            &.is-problem {
+              color: ${theme.colors.thunderbird};
+              background-color: ${theme.colors.thunderbird}14;
+            }
           }
         }
       }
@@ -714,6 +719,58 @@ export const Wrapper = styled.div<IProps>`
           }
         }
 
+        .channel-problem {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          padding: 12px 14px;
+          margin-bottom: 10px;
+          border-radius: 10px;
+          border: 1px solid ${theme.colors.thunderbird}40;
+          background-color: ${theme.colors.thunderbird}0d;
+
+          p {
+            margin: 0;
+            line-height: 1.4;
+          }
+
+          .channel-problem-title {
+            font-size: ${theme.fonts.sm};
+            font-weight: 600;
+            color: ${theme.colors.thunderbird};
+          }
+
+          .channel-problem-text {
+            font-size: ${theme.fonts.sm};
+            color: ${theme.colors.bastille};
+          }
+
+          .channel-problem-detail {
+            font-size: ${theme.fonts.xs};
+            color: ${theme.colors.saltBox};
+            overflow-wrap: anywhere;
+          }
+
+          .channel-problem-fix {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+            margin-top: 4px;
+
+            .MuiFormControl-root {
+              width: 100%;
+            }
+
+            .MuiButtonBase-root.MuiButton-root {
+              font-size: ${theme.fonts.sm};
+              padding: 6px 14px;
+              border-radius: 8px;
+              min-height: 0;
+            }
+          }
+        }
+
         .handoff-alerts {
           display: flex;
           flex-direction: column;
@@ -725,6 +782,13 @@ export const Wrapper = styled.div<IProps>`
             flex-direction: column;
             align-items: flex-start;
             gap: 6px;
+          }
+
+          .handoff-alerts-hint {
+            font-size: ${theme.fonts.xs};
+            color: ${theme.colors.saltBox};
+            margin: 0;
+            line-height: 1.4;
           }
         }
 

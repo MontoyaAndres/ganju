@@ -20,6 +20,9 @@ button it came from.
   chat returns to the bot by button, keyword or timeout.
 - The Conversations tab has a reply box for private chats; no assignment or
   live updates yet.
+- Live in prod since 2026-12-01 (migration 0101 ran): handoff, reply box,
+  WhatsApp alerts, team numbers and origin. Off on every prod channel until
+  the owner turns handoff on.
 - Already there before: voice notes, debounced bursts, Data tables with CSV
   export, triggers, schedules, `ctx.channels.send` with templates,
   `ctx.customer` signed per private chat, members without per-seat cost.
@@ -141,7 +144,7 @@ Embedded Signup, then use the number from the business's own Meta app.
       stored but no turn runs, and no read receipt or typing bubble is sent.
       They're marked, and the bot's history says a person handled them, so
       after the handback it doesn't act on them unless asked again.
-- [ ] Ways back to the bot:
+- [x] Ways back to the bot:
   - [x] **Pause the bot here** / **Give back to the bot** in the dashboard
         conversation (every platform; `PUT .../conversation/:id/handler`);
   - [x] the keyword sent alone in the chat (`handbackKeyword`, default
@@ -228,6 +231,9 @@ Embedded Signup, then use the number from the business's own Meta app.
 - [ ] Check on dev: alert inside the window, template approved and alert
       outside it, no template (email only). Needs a second phone: alert
       numbers count as team, and team chats don't hand off.
+      2026-12-01: inside the window works (handoff from WhatsApp Web, free
+      text arrived on the alert phone). Template sent for review (es, en),
+      pending; the outside-window alert waits for approval.
 - [ ] On-duty roster by schedule (who gets alerts when).
 - [ ] Fallback when the send fails: today the email covers it.
 - [ ] End-of-day reminder of open cases, built on schedules.
@@ -254,8 +260,29 @@ Embedded Signup, then use the number from the business's own Meta app.
 
 ## 9. Reliability
 
-- [ ] Alert the owner when the channel stops working (token expired, webhook
-      failing, Meta errors), so the team knows to answer from the phone.
+- [x] Alert the owner when the channel stops working. A send refused for a
+      reason only the owner can fix (Meta: token, permission, block,
+      unregistered number; not payment or quality limits, which leave replies
+      working; Telegram, Slack, Discord: a rejected token)
+      flags the channel, from bot replies and from every other send (reply
+      box, functions, alerts). The admins get one email (15-minute cron), the
+      dashboard shows **Not working** with what to do, and a token can be
+      replaced in place (same bot or number). The flag clears on the next
+      message that goes out. Not caught: a webhook that stops arriving (no
+      send fails); needs a check on Meta's subscription. Not needed for
+      now (decided 2026-12-02): it's rare, and with few businesses a customer
+      or the owner says so first.
+      Checked on dev 2026-12-01: the test number's token expired, the next
+      reply flagged the channel within a second, **Not working** showed in
+      the list and the panel, the admin email arrived, and pasting a new
+      token cleared it; the next reply went out.
+      A reply the platform refused is marked not delivered (`notSent:
+      "failed"`): tagged in the dashboard, left out of the daily limit, and
+      the bot's history says the customer never saw it. Checked on dev the
+      same day with the next expired token.
+      Review fixes checked on dev 2026-12-02: the box stays on a paused
+      channel, one email per problem, a new token is checked for the
+      messaging permission and its app subscribed, and the bot answers again.
 - [ ] Coexistence numbers are capped at 20 messages per second; check our
       send path respects it.
 - [ ] Docs: what the app loses in coexistence (edit, delete for everyone,

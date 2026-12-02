@@ -3,6 +3,7 @@ import { utils } from '@ganju/utils';
 
 import * as schema from './schema';
 import { lastTemplatesRead, syncWhatsappTemplates } from './whatsappTemplates';
+import type { ChannelProblem, ChannelProblemFound } from '@ganju/utils';
 import type { DbExecutor } from './usage';
 
 const { constants } = utils;
@@ -16,11 +17,18 @@ const { constants } = utils;
 
 export class ChannelSendError extends Error {
   readonly status: 400 | 403 | 404 | 409 | 429 | 502;
+  // Set when nothing will send on this channel until the owner fixes it.
+  readonly channelProblem: ChannelProblemFound | null;
 
-  constructor(message: string, status: ChannelSendError['status'] = 400) {
+  constructor(
+    message: string,
+    status: ChannelSendError['status'] = 400,
+    channelProblem: ChannelProblemFound | null = null
+  ) {
     super(message);
     this.name = 'ChannelSendError';
     this.status = status;
+    this.channelProblem = channelProblem;
   }
 }
 
@@ -125,10 +133,15 @@ const readJson = async (
     ? ((await response.json().catch(() => ({}))) as Record<string, unknown>)
     : {};
 
-const failed = (platform: string, detail: unknown) =>
+const failed = (
+  platform: string,
+  detail: unknown,
+  channelProblem: ChannelProblemFound | null = null
+) =>
   new ChannelSendError(
     `${platform} refused the message${detail ? `: ${String(detail).slice(0, 300)}` : '.'}`,
-    502
+    502,
+    channelProblem
   );
 
 // One plain-text message, never markup: what a function or a row says is
@@ -158,7 +171,11 @@ const sendText = async (
       ).catch(() => null);
       const body = await readJson(response);
       if (!response?.ok || body.ok !== true)
-        throw failed('Telegram', body.description);
+        throw failed(
+          'Telegram',
+          body.description,
+          response?.status === 401 ? utils.TELEGRAM_TOKEN_PROBLEM : null
+        );
       lastId = String(
         (body.result as { message_id?: number } | undefined)?.message_id ?? ''
       );
@@ -204,7 +221,13 @@ const sendText = async (
         }
       ).catch(() => null);
       const body = await readJson(response);
-      if (body.ok !== true) throw failed('Slack', body.error);
+      if (body.ok !== true) {
+        throw failed(
+          'Slack',
+          body.error,
+          utils.slackChannelProblem(body.error)
+        );
+      }
       lastId = String(body.ts ?? '');
     }
     return lastId;
@@ -227,7 +250,13 @@ const sendText = async (
         }
       ).catch(() => null);
       const body = await readJson(response);
-      if (!response?.ok) throw failed('Discord', body.message);
+      if (!response?.ok) {
+        throw failed(
+          'Discord',
+          body.message,
+          response?.status === 401 ? utils.DISCORD_TOKEN_PROBLEM : null
+        );
+      }
       lastId = String(body.id ?? '');
     }
     return lastId;
@@ -262,11 +291,105 @@ const postWhatsapp = async (
       error?.code,
       error?.error_data?.details ?? error?.message
     );
-    throw new ChannelSendError(`WhatsApp: ${text}`, retry ? 502 : 409);
+    throw new ChannelSendError(
+      `WhatsApp: ${text}`,
+      retry ? 502 : 409,
+      utils.whatsappChannelProblem(error?.code, text)
+    );
   }
   return String(
     (body.messages as { id?: string }[] | undefined)?.[0]?.id ?? ''
   );
+};
+
+/** Keeps the first problem until a send works; true when it was new. */
+export const markChannelProblem = async (
+  executor: DbExecutor,
+  channelId: string,
+  found: ChannelProblemFound,
+  now = new Date()
+): Promise<boolean> => {
+  const problem: ChannelProblem = {
+    kind: found.kind,
+    text: found.text,
+    at: now.toISOString(),
+    notifiedAt: null
+  };
+  const rows = await executor
+    .update(schema.channel)
+    .set({
+      metadata: sql`jsonb_set(coalesce(${schema.channel.metadata}::jsonb, '{}'::jsonb), ${`{${utils.CHANNEL_PROBLEM_KEY}}`}::text[], ${JSON.stringify(problem)}::jsonb)::json`
+    })
+    .where(
+      and(
+        eq(schema.channel.id, channelId),
+        sql`(${schema.channel.metadata}::jsonb -> ${utils.CHANNEL_PROBLEM_KEY}) IS NULL`
+      )
+    )
+    .returning({ id: schema.channel.id });
+  return rows.length > 0;
+};
+
+export const clearChannelProblem = async (
+  executor: DbExecutor,
+  channelId: string
+): Promise<void> => {
+  await executor
+    .update(schema.channel)
+    .set({
+      metadata: sql`(${schema.channel.metadata}::jsonb - ${utils.CHANNEL_PROBLEM_KEY}::text)::json`
+    })
+    .where(
+      and(
+        eq(schema.channel.id, channelId),
+        sql`(${schema.channel.metadata}::jsonb -> ${utils.CHANNEL_PROBLEM_KEY}) IS NOT NULL`
+      )
+    );
+};
+
+/** The admins were emailed about this problem; a newer one isn't touched. */
+export const markChannelProblemNotified = async (
+  executor: DbExecutor,
+  channelId: string,
+  problemAt: string,
+  now = new Date()
+): Promise<void> => {
+  await executor
+    .update(schema.channel)
+    .set({
+      metadata: sql`jsonb_set(${schema.channel.metadata}::jsonb, ${`{${utils.CHANNEL_PROBLEM_KEY},notifiedAt}`}::text[], ${JSON.stringify(now.toISOString())}::jsonb)::json`
+    })
+    .where(
+      and(
+        eq(schema.channel.id, channelId),
+        sql`${schema.channel.metadata}::jsonb -> ${utils.CHANNEL_PROBLEM_KEY} ->> 'at' = ${problemAt}`
+      )
+    );
+};
+
+// Every send on a channel row goes through here, so a broken channel is
+// flagged whichever path found it, and a working send clears the flag.
+const watchSend = async <T>(
+  executor: DbExecutor,
+  channel: ChannelRow,
+  send: () => Promise<T>
+): Promise<T> => {
+  try {
+    const out = await send();
+    if (utils.readChannelProblem(channel.metadata)) {
+      await clearChannelProblem(executor, channel.id).catch(() => undefined);
+    }
+    return out;
+  } catch (error) {
+    if (error instanceof ChannelSendError && error.channelProblem) {
+      await markChannelProblem(
+        executor,
+        channel.id,
+        error.channelProblem
+      ).catch(() => undefined);
+    }
+    throw error;
+  }
 };
 
 const loadChannel = async (
@@ -838,32 +961,36 @@ export const sendToParticipant = async (
         `The WhatsApp template ${template.name} has ${expected} ${expected === 1 ? 'variable' : 'variables'}; ${params.length} ${params.length === 1 ? 'value was' : 'values were'} given.`
       );
     }
-    externalId = await postWhatsapp(credentials, {
-      messaging_product: 'whatsapp',
-      recipient_type: 'individual',
-      to: chatId,
-      type: 'template',
-      template: {
-        name: template.name,
-        language: { code: template.language },
-        ...(params.length
-          ? {
-              components: [
-                {
-                  type: 'body',
-                  parameters: params.map(text => ({ type: 'text', text }))
-                }
-              ]
-            }
-          : {})
-      }
-    });
+    externalId = await watchSend(executor, channel, () =>
+      postWhatsapp(credentials, {
+        messaging_product: 'whatsapp',
+        recipient_type: 'individual',
+        to: chatId,
+        type: 'template',
+        template: {
+          name: template.name,
+          language: { code: template.language },
+          ...(params.length
+            ? {
+                components: [
+                  {
+                    type: 'body',
+                    parameters: params.map(text => ({ type: 'text', text }))
+                  }
+                ]
+              }
+            : {})
+        }
+      })
+    );
     // What the customer read, so the bot's next turn knows.
     content = body
       ? utils.fillWhatsappTemplate(body, params)
       : `[template ${template.name}${params.length ? `: ${params.join(' · ')}` : ''}]`;
   } else {
-    externalId = await sendText(channel, credentials, chatId, text!);
+    externalId = await watchSend(executor, channel, () =>
+      sendText(channel, credentials, chatId, text!)
+    );
     content = text!;
   }
   const messageId = await record(executor, {
@@ -1034,7 +1161,9 @@ export const sendHandoffAlert = async (
     last &&
     now.getTime() - new Date(last.at).getTime() < WHATSAPP_WINDOW_MS
   ) {
-    await sendText(channel, credentials, input.to, cleanText(input.text));
+    await watchSend(executor, channel, () =>
+      sendText(channel, credentials, input.to, cleanText(input.text))
+    );
     return 'text';
   }
 
@@ -1059,28 +1188,30 @@ export const sendHandoffAlert = async (
   const language =
     approved.find(row => row.language.startsWith(wanted ?? ''))?.language ??
     approved[0].language;
-  await postWhatsapp(credentials, {
-    messaging_product: 'whatsapp',
-    recipient_type: 'individual',
-    to: input.to,
-    type: 'template',
-    template: {
-      name: utils.HANDOFF_ALERT_TEMPLATE_NAME,
-      language: { code: language },
-      components: [
-        {
-          type: 'body',
-          // Meta refuses a filled body past 1,024 characters.
-          parameters: input.params.map((text, i) => ({
-            type: 'text',
-            text: utils
-              .cleanWhatsappTemplateParam(text)
-              .slice(0, ALERT_PARAM_MAX[i])
-          }))
-        }
-      ]
-    }
-  });
+  await watchSend(executor, channel, () =>
+    postWhatsapp(credentials, {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: input.to,
+      type: 'template',
+      template: {
+        name: utils.HANDOFF_ALERT_TEMPLATE_NAME,
+        language: { code: language },
+        components: [
+          {
+            type: 'body',
+            // Meta refuses a filled body past 1,024 characters.
+            parameters: input.params.map((text, i) => ({
+              type: 'text',
+              text: utils
+                .cleanWhatsappTemplateParam(text)
+                .slice(0, ALERT_PARAM_MAX[i])
+            }))
+          }
+        ]
+      }
+    })
+  );
   return 'template';
 };
 
@@ -1114,7 +1245,9 @@ export const postToChat = async (
     );
   }
   const credentials = credentialsOf(channel, input.encryptionKey);
-  const externalId = await sendText(channel, credentials, chatId, text);
+  const externalId = await watchSend(executor, channel, () =>
+    sendText(channel, credentials, chatId, text)
+  );
   const [conversation] = await executor
     .select({ id: schema.channelConversation.id })
     .from(schema.channelConversation)

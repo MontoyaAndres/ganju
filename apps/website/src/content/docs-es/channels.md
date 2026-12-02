@@ -315,6 +315,14 @@ Mira planes y consumo en [Configuración](/es/docs/settings/).
 - **Un cliente dejó de recibir respuestas.** Seguramente llegó a sus
   **Respuestas por cliente**; la conversación muestra **Límite diario
   alcanzado**. Sube el límite o espera a que se libere el día.
+- **El canal dice "No funciona".** La plataforma rechazó los últimos mensajes
+  del bot por algo que solo tú puedes arreglar: un token revocado o vencido, un
+  permiso que falta, o una cuenta de WhatsApp Business que Meta bloqueó o un
+  número sin registrar. Abre el canal: el recuadro bajo **Estado**
+  dice qué pasó, y si es el token, ahí pegas el nuevo (del mismo bot o número,
+  así las conversaciones se quedan). Los administradores de tu organización
+  también reciben un correo cuando empieza. El canal vuelve a verse bien apenas
+  sale un mensaje.
 - **"…is already connected to project…".** Ese bot, app o número está conectado
   al canal de otro proyecto. Elimina ese canal primero, o usa otro bot.
 - **El bot dejó de responder y un aviso dice que no hay plan.** La prueba o el

@@ -32,6 +32,7 @@ import { BotInstructions } from './bot-instructions';
 import { WhatsappSignup } from './whatsapp-signup';
 import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
+import { ChannelProblemBox } from './channel-problem';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
@@ -78,6 +79,7 @@ interface Channel {
     slack?: { bot?: SlackBotInfo };
     discord?: { bot?: DiscordBotInfo };
     whatsapp?: { bot?: WhatsappBotInfo };
+    problem?: unknown;
   } | null;
   conversationCount: number;
   messageCount: number;
@@ -158,7 +160,7 @@ interface Message {
     voiceNote?: { transcribed?: boolean; skipped?: boolean; tooLong?: boolean };
     participantLimit?: number;
     source?: string;
-    notSent?: boolean;
+    notSent?: boolean | string;
     member?: { id: string; name: string };
   } | null;
   participant: {
@@ -1095,6 +1097,7 @@ export const Channels = () => {
 
   const showRightPanel = !!selectedChannel || isCreating;
   const isActive = selectedChannel?.status === utils.constants.STATUS_ACTIVE;
+  const selectedProblem = utils.readChannelProblem(selectedChannel?.metadata);
 
   return (
     <Wrapper panelWidth={panelWidth}>
@@ -1151,6 +1154,8 @@ export const Channels = () => {
         <div className="channels-items">
           {channels.map(channel => {
             const active = channel.status === utils.constants.STATUS_ACTIVE;
+            const broken =
+              active && !!utils.readChannelProblem(channel.metadata);
             return (
               <div
                 key={channel.id}
@@ -1184,9 +1189,15 @@ export const Channels = () => {
                   </p>
                 </div>
                 <span
-                  className={`channel-status-pill ${active ? 'is-active' : 'is-disabled'}`}
+                  className={`channel-status-pill ${broken ? 'is-problem' : active ? 'is-active' : 'is-disabled'}`}
                 >
-                  {t(active ? 'statusActive' : 'statusDisabled')}
+                  {t(
+                    broken
+                      ? 'statusProblem'
+                      : active
+                        ? 'statusActive'
+                        : 'statusDisabled'
+                  )}
                 </span>
               </div>
             );
@@ -1798,6 +1809,28 @@ export const Channels = () => {
 
                 <div className="panel-section">
                   <p className="panel-section-label">{t('statusLabel')}</p>
+                  {selectedProblem && (
+                    <ChannelProblemBox
+                      channelBase={`${apiBase}/${selectedChannel.id}`}
+                      problem={selectedProblem}
+                      onFixed={() => {
+                        const clear = (channel: Channel): Channel => ({
+                          ...channel,
+                          metadata: channel.metadata
+                            ? { ...channel.metadata, problem: undefined }
+                            : channel.metadata
+                        });
+                        setSelectedChannel(prev => (prev ? clear(prev) : prev));
+                        setChannels(prev =>
+                          prev.map(channel =>
+                            channel.id === selectedChannel.id
+                              ? clear(channel)
+                              : channel
+                          )
+                        );
+                      }}
+                    />
+                  )}
                   <div className="panel-toggle-row">
                     <div>
                       <p className="panel-toggle-label">
@@ -2391,7 +2424,12 @@ export const Channels = () => {
                         )}
                         {msg.metadata?.notSent && (
                           <span className="panel-message-tag">
-                            {t('tagNotSent')}
+                            {t(
+                              msg.metadata.notSent ===
+                                utils.CHANNEL_MESSAGE_NOT_DELIVERED
+                                ? 'tagNotDelivered'
+                                : 'tagNotSent'
+                            )}
                           </span>
                         )}
                         {msg.metadata?.participantLimit != null && (

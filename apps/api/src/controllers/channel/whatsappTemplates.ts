@@ -406,6 +406,9 @@ const updateAccount = async (c: Context<AppEnv>) => {
     }
   }
   await storeWhatsappCredentials(c, loaded.executor, loaded.channel.id, next);
+  if (input.accessToken) {
+    await db.channels.clearChannelProblem(loaded.executor, loaded.channel.id);
+  }
   // A new token can be another app's, and a new account id another account.
   if (next.businessAccountId) {
     await subscribeWhatsappApp(c, loaded.channel.id, next);

@@ -444,6 +444,21 @@ import {
   originLabel
 } from './channelOrigin';
 import type { ConversationOrigin, WhatsappReferral } from './channelOrigin';
+import {
+  CHANNEL_PROBLEM_KEY,
+  CHANNEL_MESSAGE_NOT_SENT_KEY,
+  CHANNEL_MESSAGE_NOT_DELIVERED,
+  whatsappChannelProblem,
+  TELEGRAM_TOKEN_PROBLEM,
+  slackChannelProblem,
+  DISCORD_TOKEN_PROBLEM,
+  readChannelProblem
+} from './channelHealth';
+import type {
+  ChannelProblem,
+  ChannelProblemFound,
+  ChannelProblemKind
+} from './channelHealth';
 import type {
   WhatsappTemplateCategory,
   WhatsappTemplateDraft,
@@ -508,6 +523,14 @@ export const utils = {
   readConversationOrigin,
   formatOriginPrompt,
   originLabel,
+  CHANNEL_PROBLEM_KEY,
+  CHANNEL_MESSAGE_NOT_SENT_KEY,
+  CHANNEL_MESSAGE_NOT_DELIVERED,
+  whatsappChannelProblem,
+  TELEGRAM_TOKEN_PROBLEM,
+  slackChannelProblem,
+  DISCORD_TOKEN_PROBLEM,
+  readChannelProblem,
   parseHandoffArgs,
   TEAM_NUMBERS_MAX,
   resolveOwnTeamNumbers,
@@ -739,6 +762,9 @@ export const utils = {
 
 export type {
   ConversationOrigin,
+  ChannelProblem,
+  ChannelProblemFound,
+  ChannelProblemKind,
   WhatsappReferral,
   HandoffRecord,
   WhatsappEcho,

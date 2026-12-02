@@ -1254,6 +1254,12 @@ const CHANNEL_UPDATE = z.object({
   organizationId: z.uuid()
 });
 
+// A new bot or access token for a connected channel, after the old one was
+// revoked or expired. Checked against the same bot or number before storing.
+const CHANNEL_TOKEN = z.object({
+  token: z.string().trim().min(1).max(4096)
+});
+
 // Validates one artifact_tool.config of definition `http-endpoint`. Each row of
 // this kind registers one named MCP tool at server boot (see apps/mcp tools
 // README). Defaults are filled here so the dispatcher receives a fully-resolved
@@ -2472,6 +2478,7 @@ export const Schema = {
   CHANNEL_CREATE_VIEW,
   CHANNEL_UPDATE,
   CHANNEL_UPDATE_VIEW,
+  CHANNEL_TOKEN,
   CHANNEL_GET,
   CHANNEL_REMOVE,
   CHANNEL_LIST_CONVERSATIONS,

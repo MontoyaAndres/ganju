@@ -16,6 +16,8 @@ import { bufferChannelMessage, toRunUserMessages } from './debounce';
 import { fetchVoiceNoteAudio } from './voiceNotes';
 import { markdownToDiscord } from '../../utils';
 import { startChannelLink } from './link';
+import { addOutcome, afterBotReply } from './health';
+import type { ChannelSendOutcome } from './health';
 
 import type { ChannelAttachment, RunUserMessage } from './runner';
 import type { ParsedSlashCommand } from './slashPrompt';
@@ -181,9 +183,10 @@ const sendDiscordMessage = async (
   markdown: string,
   sourceButtons?: SourceButton[],
   confirm: ConfirmationPrompt | null = null
-): Promise<void> => {
+): Promise<ChannelSendOutcome> => {
   const content = markdownToDiscord(markdown);
   const chunks = chunkMessage(content);
+  let outcome: ChannelSendOutcome = { sent: false, problem: null };
   for (let i = 0; i < chunks.length; i++) {
     const isLast = i === chunks.length - 1;
     const body: Record<string, unknown> = {
@@ -202,15 +205,26 @@ const sendDiscordMessage = async (
       const components = buttonComponents(sourceButtons ?? [], confirm);
       if (components) body.components = components;
     }
-    await fetch(`${DISCORD_BASE}/channels/${channelId}/messages`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bot ${botToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(body)
-    }).catch(() => undefined);
+    const response = await fetch(
+      `${DISCORD_BASE}/channels/${channelId}/messages`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bot ${botToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      }
+    ).catch(() => undefined);
+    if (response?.status === 401) {
+      return addOutcome(outcome, {
+        sent: false,
+        problem: utils.DISCORD_TOKEN_PROBLEM
+      });
+    }
+    outcome = addOutcome(outcome, { sent: !!response?.ok, problem: null });
   }
+  return outcome;
 };
 
 const sendDiscordTyping = async (
@@ -350,6 +364,7 @@ interface DiscordRunOptions {
 
 interface DiscordTurnResult {
   replyText: string;
+  assistantMessageId?: string | null;
   // Past the daily limit and already told: nothing to send.
   silent?: boolean;
   attachments: ChannelAttachment[];
@@ -374,6 +389,7 @@ const runDiscordTurn = async (
     });
     return {
       replyText: result.assistantText,
+      assistantMessageId: result.assistantMessageId || null,
       silent: result.silent,
       attachments: result.attachments,
       sourceButtons: result.sourceButtons,
@@ -609,7 +625,7 @@ type DiscordPromptMatch = Awaited<ReturnType<typeof resolveSlashPrompt>>;
 // the Discord channel. Shared by the buffer's flush and the inline fallback.
 const runDiscordBatchAndReply = async (
   c: Context<AppEnv>,
-  channelRow: { id: string },
+  channelRow: { id: string; metadata?: unknown },
   credentials: DiscordCredentials,
   envelope: ChannelBufferEnvelope,
   userMessages: RunUserMessage[],
@@ -666,13 +682,19 @@ const runDiscordBatchAndReply = async (
       confirm
     );
   } else {
-    await sendDiscordMessage(
+    const outcome = await sendDiscordMessage(
       botToken,
       conversationId,
       replyToMessageId,
       result.replyText,
       result.sourceButtons,
       confirm
+    );
+    await afterBotReply(
+      c,
+      channelRow,
+      result.assistantMessageId ?? null,
+      outcome
     );
   }
 
