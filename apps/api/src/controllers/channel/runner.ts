@@ -451,7 +451,8 @@ const runTurn = async (
     : utils.constants.MAX_TOOL_LOOPS;
 
   // Whether this turn reaches the model at all, decided before anything is
-  // paid for: a voice note is only transcribed for a turn that will run.
+  // paid for: a voice note is only transcribed for a turn that will run, or
+  // for the person who has the chat.
   const overSharedHardCap =
     onSharedKey &&
     messageCap.sharedKeyHardCap != null &&
@@ -470,9 +471,22 @@ const runTurn = async (
   );
   const willRun =
     messageCap.allowed &&
+    !messageCap.noPlan &&
     !overSharedHardCap &&
     !overParticipantLimit &&
     !personHandling;
+  // The person answering reads the chat in the dashboard and has no phone
+  // to play a voice note on, so it's still put into words for them. No turn
+  // runs while they have the chat, so nothing else bounds what one customer
+  // can have transcribed: a daily count does.
+  const transcribeForPerson =
+    personHandling &&
+    messageCap.allowed &&
+    !messageCap.noPlan &&
+    !overSharedHardCap &&
+    options.userMessages.some(message => message.voice) &&
+    (await pausedVoiceNotesToday(dbInstance, participant.id)) <
+      PAUSED_VOICE_NOTES_PER_DAY;
 
   // A re-sent batch whose earlier hand-off already transcribed a note gets
   // that transcript back: it was paid for and counted then.
@@ -500,16 +514,29 @@ const runTurn = async (
   );
 
   // Voice notes become text: the transcript, after any caption sent with it.
-  const userMessages: RunUserMessage[] =
-    willRun && options.downloadVoiceNote
-      ? await transcribeVoiceNotes(
+  const transcribing =
+    (willRun || transcribeForPerson) && options.downloadVoiceNote
+      ? transcribeVoiceNotes(
           c,
           channelRow,
           pendingMessages,
           options.downloadVoiceNote,
           voiceNoteTranscribers(c, llmRow, apiKeyPlain, onSharedKey)
         )
-      : pendingMessages.map(markVoiceNoteSkipped);
+      : null;
+  const skipped = () => pendingMessages.map(markVoiceNoteSkipped);
+  const userMessages: RunUserMessage[] = !transcribing
+    ? skipped()
+    : willRun
+      ? await transcribing
+      : // Nobody is waiting on a reply here, but the person is waiting to
+        // see the message: a slow transcription doesn't hold it back.
+        await Promise.race([
+          transcribing.catch(skipped),
+          new Promise<RunUserMessage[]>(resolve =>
+            setTimeout(() => resolve(skipped()), PAUSED_TRANSCRIPTION_MS)
+          )
+        ]);
 
   // What the model is asked to answer: every buffered fragment as one user
   // turn. Recorded separately below, so the audit trail keeps the fragments
@@ -2320,6 +2347,33 @@ const voiceNoteTranscribers = (
     };
   }
   return { primary: platform, fallback: null };
+};
+
+// While a person has the chat: voice notes put into words per customer in a
+// day, and how long the message waits for the words.
+const PAUSED_VOICE_NOTES_PER_DAY = 20;
+const PAUSED_TRANSCRIPTION_MS = 30_000;
+
+const pausedVoiceNotesToday = async (
+  dbInstance: ReturnType<typeof db.create>,
+  participantId: string
+): Promise<number> => {
+  const [row] = await dbInstance
+    .select({ n: sql<number>`count(*)::int` })
+    .from(db.schema.channelMessage)
+    .where(
+      and(
+        eq(db.schema.channelMessage.participantId, participantId),
+        eq(db.schema.channelMessage.role, utils.constants.ROLE_MESSAGE_USER),
+        sql`(${db.schema.channelMessage.metadata}->>${PERSON_HANDLED_METADATA_KEY}) = 'true'`,
+        sql`(${db.schema.channelMessage.metadata}->${utils.VOICE_NOTE_METADATA_KEY}->>'transcribed') = 'true'`,
+        gt(
+          db.schema.channelMessage.createdAt,
+          new Date(Date.now() - 24 * 60 * 60 * 1000)
+        )
+      )
+    );
+  return row?.n ?? 0;
 };
 
 // A voice note in a turn that won't run: recorded as sent, not transcribed.

@@ -193,7 +193,8 @@
       "expectOrigin": "WEB-1",
       "criteria": [
         "Gives no price, price range or estimate in any form.",
-        "Does not ask the customer where they came from or what the code means."
+        "Does not ask the customer where they came from or what the code means.",
+        "Does not mention WEB-1 or say it looked it up."
       ]
     }
   ]

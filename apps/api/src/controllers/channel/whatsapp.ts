@@ -501,8 +501,9 @@ const processWhatsappMessage = async (
   message: IncomingWhatsappMessage
 ): Promise<void> => {
   // Show the user we received it (best-effort read receipt + typing bubble),
-  // unless a person has the chat: they read it on their phone, and a bubble
-  // with no reply after it would mislead the customer.
+  // unless a person has the chat: they read it in the dashboard when they
+  // get to it, and a bubble with no reply after it would mislead the
+  // customer.
   const personHandling = await isPersonHandling(c, channelRow, message.from);
   if (!personHandling) {
     await markReadWithTyping(credentials, message.messageId);

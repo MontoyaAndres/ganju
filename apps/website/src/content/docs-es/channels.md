@@ -240,7 +240,9 @@ pueden responder desde Ganju.
 
 Selecciona **Pausar el bot aquí** en una conversación y el bot deja de
 responder ese chat. Guarda cada mensaje que envía el cliente, así el hilo
-queda completo, pero no responde ninguno. Los mensajes que tenía pendientes
+queda completo, pero no responde ninguno. Una nota de voz igual se pasa a
+texto, así la lees en la conversación (hasta 20 al día por cliente, mientras
+tu plan tenga mensajes; una más larga aparece como nota de voz sin texto). Los mensajes que tenía pendientes
 por responder también se descartan. El bot retoma el chat cuando seleccionas
 **Devolver al bot**, o solo, cuando pasan las horas de **Cuando una persona
 interviene** sin mensajes del equipo.

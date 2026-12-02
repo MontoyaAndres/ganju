@@ -54,4 +54,10 @@ test("the conversation's origin is read back, or nothing", () => {
   });
   assert.equal(origin?.id, 'G-1');
   assert.match(formatOriginPrompt(origin!), /code G-1/);
+  // The bot is told the tag isn't a question.
+  assert.match(formatOriginPrompt(origin!), /\[G-1\].*tracking tag/);
+  assert.doesNotMatch(
+    formatOriginPrompt({ ...origin!, id: null }),
+    /null|tracking tag/
+  );
 });

@@ -97,9 +97,15 @@ export const readConversationOrigin = (
 export const formatOriginPrompt = (origin: ConversationOrigin): string => {
   const what =
     origin.kind === 'code'
-      ? `a link or button with the code ${origin.id}`
+      ? `a link or button${origin.id ? ` with the code ${origin.id}` : ''}`
       : `a WhatsApp ${origin.kind}${origin.headline ? ` ("${origin.headline}")` : ''}${origin.id ? ` with id ${origin.id}` : ''}`;
-  return `This customer first wrote from ${what}. Tools that save the customer's details get it on their own; don't ask the customer where they came from.`;
+  // Any bracketed word in a first message is read as a code, an order
+  // number included, so the customer's own question about it still wins.
+  const tag =
+    origin.kind === 'code' && origin.id
+      ? ` The "[${origin.id}]" in their first message is most likely that link's tracking tag: don't look it up or bring it up, unless the customer asks about it.`
+      : '';
+  return `This customer first wrote from ${what}.${tag} Tools that save the customer's details get it on their own; don't ask the customer where they came from.`;
 };
 
 /** A short label for the dashboard. */

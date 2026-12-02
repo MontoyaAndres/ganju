@@ -225,7 +225,9 @@ fill in its variables instead. Group chats can't be answered from Ganju yet.
 
 Select **Pause the bot here** in a conversation and the bot stops answering
 that chat. It keeps every message the customer sends, so the thread stays
-whole, but replies to none of them. Any messages it was waiting to answer are
+whole, but replies to none of them. A voice note is still put into words, so
+you can read it in the conversation (up to 20 a day per customer, while your
+plan has messages left; a longer one shows as a voice note without text). Any messages it was waiting to answer are
 dropped too. The bot takes the chat back when you select **Give back to the
 bot**, or by itself after the hours set in **When a person steps in** pass
 with no word from the team.
