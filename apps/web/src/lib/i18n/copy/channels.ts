@@ -97,7 +97,7 @@ const en = {
   whatsappAfterConnect:
     "After connecting, you'll get a Callback URL to paste into the Meta app dashboard → WhatsApp → Configuration, together with the Verify token above.",
   whatsappMoveNumber:
-    'Want to use the number you already have on the WhatsApp Business app? Customers keep writing to it and you answer from Ganju.',
+    'Want to use the number you already have on the WhatsApp Business app? Customers keep writing to it and you answer from Ganju, but moving it deletes the chat history in the app. If you need those chats, connect a new number instead.',
   whatsappMoveNumberLink: 'How to move it',
   whatsappMoveNumberUrl:
     'https://ganju.ai/docs/channels/whatsapp/#use-the-number-you-already-have',
@@ -470,7 +470,7 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     whatsappAfterConnect:
       'Después de conectar te damos una Callback URL para pegar en el panel de Meta → WhatsApp → Configuration, junto con el Verify token de arriba.',
     whatsappMoveNumber:
-      '¿Quieres usar el número que ya tienes en la app WhatsApp Business? Tus clientes le siguen escribiendo y tú respondes desde Ganju.',
+      '¿Quieres usar el número que ya tienes en la app WhatsApp Business? Tus clientes le siguen escribiendo y tú respondes desde Ganju, pero pasarlo borra el historial de chats de la app. Si necesitas esos chats, conecta un número nuevo.',
     whatsappMoveNumberLink: 'Cómo pasarlo',
     whatsappMoveNumberUrl:
       'https://ganju.ai/es/docs/channels/whatsapp/#usa-el-número-que-ya-tienes',

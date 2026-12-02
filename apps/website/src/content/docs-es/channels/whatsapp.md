@@ -21,18 +21,23 @@ cuando quieras (mira
 
 Antes de empezar, ten en cuenta qué cambia:
 
+- **Se pierde el historial de chats de ese celular.** Liberar el número
+  elimina la cuenta de WhatsApp en la app, con sus chats y su copia de
+  seguridad, y no se puede traer a Ganju. Si esos chats importan, exporta los
+  que necesites antes (paso 1), o **deja la app con ese número y conecta un
+  número nuevo** a Ganju para el bot.
 - El número **sale de la app de WhatsApp** en ese celular. Tú y tu equipo
   responden desde Ganju, en un computador o en el navegador del celular.
-- El **historial de chats queda en la copia de seguridad de la app**, no en
-  Ganju. Tus clientes conservan sus chats contigo y los mensajes nuevos llegan
-  como siempre.
+- Tus clientes conservan sus chats contigo en sus celulares y los mensajes
+  nuevos llegan como siempre.
 - Meta no cobra por pasar el número. Los mensajes se cobran como en cualquier
   número de la Cloud API (mira los precios de Meta).
 
 Luego:
 
-1. **Haz una copia de tus chats** en la app (Ajustes → Chats → Copia de
-   seguridad) si quieres conservarlos.
+1. **Exporta los chats que quieras conservar**: abre cada chat y ve a **Más →
+   Exportar chat**. Te queda un archivo para leer después; no se puede volver a
+   importar.
 2. **Libera el número**: en la app, ve a **Ajustes → Cuenta → Eliminar
    cuenta** y confirma con el número. Esto quita la cuenta de WhatsApp solo de
    la app; el número de teléfono sigue siendo tuyo. Ten a mano un celular con

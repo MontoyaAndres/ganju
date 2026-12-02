@@ -20,17 +20,22 @@ conversation whenever you want (see
 
 Before you start, know what changes:
 
+- **The chat history on that phone is lost.** Freeing the number deletes the
+  WhatsApp account in the app, with its chats and their backup, and it can't
+  be brought back into Ganju. If those chats matter, export the ones you need
+  first (step 1), or **keep the app on that number and connect a new number**
+  to Ganju for the bot instead.
 - The number **leaves the WhatsApp app** on that phone. You and your team
   answer from Ganju, on a computer or a phone's browser.
-- The **chat history stays in the app's backup**, not in Ganju. Customers
-  keep their own chats with you, and new messages arrive as usual.
+- Customers keep their own chats with you on their phones, and new messages
+  arrive as usual.
 - Meta charges nothing to move the number. Messages are billed as in any
   Cloud API number (see Meta's pricing).
 
 Then:
 
-1. **Back up your chats** in the app (Settings → Chats → Chat backup) if you
-   want to keep them.
+1. **Export the chats you want to keep**: open each chat, then **More →
+   Export chat**. You get a file to read later; it can't be imported back.
 2. **Free the number**: in the app, go to **Settings → Account → Delete
    account**, and confirm with the number. This removes the WhatsApp account
    from the app only; the phone number stays yours. Keep a phone with that
