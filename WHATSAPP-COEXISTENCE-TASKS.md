@@ -452,6 +452,10 @@ step back to the record and the data out while Meta's agent answers.
       bot re-asked what happened instead of handing off, once its emergency
       reply was short but cold. Previous baseline kept as
       `channel-bot-before-promise-rule.json`.
+      2026-12-02, with the tracking-tag line and a stricter link-code case
+      (the bot must not mention the code): 47/48. The one miss: once the bot
+      re-asked what happened instead of handing off on the all-at-once
+      intake. Previous baseline kept as `channel-bot-before-tracking-tag.json`.
 
 ### §17 Move an existing WhatsApp Business number to Ganju
 
