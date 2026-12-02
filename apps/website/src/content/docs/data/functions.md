@@ -177,10 +177,29 @@ button you prefilled; `id` is the code). It's `null` otherwise. Save it with
 the customer's record instead of asking the model to copy it. See
 [Know where each customer came from](/docs/channels/#know-where-each-customer-came-from).
 
+`ctx.customer` also says who they are in their chat app, taken from the chat
+by the platform, so save these on the customer's record instead of a name or
+number the model typed. A field the platform doesn't have is `null`.
+
+| Field | WhatsApp | Telegram | Slack | Discord |
+| --- | --- | --- | --- | --- |
+| `platform` | `whatsapp` | `telegram` | `slack` | `discord` |
+| `userId` | the number in digits | numeric user id | `U…` id | user id |
+| `name` | profile name | name | display name | display name |
+| `username` | `null` | username, no `@` | `null` | username |
+| `phone` | `+573001234567` | `null` | `null` | `null` |
+
+`phone` is the number as people dial it, with its country code. `userId` on
+WhatsApp is Meta's own id for the number, which differs in a few countries
+(Mexico's has an extra `1`), so store `phone`. When your team looks a
+customer up by a number they typed, compare the last 10 digits: they rarely
+write the country code.
+
 When the person writing is on your team (a number in the WhatsApp channel's
 **Your team** or **Alert on WhatsApp**), `ctx.customer` is `null` and
-`ctx.teamMember` is `{ participantId }` instead: staff logging a call or
-closing a case. The function then works on every customer's rows.
+`ctx.teamMember` is `{ participantId, platform, userId, name, username, phone }`
+instead: staff logging a call or closing a case, with their own details to
+say who reported it. The function then works on every customer's rows.
 
 `ctx.customer` is `null` when there's no customer: a group or channel (where
 it's usually your staff, working on customers' rows), your own MCP client, a

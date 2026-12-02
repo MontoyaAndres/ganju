@@ -294,6 +294,7 @@ import type {
   LabelledToolResult
 } from './untrustedContent';
 import {
+  chatPersonOf,
   PARTICIPANT_DAILY_LIMIT_DEFAULT,
   PARTICIPANT_DAILY_LIMIT_MAX,
   PARTICIPANT_DAILY_LIMIT_OFF,
@@ -326,6 +327,7 @@ import {
   voiceNoteUnreadableNotice,
   voiceNoteTooLongNotice
 } from './channelCustomer';
+import type { ChatPerson } from './channelCustomer';
 import type {
   ParticipantMemory,
   ParticipantMemoryUpdate
@@ -698,6 +700,7 @@ export const utils = {
   untrustedErrorResult,
   readsLikeInstructions,
   labelResourceContents,
+  chatPersonOf,
   PARTICIPANT_DAILY_LIMIT_DEFAULT,
   PARTICIPANT_DAILY_LIMIT_MAX,
   PARTICIPANT_DAILY_LIMIT_OFF,
@@ -762,6 +765,7 @@ export const utils = {
 
 export type {
   ConversationOrigin,
+  ChatPerson,
   ChannelProblem,
   ChannelProblemFound,
   ChannelProblemKind,

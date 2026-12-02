@@ -60,23 +60,63 @@ left is checking and the business's own setup.
 
 ### Checks on dev
 
-- [ ] §6 WhatsApp alert outside the 24-hour window, with the approved
+- [x] §6 WhatsApp alert outside the 24-hour window, with the approved
       template, and with no template (email only). Needs a second phone:
       alert numbers count as team, and team chats don't hand off.
       2026-12-01: inside the window works (handoff from WhatsApp Web, free
       text arrived on the alert phone). Template sent for review (es, en),
-      still pending 2026-12-02; the outside-window alert waits for approval.
+      approved on dev 2026-12-02. Outside the window: a handoff at 19:42
+      UTC sent the alert to a number that last wrote 24 h earlier, no error
+      logged; the template alert arrived on the alert phone.
       The dev channel stays set for it (handoff on, alert number saved);
       put it back afterwards.
 - [ ] §4 Origin with a prefilled link, and with a real ad when there is one.
+      Link done on prod 2026-12-02 (`[WEB-1]` saved as the chat's origin);
+      a real ad is left.
 - [ ] §13 Voice notes and bursts of 4 messages answered once, on the dev
-      number (by hand).
-- [ ] §7 A team number logs a call through a function.
+      number (by hand). Voice notes pass (dev and prod, 2026-12-02). Burst,
+      2026-12-02 from WhatsApp Web: 4 messages got 2 replies. Three arrived
+      together and got one reply; the third one sent reached Ganju about 14
+      seconds after the others, after the 5-second wait had closed, and got
+      its own reply. Try again from a phone; if Meta delivers late again,
+      consider a longer wait on WhatsApp.
+- [x] §7 A team number logs work through a function. Checked on dev
+      2026-12-02 with actions deployed by CLI (`guardar-pedido`,
+      `reportar-entrega`, a `pedidos` table): an order from WhatsApp Web was
+      saved with the phone, platform and user id from the chat (no
+      duplicate after the customer confirmed), then the same number as a
+      team number reported the delivery; the order turned `entregado` with
+      "reportado por" the team member's name from `ctx.teamMember`.
 - [ ] §5 The inbox on a real phone. Done: a chat opens at its newest message
       with the reply box pinned to the bottom; the list shows each chat's
       last message and a **Needs a person** tag after a handoff; the status
       line says who answers.
 - [ ] §17 The move-your-number guide, end to end, with a number we own.
+
+- [x] §10 Set a business up in one step: built as a recipe in the
+      Assistant's prompt (decided 2026-12-02), not a fixed template. The
+      owner asks for it in their words; the Assistant asks what's missing,
+      then builds the case table (with phone, status, origin), the action
+      that saves a case from ctx.customer, the team report action for
+      ctx.teamMember, the bot's instructions with the handoff rule, and an
+      email trigger, and tells the owner which switches to turn on in
+      Channels. Builder eval case `whatsapp-business`: 3/4 on its own, then
+      3/3 in the full run on dev 2026-12-02. Full Assistant eval 40/42
+      (`builder-recipe-server.json`; previous `builder-handoff-server.json`
+      32/39). Misses: one import kept "frecuente" as text, and one handbook
+      run timed out while its notes were still being indexed. Found while
+      setting up §7: functions never got the customer's phone, so a case's
+      phone came from what the model typed. Added to `ctx.customer` and
+      `ctx.teamMember`, on every platform, who the person is in their chat
+      app: `platform`, `userId`, `name`, `username` (Telegram, Discord) and
+      `phone` (WhatsApp), read from the participant row (`chatPersonOf` in
+      utils), `@ganju/sdk` 0.0.13. Slack has no username stored (only the
+      `U…` id and display name); a new platform fills `username` by saving
+      the handle as the participant's `metadata.username`. `phone` is the
+      number as dialled (Mexico's extra 1 dropped, Brazil's ninth digit put
+      back; `userId` keeps Meta's id), a placeholder or a handle is never
+      given as `name`, and name and username follow the person's latest
+      message.
 
 ### The first business (§11)
 
@@ -150,9 +190,6 @@ one has several people answering.
       write access.
 - [ ] Read-only access for an outside analyst: a token or member role that
       reads Data and nothing else.
-- [ ] A reusable template: the customer record table, its triggers, the team
-      report function and the Sheets sync, installable in a new project in
-      one step.
 
 ### Data deletion on request (§8)
 

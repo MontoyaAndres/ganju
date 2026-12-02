@@ -811,6 +811,12 @@ const editInteractionOriginal = async (
 const interactionUserId = (i: DiscordInteraction): string | null =>
   i.member?.user?.id || i.user?.id || null;
 
+// For the participant's metadata, as a plain message stores it.
+const interactionUsername = (i: DiscordInteraction): { username?: string } => {
+  const username = (i.member?.user || i.user)?.username;
+  return username ? { username } : {};
+};
+
 const interactionUserName = (i: DiscordInteraction): string | null => {
   const u = i.member?.user || i.user;
   return u?.global_name || u?.username || null;
@@ -929,7 +935,8 @@ export const handleDiscordInteraction = async (c: Context<AppEnv>) => {
     participantDisplayName: displayName,
     participantMetadata: {
       viaSlashCommand: true,
-      guildId: interaction.guild_id || null
+      guildId: interaction.guild_id || null,
+      ...interactionUsername(interaction)
     },
     delivery: {}
   };
@@ -1116,7 +1123,8 @@ const handleConfirmationButton = async (
     participantDisplayName: displayName,
     participantMetadata: {
       guildId: interaction.guild_id || null,
-      locale: interaction.locale || null
+      locale: interaction.locale || null,
+      ...interactionUsername(interaction)
     },
     delivery: { replyToMessageId: interaction.message.id }
   };

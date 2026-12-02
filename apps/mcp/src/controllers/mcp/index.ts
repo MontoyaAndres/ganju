@@ -7,7 +7,7 @@ import { StreamableHTTPTransport } from '@hono/mcp';
 import { JsonSchema, utils } from '@ganju/utils';
 import { db } from '@ganju/db';
 import type { ToolCallBudget } from '@ganju/db';
-import type { ConversationOrigin } from '@ganju/utils';
+import type { ChatPerson, ConversationOrigin } from '@ganju/utils';
 import { and, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 
 import {
@@ -246,6 +246,38 @@ const business = async (c: Context<AppEnv>) => {
             .limit(1)
             .then(([row]) => utils.readConversationOrigin(row?.metadata))
             .catch(() => null)
+        : Promise.resolve(null));
+  // Who the function serves, as the chat knows them, for ctx.customer and
+  // ctx.teamMember: read from the participant row, never from the model's
+  // input.
+  let chatPerson: Promise<ChatPerson | null> | null = null;
+  const loadChatPerson = () =>
+    (chatPerson ??=
+      channelPlatform && (channelCustomerId || channelTeamMemberId)
+        ? dbInstance
+            .select({
+              externalUserId: db.schema.channelParticipant.externalUserId,
+              displayName: db.schema.channelParticipant.displayName,
+              metadata: db.schema.channelParticipant.metadata
+            })
+            .from(db.schema.channelParticipant)
+            .where(
+              eq(
+                db.schema.channelParticipant.id,
+                (channelCustomerId || channelTeamMemberId) as string
+              )
+            )
+            .limit(1)
+            .then(([row]) =>
+              row ? utils.chatPersonOf(channelPlatform, row) : null
+            )
+            .catch(error => {
+              // Tried again by the next function call rather than leaving
+              // every field empty for the rest of the request.
+              console.error('chat-person-read-failed', error);
+              chatPerson = null;
+              return null;
+            })
         : Promise.resolve(null));
   const signedInUser =
     !channelTrust && authContext?.kind === 'jwt' && jwtUserId
@@ -1326,6 +1358,9 @@ const business = async (c: Context<AppEnv>) => {
                     : {}),
                   ...(channelTeamMemberId
                     ? { teamMemberId: channelTeamMemberId }
+                    : {}),
+                  ...(channelCustomerId || channelTeamMemberId
+                    ? { person: await loadChatPerson() }
                     : {})
                 },
                 utils.getEnv(c, utils.constants.CUSTOM_CODE_TOKEN_SECRET_ENV)

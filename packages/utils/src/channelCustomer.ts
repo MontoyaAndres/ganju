@@ -602,3 +602,65 @@ export const voiceNoteUnreadableNotice = (locale?: string | null): string =>
 
 export const voiceNoteTooLongNotice = (locale?: string | null): string =>
   VOICE_NOTE_TOO_LONG[toLanguage(locale)];
+
+/**
+ * Who wrote to a channel bot, as the chat knows them, for a function's
+ * ctx.customer and ctx.teamMember. Read from the participant row the
+ * platform filled, never from what the model typed.
+ */
+export interface ChatPerson {
+  platform: string;
+  // Their id on the platform: the WhatsApp number in digits, Telegram's
+  // numeric user id, Slack's U… id, Discord's snowflake.
+  userId: string;
+  name: string | null;
+  // Telegram's and Discord's @-less handle; null where the platform has none.
+  // A platform added later fills it by saving the handle as the participant's
+  // metadata.username.
+  username: string | null;
+  // WhatsApp only, as dialled with its country code: +573001234567.
+  phone: string | null;
+}
+
+// WhatsApp's id for a number isn't always the number people dial: Mexico
+// keeps an old "1" after the country code, and some Brazilian mobiles lose
+// their ninth digit. Argentina's "9" stays: it is dialled from abroad.
+const dialableWhatsappNumber = (id: string): string | null => {
+  if (!/^\d{8,15}$/.test(id)) return null;
+  if (id.length === 13 && id.startsWith('521')) return `+52${id.slice(3)}`;
+  // Brazilian mobiles start with 6 to 9; a landline has no ninth digit.
+  if (id.length === 12 && id.startsWith('55') && /[6-9]/.test(id[4])) {
+    return `+${id.slice(0, 4)}9${id.slice(4)}`;
+  }
+  return `+${id}`;
+};
+
+export const chatPersonOf = (
+  platform: string,
+  row: { externalUserId: string; displayName: string | null; metadata: unknown }
+): ChatPerson => {
+  const meta = (row.metadata ?? {}) as Record<string, unknown>;
+  const username =
+    typeof meta.username === 'string' && meta.username.trim()
+      ? meta.username.trim().replace(/^@/, '')
+      : null;
+  const shown = row.displayName?.trim().replace(/^@/, '') || null;
+  // The channels store "user-<id>" or the handle when the platform gave no
+  // name: neither is one.
+  const name =
+    !shown ||
+    shown === `user-${row.externalUserId}` ||
+    (username && shown.toLowerCase() === username.toLowerCase())
+      ? null
+      : (row.displayName?.trim() ?? null);
+  return {
+    platform,
+    userId: row.externalUserId,
+    name,
+    username,
+    phone:
+      platform === 'whatsapp'
+        ? dialableWhatsappNumber(row.externalUserId.replace(/^\+/, ''))
+        : null
+  };
+};

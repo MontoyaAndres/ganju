@@ -53,7 +53,15 @@ ctwa_clid) or `code` (their first message carried `[CODE]` from a prefilled
 link; `id` is the code). Save it on the customer's record rather than asking
 the model to copy it.
 
-## `ctx.teamMember: { participantId } | null`
+Who they are in their chat app, set by the platform from the chat (store
+these, not a name or phone from the input; a field the platform lacks is
+`null`): `platform` (`whatsapp`, `telegram`, `slack`, `discord`), `userId`
+(WhatsApp number in digits, Telegram numeric id, Slack `U…`, Discord id),
+`name`, `username` (Telegram and Discord, no `@`) and `phone` (WhatsApp only,
+`+573001234567`: the number as dialled; `userId` is Meta's id, which differs
+in Mexico and Brazil). Match a number someone typed by its last 10 digits.
+
+## `ctx.teamMember: { participantId, platform, userId, name, username, phone } | null`
 
 Set instead of `ctx.customer` when the person writing to a WhatsApp bot is on
 the business's team (a number in the channel's team or alert numbers):

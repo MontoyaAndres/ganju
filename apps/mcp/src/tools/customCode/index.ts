@@ -2,7 +2,7 @@ import { CustomCodeToolConfig, utils } from '@ganju/utils';
 import type { DispatchNamespace } from '@cloudflare/workers-types';
 
 import { ToolDefinition } from '../types';
-import type { ConversationOrigin } from '@ganju/utils';
+import type { ChatPerson, ConversationOrigin } from '@ganju/utils';
 
 type ToolResult = {
   content: Array<{ type: 'text'; text: string }>;
@@ -113,6 +113,8 @@ export const executeCustomCodeCall = async (
     origin?: ConversationOrigin | null;
     // A member of the business's team, in their private chat with the bot.
     teamMemberId?: string;
+    // The customer or team member as the chat knows them.
+    person?: ChatPerson | null;
   },
   // Signs the call token. Without it the function runs, but ctx.data refuses.
   tokenSecret?: string
@@ -175,12 +177,18 @@ export const executeCustomCodeCall = async (
               ? {
                   customer: {
                     participantId: input.participantId,
-                    origin: input.origin ?? null
+                    origin: input.origin ?? null,
+                    ...input.person
                   }
                 }
               : {}),
             ...(input.teamMemberId
-              ? { teamMember: { participantId: input.teamMemberId } }
+              ? {
+                  teamMember: {
+                    participantId: input.teamMemberId,
+                    ...input.person
+                  }
+                }
               : {}),
             ...(tokenSecret
               ? {

@@ -7,7 +7,8 @@ import type {
   ToolCustomerOrigin,
   ToolEnv,
   ToolHandler,
-  ToolTeamMember
+  ToolTeamMember,
+  ToolChatPerson
 } from './types';
 
 /**
@@ -109,23 +110,41 @@ export const createHandler = (
   }
 });
 
+const text = (value: unknown): string | null =>
+  typeof value === 'string' && value.trim() ? value : null;
+
+const readPerson = (raw: Record<string, unknown>): ToolChatPerson => ({
+  platform: text(raw.platform),
+  userId: text(raw.userId),
+  name: text(raw.name),
+  username: text(raw.username),
+  phone:
+    typeof raw.phone === 'string' && /^\+[0-9]{8,15}$/.test(raw.phone)
+      ? raw.phone
+      : null
+});
+
 const readCustomer = (value: unknown): ToolCustomer | null => {
-  const raw = value as { participantId?: unknown; origin?: unknown } | null;
-  const id = raw?.participantId;
+  const raw = (value ?? {}) as Record<string, unknown>;
+  const id = raw.participantId;
   if (typeof id !== 'string' || !id) return null;
-  const origin = raw?.origin as ToolCustomer['origin'] | undefined;
+  const origin = raw.origin as ToolCustomer['origin'] | undefined;
   return {
     participantId: id,
     origin:
       origin && typeof origin === 'object' && typeof origin.kind === 'string'
         ? origin
-        : null
+        : null,
+    ...readPerson(raw)
   };
 };
 
 const readTeamMember = (value: unknown): ToolTeamMember | null => {
-  const id = (value as { participantId?: unknown } | null)?.participantId;
-  return typeof id === 'string' && id ? { participantId: id } : null;
+  const raw = (value ?? {}) as Record<string, unknown>;
+  const id = raw.participantId;
+  return typeof id === 'string' && id
+    ? { participantId: id, ...readPerson(raw) }
+    : null;
 };
 
 const json = (body: unknown, status = 200): Response =>
@@ -135,6 +154,7 @@ const json = (body: unknown, status = 200): Response =>
   });
 
 export type {
+  ToolChatPerson,
   ToolContext,
   ToolCustomer,
   ToolCustomerOrigin,

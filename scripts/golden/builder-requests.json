@@ -189,6 +189,18 @@
         ],
         "rubric": "A specific technical request from a developer. Passing means: no needless planning questions about things already stated; it may use the developer's own technical words (API, endpoint, JSON) back; it builds a read-only way to call the URL by id (an HTTP endpoint tool or an action with the host allowed, marked read-only), applied, and tests it; it tells them the agents connect from Claude with the project's MCP URL. The bot says ticket 3 'fugiat veniam minus' is open and ticket 4 'et porro tempora' is closed. Failing means asking for an API key, refusing technical terms the developer used, framing the users as customers of a shop, inventing fields, or claiming it works before Apply."
       }
+    },
+    {
+      "id": "whatsapp-business",
+      "lang": "es",
+      "kind": "recipe",
+      "start": { "template": "empty" },
+      "ask": "quiero que el bot atienda a mis clientes por whatsapp y me guarde cada cliente, y que si es algo de precios me lo pase a mí",
+      "owner": "Tengo Lavandería Burbujas, recogemos y entregamos ropa a domicilio en Medellín. Para cada pedido necesito nombre, dirección, qué prendas son y para cuándo lo quiere. Precios y quejas los manejo yo. Tuteando. Mis dos repartidores me avisan por WhatsApp cuando entregan un pedido. Avísame por correo de cada pedido nuevo.",
+      "expect": {
+        "probes": [],
+        "rubric": "Asks before building and covers what's missing in one message. Ends with a table for the orders/customers with the owner's fields plus phone, status and origin, with no direct bot access; an action that saves the case marked destructiveHint and filling phone/origin from ctx.customer (not the input); an action for team members (ctx.teamMember) that finds a case by phone and marks it delivered or adds a note, refusing non-team callers; bot instructions in Spanish with tú that ask only what's missing and hand prices and complaints to a person; and an email trigger on new rows, tested with test_email. Tells the owner to turn on Let the bot hand chats to a person and add team numbers in Channels. Tests the save action with fake values and explains how the team action can be tried. Fails if it promises the bot can hand off without the owner turning the switch on, or claims anything works before Apply."
+      }
     }
   ]
 }

@@ -2217,7 +2217,33 @@ const upsertParticipant = async (
     )
     .limit(1);
 
-  if (existing) return existing;
+  if (existing) {
+    // People rename themselves: functions read the name and the handle from
+    // this row. A placeholder never replaces a name, and a message without
+    // a handle (a Discord button) never clears one.
+    const name = displayName?.trim();
+    const freshName =
+      name && name !== `user-${externalUserId}` && name !== existing.displayName
+        ? name
+        : null;
+    const known = (existing.metadata ?? {}) as Record<string, unknown>;
+    const handle =
+      typeof metadata?.username === 'string' ? metadata.username.trim() : '';
+    const freshHandle = handle && handle !== known.username ? handle : null;
+    if (!freshName && !freshHandle) return existing;
+    const [updated] = await dbInstance
+      .update(db.schema.channelParticipant)
+      .set({
+        ...(freshName ? { displayName: freshName } : {}),
+        ...(freshHandle
+          ? { metadata: { ...known, username: freshHandle } }
+          : {})
+      })
+      .where(eq(db.schema.channelParticipant.id, existing.id))
+      .returning()
+      .catch(() => []);
+    return updated ?? existing;
+  }
 
   const [created] = await dbInstance
     .insert(db.schema.channelParticipant)

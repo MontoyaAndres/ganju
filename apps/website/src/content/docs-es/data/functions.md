@@ -182,10 +182,30 @@ que prellenaste; `id` es el código). Si no, es `null`. Guárdalo con el
 registro del cliente en vez de pedirle al modelo que lo copie. Mira
 [Sabe de dónde llegó cada cliente](/es/docs/channels/#sabe-de-dónde-llegó-cada-cliente).
 
+`ctx.customer` también dice quién es en su app de chat, tomado del chat por
+la plataforma, así que guarda estos datos en el registro del cliente en vez de
+un nombre o número que escribió el modelo. Un campo que la plataforma no tiene
+es `null`.
+
+| Campo | WhatsApp | Telegram | Slack | Discord |
+| --- | --- | --- | --- | --- |
+| `platform` | `whatsapp` | `telegram` | `slack` | `discord` |
+| `userId` | el número en dígitos | id numérico | id `U…` | id de usuario |
+| `name` | nombre del perfil | nombre | nombre visible | nombre visible |
+| `username` | `null` | usuario, sin `@` | `null` | usuario |
+| `phone` | `+573001234567` | `null` | `null` | `null` |
+
+`phone` es el número como se marca, con su código de país. En WhatsApp,
+`userId` es el id que Meta le da al número, que cambia en algunos países (el
+de México trae un `1` de más), así que guarda `phone`. Cuando tu equipo busque
+a un cliente por un número que escribió, compara los últimos 10 dígitos: casi
+nunca escriben el código de país.
+
 Cuando quien escribe es de tu equipo (un número en **Tu equipo** o en
 **Avisar por WhatsApp** del canal de WhatsApp), `ctx.customer` es `null` y
-`ctx.teamMember` es `{ participantId }`: alguien del equipo registrando una
-llamada o cerrando un caso. La función trabaja entonces con las filas de todos
+`ctx.teamMember` es `{ participantId, platform, userId, name, username,
+phone }`: alguien del equipo registrando una llamada o cerrando un caso, con
+sus propios datos para saber quién lo reportó. La función trabaja entonces con las filas de todos
 los clientes.
 
 `ctx.customer` es `null` cuando no hay cliente: un grupo o canal (donde suele

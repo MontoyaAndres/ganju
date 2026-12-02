@@ -483,14 +483,35 @@ export interface ToolCustomerOrigin {
   at: string;
 }
 
+/**
+ * Who wrote to the bot, as their chat app knows them. Set by the platform
+ * from the chat itself: trust it over a name or number in `input`. A field
+ * the platform doesn't have is null.
+ */
+export interface ToolChatPerson {
+  /** `whatsapp`, `telegram`, `slack` or `discord`. */
+  platform: string | null;
+  /**
+   * Their id on that platform: the WhatsApp number in digits, Telegram's
+   * numeric user id, Slack's `U…` id, Discord's user id.
+   */
+  userId: string | null;
+  /** The name they show in the chat app. */
+  name: string | null;
+  /** Their Telegram or Discord username, without `@`; null on WhatsApp and Slack. */
+  username: string | null;
+  /** Their WhatsApp number with country code (`+573001234567`); null elsewhere. */
+  phone: string | null;
+}
+
 /** A member of the business's team writing to a channel bot. */
-export interface ToolTeamMember {
+export interface ToolTeamMember extends ToolChatPerson {
   /** Their id on the channel; `ctx.channels.send` takes it. */
   participantId: string;
 }
 
 /** The customer a channel bot was serving when it called this function. */
-export interface ToolCustomer {
+export interface ToolCustomer extends ToolChatPerson {
   /** Their id on the channel; `ctx.channels.send` takes it. */
   participantId: string;
   /** How they first reached the business, or null when nothing said. */

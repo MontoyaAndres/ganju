@@ -415,3 +415,82 @@ test('outside content read in a conversation flags it for a while', () => {
     false
   );
 });
+
+test('a chat person is read from the participant row of each platform', async () => {
+  const { chatPersonOf } = await import('../src/channelCustomer.ts');
+  assert.deepEqual(
+    chatPersonOf('whatsapp', {
+      externalUserId: '573001234567',
+      displayName: 'Laura',
+      metadata: null
+    }),
+    {
+      platform: 'whatsapp',
+      userId: '573001234567',
+      name: 'Laura',
+      username: null,
+      phone: '+573001234567'
+    }
+  );
+  assert.deepEqual(
+    chatPersonOf('telegram', {
+      externalUserId: '1230691827',
+      displayName: 'Andrés',
+      metadata: { username: '@MontoyaAndres', languageCode: 'es' }
+    }),
+    {
+      platform: 'telegram',
+      userId: '1230691827',
+      name: 'Andrés',
+      username: 'MontoyaAndres',
+      phone: null
+    }
+  );
+  const slack = chatPersonOf('slack', {
+    externalUserId: 'U09N84YKPE1',
+    displayName: ' ',
+    metadata: { teamId: 'T1' }
+  });
+  assert.equal(slack.name, null);
+  assert.equal(slack.username, null);
+  assert.equal(slack.phone, null);
+});
+
+test("a chat person's phone is the number people dial", async () => {
+  const { chatPersonOf } = await import('../src/channelCustomer.ts');
+  const phone = (id: string) =>
+    chatPersonOf('whatsapp', {
+      externalUserId: id,
+      displayName: null,
+      metadata: null
+    }).phone;
+  // Mexico's old mobile "1" goes; Argentina's "9" stays.
+  assert.equal(phone('5215512345678'), '+525512345678');
+  assert.equal(phone('5491112345678'), '+5491112345678');
+  // A Brazilian mobile gets its ninth digit back; a landline doesn't.
+  assert.equal(phone('551187654321'), '+5511987654321');
+  assert.equal(phone('551133334444'), '+551133334444');
+  assert.equal(phone('5511987654321'), '+5511987654321');
+  // An id that isn't a number is never turned into one.
+  assert.equal(phone('CO.1234567890123'), null);
+});
+
+test('a placeholder or a handle is not reported as a name', async () => {
+  const { chatPersonOf } = await import('../src/channelCustomer.ts');
+  assert.equal(
+    chatPersonOf('whatsapp', {
+      externalUserId: '573001234567',
+      displayName: 'user-573001234567',
+      metadata: null
+    }).name,
+    null
+  );
+  assert.equal(
+    chatPersonOf('telegram', {
+      externalUserId: '42',
+      displayName: 'lau_g',
+      metadata: { username: 'lau_g' }
+    }).name,
+    null
+  );
+});
