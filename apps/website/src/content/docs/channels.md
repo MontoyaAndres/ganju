@@ -237,8 +237,11 @@ to…** hands it to someone else on the project. While someone has a chat,
 the others see "Laura is answering this chat" and can't reply until they
 select **Take it over**, so the customer never gets two answers. The list
 shows each chat's state (**Needs a person**, **With you**, **With Laura**),
-filters to the chats that need a person or are yours, and updates by itself
-every few seconds while it's open.
+filters to the chats that are unread, need a person or are yours, and updates
+by itself every few seconds while it's open. A dot marks a chat where the
+customer wrote since you last opened it; each person on the team has their
+own. **Search chats** finds any chat of the channel, not only the recent ones
+on screen, by the customer's name, their number, or something said in it.
 
 With **Let the bot hand chats to a person** on, the bot does this itself in
 private chats: when a customer asks for a person, or your

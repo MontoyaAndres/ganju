@@ -49,10 +49,15 @@ export const holderOf = (
   };
 };
 
-export type InboxFilter = 'all' | 'needsPerson' | 'mine';
+export type InboxFilter = 'all' | 'unread' | 'needsPerson' | 'mine';
 
-export const matchesFilter = (holder: InboxHolder, filter: InboxFilter) =>
+export const matchesFilter = (
+  holder: InboxHolder,
+  filter: InboxFilter,
+  unread = false
+) =>
   filter === 'all' ||
+  (filter === 'unread' && unread) ||
   (filter === 'needsPerson' && holder.kind === 'nobody') ||
   (filter === 'mine' && holder.kind === 'me');
 

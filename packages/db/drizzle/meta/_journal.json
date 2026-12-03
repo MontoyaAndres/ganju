@@ -722,6 +722,13 @@
       "when": 1796242218356,
       "tag": "0102_conversation_assignee",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796316876511,
+      "tag": "0103_conversation_read",
+      "breakpoints": true
     }
   ]
 }

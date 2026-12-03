@@ -997,6 +997,21 @@ export const channelConversation = pgTable(
   ]
 );
 
+// When each team member last had a chat open, for the inbox's unread mark.
+export const channelConversationRead = pgTable(
+  'channel_conversation_read',
+  {
+    conversationId: text('conversation_id')
+      .notNull()
+      .references(() => channelConversation.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    readAt: timestamp('read_at', { mode: 'date' }).notNull().defaultNow()
+  },
+  table => [primaryKey({ columns: [table.conversationId, table.userId] })]
+);
+
 export const channelParticipant = pgTable(
   'channel_participant',
   {

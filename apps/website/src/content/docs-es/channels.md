@@ -252,8 +252,12 @@ Cuando responden varias personas, la conversación dice quién tiene cada chat.
 un chat, los demás ven "Laura está atendiendo este chat" y no pueden
 responder hasta que seleccionan **Tomarlo**, así el cliente nunca recibe dos
 respuestas. La lista muestra el estado de cada chat (**Necesita una
-persona**, **Contigo**, **Con Laura**), filtra los que necesitan una persona o
-son tuyos, y se actualiza sola cada pocos segundos mientras está abierta.
+persona**, **Contigo**, **Con Laura**), filtra los sin leer, los que necesitan
+una persona o son tuyos, y se actualiza sola cada pocos segundos mientras está
+abierta. Un punto marca un chat donde el cliente escribió desde la última vez
+que lo abriste; cada persona del equipo tiene los suyos. **Buscar chats**
+encuentra cualquier chat del canal, no solo los recientes que se ven, por el
+nombre del cliente, su número o algo que se dijo.
 
 Con **Dejar que el bot pase chats a una persona** activado, el bot lo hace
 por su cuenta en chats privados: cuando un cliente pide hablar con una

@@ -779,6 +779,24 @@ export const Wrapper = styled.div<IProps>`
           }
         }
 
+        .inbox-search {
+          margin-bottom: 10px;
+        }
+
+        .inbox-unread-dot {
+          display: inline-block;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          margin-right: 6px;
+          vertical-align: middle;
+          background-color: ${theme.colors.thunderbird};
+        }
+
+        .panel-conversation-item.is-unread .panel-conversation-title {
+          font-weight: 700;
+        }
+
         .inbox-more {
           display: flex;
           justify-content: center;

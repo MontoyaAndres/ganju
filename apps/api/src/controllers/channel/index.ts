@@ -1,5 +1,5 @@
 import { Context } from 'hono';
-import { and, desc, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
 import { v7 as uuid } from 'uuid';
 import { z } from 'zod';
@@ -645,6 +645,8 @@ const remove = async (c: Context<AppEnv>) => {
 const LAST_MESSAGE_PREVIEW = 140;
 const CONVERSATION_LIST_LIMIT = 200;
 const CONVERSATION_LIST_MAX = 2000;
+const CONVERSATION_SEARCH_LIMIT = 50;
+const SEARCH_TEXT_MIN = 3;
 
 const listConversations = async (c: Context<AppEnv>) => {
   const currentValues =
@@ -667,6 +669,12 @@ const listConversations = async (c: Context<AppEnv>) => {
   }
   const message = db.schema.channelMessage;
   const conversation = db.schema.channelConversation;
+  const read = db.schema.channelConversationRead;
+  // When the customer (or anyone else) last wrote, among messages sent.
+  const lastAt = (fromCustomer: boolean) =>
+    sql`select max(${message.createdAt}) from ${message} where ${message.conversationId} = ${conversation.id} and (${message.metadata}->>'notSent') is null and ${message.role} ${fromCustomer ? sql`=` : sql`<>`} ${utils.constants.ROLE_MESSAGE_USER}`;
+  const readAtFor = (userId: string) =>
+    sql`select ${read.readAt} from ${read} where ${read.conversationId} = ${conversation.id} and ${read.userId} = ${userId}`;
   // The newest message, so the list shows what the chat is about.
   const newest = (column: AnyColumn) =>
     sql`(select ${column} from ${message} where ${message.conversationId} = ${conversation.id} and (${message.metadata}->>'notSent') is null order by ${message.createdAt} desc, ${message.id} desc limit 1)`;
@@ -679,7 +687,10 @@ const listConversations = async (c: Context<AppEnv>) => {
         >`left(${newest(message.content)}, ${LAST_MESSAGE_PREVIEW})`,
         lastMessageRole: sql<string | null>`${newest(message.role)}`,
         assigneeName: db.schema.user.name,
-        assigneeImage: db.schema.user.image
+        assigneeImage: db.schema.user.image,
+        // The customer wrote since this member last had the chat open; never
+        // opened, since the last answer they got.
+        unread: sql<boolean>`coalesce((${lastAt(true)}) > coalesce((${readAtFor(currentValues.userId)}), (${lastAt(false)}), '-infinity'::timestamp), false)`
       })
       .from(conversation)
       .leftJoin(
@@ -693,16 +704,37 @@ const listConversations = async (c: Context<AppEnv>) => {
   const limit = Number.isInteger(asked)
     ? Math.min(Math.max(asked, 1), CONVERSATION_LIST_MAX)
     : CONVERSATION_LIST_LIMIT;
+  // Search reaches every chat of the channel, not only the page shown: by
+  // name, number, or anything said in it.
+  const search = (c.req.query('q') ?? '').trim().slice(0, 100);
+  const like = `%${search.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+  // Only something written like a phone number is looked up as one, so
+  // "pedido 3001" doesn't bring every number that has 3001 in it.
+  const digits = /^[\d\s+()-]+$/.test(search) ? search.replace(/\D/g, '') : '';
+  const matches = search
+    ? or(
+        ilike(conversation.title, like),
+        ...(digits.length >= 4
+          ? [ilike(conversation.externalConversationId, `%${digits}%`)]
+          : []),
+        // Reading every message is the costly part, so not for a letter or two.
+        ...(search.length >= SEARCH_TEXT_MIN
+          ? [
+              sql`exists (select 1 from ${message} where ${message.conversationId} = ${conversation.id} and (${message.metadata}->>'notSent') is null and ${message.content} ilike ${like})`
+            ]
+          : [])
+      )
+    : undefined;
   const rows = await select()
-    .where(eq(conversation.channelId, currentValues.channelId))
+    .where(and(eq(conversation.channelId, currentValues.channelId), matches))
     .orderBy(
       sql`${conversation.lastMessageAt} desc nulls last`,
       desc(conversation.id)
     )
-    .limit(limit);
+    .limit(search ? Math.min(limit, CONVERSATION_SEARCH_LIMIT) : limit);
 
   // The chat a link opens, or the one open on screen, even when it's older
-  // than the page.
+  // than the page or isn't among the search results.
   const include = c.req.query('include');
   if (
     include &&
@@ -717,7 +749,12 @@ const listConversations = async (c: Context<AppEnv>) => {
         )
       )
       .limit(1);
-    if (extra) rows.push(extra);
+    if (extra) {
+      return c.json([
+        ...rows,
+        search ? { ...extra, outsideSearch: true } : extra
+      ]);
+    }
   }
 
   return c.json(rows);
@@ -776,6 +813,27 @@ const listMessages = async (c: Context<AppEnv>) => {
       }
     }
   });
+
+  // Having the chat open is having read it, up to the newest message this
+  // answer carries: one that arrives a moment later stays unread. A
+  // millisecond past it, because the database keeps finer times than a Date.
+  const newest = messages[0]?.createdAt;
+  if (newest) {
+    const read = db.schema.channelConversationRead;
+    const readAt = new Date(new Date(newest).getTime() + 1);
+    await dbInstance
+      .insert(read)
+      .values({
+        conversationId: currentValues.conversationId,
+        userId: currentValues.userId,
+        readAt
+      })
+      .onConflictDoUpdate({
+        target: [read.conversationId, read.userId],
+        set: { readAt: sql`greatest(${read.readAt}, excluded.read_at)` }
+      })
+      .catch(error => console.error('conversation-read-failed', error));
+  }
 
   return c.json(
     messages.map(message => ({

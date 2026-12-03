@@ -165,7 +165,24 @@ one has several people answering.
 ### Several people answering (§5)
 
 - [x] Conversation list with state: bot, needs a person, with you, with
-      someone else; filters All / Need a person / Mine. Unread is left.
+      someone else; filters All / Unread / Need a person / Mine.
+- [x] Unread per member (migration 0103, `channel_conversation_read`):
+      a dot when the customer wrote since that member last had the chat
+      open; never opened, since the last answer. Opening (and the open
+      chat's refresh) marks it read. Checked on dev 2026-12-03: a new
+      customer message lit the dot and Sin leer 2; an open chat stays read.
+- [x] Search every chat of the channel (`?q=`): name, number (4+ digits),
+      or text said in it; up to 50 results, beyond the 200 the list shows.
+      Checked on dev 2026-12-03: by text, by number, no match message,
+      and the older-chats button hides while searching.
+      Review fixes after that (checked on dev 2026-12-03, as support): list answers are
+      ordered so an old one can't replace a search; the open chat never
+      shows as unread and keeps its holder during a search (`include`
+      still honored, row marked `outsideSearch`); read time is the newest
+      message shown, not the clock; text search needs 3+ letters, skips
+      unsent replies, and refreshes every 30 s instead of 5; a number is
+      only looked up when the search is written like one. No index on
+      message text yet (pg_trgm) if a channel's search gets slow.
 - [x] Take, assign and release a conversation (migration 0102:
       `assigned_user_id`, `assigned_at`); one owner at a time: a reply or a
       take from someone else is refused (409) unless they take it over.
@@ -226,6 +243,11 @@ one has several people answering.
       with remembered facts on dev), **Show older chats** past 200, a
       member removed with chats assigned, and the take-during-a-bot-turn
       race.
+      2026-12-03: buttons measured on screen (Pasar a… 140×32, Devolver al
+      bot 125×35, Tomarlo 80×33 in both places); removing a member who held
+      a chat released it (still with a person, held by nobody). A dashboard reply after the claim reached WhatsApp.
+      Still unchecked: "forget" hidden for support (no chat has
+      remembered facts, and the support account was removed by the test).
 - [ ] Metering: inbox replies are not assistant replies; Meta bills them as
       service messages (they go through the API).
 - [ ] Branding: what a team member sees (domain, name, emails). Today the

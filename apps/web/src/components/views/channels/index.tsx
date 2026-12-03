@@ -116,6 +116,10 @@ interface Conversation {
   // Who on the team answers the chat while a person has it.
   assignedUserId?: string | null;
   assigneeName?: string | null;
+  // The customer wrote since this member last had the chat open.
+  unread?: boolean;
+  // The open chat, sent along although the search didn't find it.
+  outsideSearch?: boolean;
   createdAt: string;
 }
 
@@ -494,6 +498,12 @@ const holderLabel = (holder: InboxHolder, t: ChannelsT): string | null =>
           ? t('tagNeedsPerson')
           : t('tagPerson');
 
+// How long the search waits after the last key before asking.
+const SEARCH_WAIT_MS = 300;
+
+// A search's results refresh once in this many inbox refreshes.
+const SEARCH_REFRESH_EVERY = 6;
+
 // How many chats the inbox list asks for at a time.
 const CONVERSATIONS_PAGE = 200;
 
@@ -526,11 +536,15 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   } | null>(null);
   // How many chats the list asks for; "load more" raises it.
   const [listLimit, setListLimit] = useState(CONVERSATIONS_PAGE);
+  // What the member typed to find a chat, and the part already asked for.
+  const [searchText, setSearchText] = useState('');
+  const searchRef = useRef('');
   const listLimitRef = useRef(CONVERSATIONS_PAGE);
   listLimitRef.current = listLimit;
   const [members, setMembers] = useState<InboxMember[]>([]);
   const membersProjectRef = useRef<string | null>(null);
   const messagesOrderRef = useRef(0);
+  const listOrderRef = useRef(0);
   // What is on screen now, for answers that arrive late: a refresh asked for
   // one chat must not land on another, nor undo a change made after it left.
   const viewRef = useRef({
@@ -621,6 +635,40 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
     return () => controller.abort();
   }, [organizationId, projectId]);
 
+  // The chat on screen is being read, whatever the list said a moment
+  // before the server recorded it.
+  const asRead = (item: Conversation): Conversation =>
+    item.unread && item.id === viewRef.current.conversationId
+      ? { ...item, unread: false }
+      : item;
+
+  // Only the open chat, for who holds it, while a search fills the list.
+  const fetchOpenConversation = async (
+    channelId: string,
+    conversationId: string
+  ): Promise<Conversation | null> => {
+    const askedAt = Date.now();
+    try {
+      const data = await utils.fetcher({
+        url: `${apiBase}/${channelId}/conversation?limit=1&include=${conversationId}`,
+        config: { credentials: 'include' }
+      });
+      if (
+        !Array.isArray(data) ||
+        viewRef.current.channelId !== channelId ||
+        viewRef.current.changedAt > askedAt
+      ) {
+        return null;
+      }
+      const found = data.find(
+        (item: Conversation) => item.id === conversationId
+      );
+      return found ? asRead(found) : null;
+    } catch {
+      return null;
+    }
+  };
+
   // `quiet`: refresh in place, as the inbox does every few seconds.
   const fetchConversations = async (
     channelId: string,
@@ -632,7 +680,9 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
       setConversationsStatus('pending');
     }
     const askedAt = Date.now();
+    const order = ++listOrderRef.current;
     const query = new URLSearchParams({ limit: String(listLimitRef.current) });
+    if (searchRef.current) query.set('q', searchRef.current);
     // The chat on screen, or the one a link opens, even when it's an old one.
     const keep = include ?? viewRef.current.conversationId;
     if (keep) query.set('include', keep);
@@ -642,14 +692,19 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
         config: { credentials: 'include' }
       });
       if (viewRef.current.channelId !== channelId) return [];
+      // An answer to an older question (a refresh sent before a search, say)
+      // doesn't replace a newer one.
+      if (order !== listOrderRef.current) return [];
       if (
         quiet &&
         (!data || data.error || viewRef.current.changedAt > askedAt)
       ) {
         return [];
       }
-      const list: Conversation[] = data && !data.error ? data : [];
-      setConversations(list);
+      const list: Conversation[] = (data && !data.error ? data : []).map(
+        asRead
+      );
+      setConversations(list.filter(item => !item.outsideSearch));
       setConversationsStatus('resolved');
       return list;
     } catch {
@@ -774,17 +829,25 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
     if (!selectedChannel || activeTab !== 'conversations') return;
     const channelId = selectedChannel.id;
     const openId = activeConversation?.id ?? null;
+    let tick = 0;
     const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return;
-      fetchConversations(channelId, true).then(list => {
-        if (!openId) return;
-        const fresh = list.find(item => item.id === openId);
-        if (fresh) {
-          setActiveConversation(prev =>
-            prev && prev.id === openId ? { ...prev, ...fresh } : prev
-          );
-        }
-      });
+      tick += 1;
+      const merge = (fresh: Conversation | null | undefined) => {
+        if (!fresh) return;
+        setActiveConversation(prev =>
+          prev && prev.id === openId ? { ...prev, ...fresh } : prev
+        );
+      };
+      // A search reads far more than the plain list, so its results refresh
+      // less often; the open chat keeps its usual pace.
+      if (searchRef.current && tick % SEARCH_REFRESH_EVERY !== 0) {
+        if (openId) fetchOpenConversation(channelId, openId).then(merge);
+      } else {
+        fetchConversations(channelId, true).then(list => {
+          if (openId) merge(list.find(item => item.id === openId));
+        });
+      }
       if (openId) fetchMessages(channelId, openId, true);
     }, INBOX_REFRESH_MS);
     return () => clearInterval(timer);
@@ -814,6 +877,8 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   }, [isSupport, selectedChannel?.id, activeTab]);
 
   const handleSelect = (channel: Channel) => {
+    setSearchText('');
+    searchRef.current = '';
     setSelectedChannel(channel);
     setIsCreating(false);
     setActiveConversation(null);
@@ -843,7 +908,12 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
 
   const handleOpenConversation = (conversation: Conversation) => {
     if (!selectedChannel) return;
-    setActiveConversation(conversation);
+    // Opening it is reading it; the server records it with the messages.
+    const opened = { ...conversation, unread: false };
+    setActiveConversation(opened);
+    setConversations(prev =>
+      prev.map(conv => (conv.id === conversation.id ? opened : conv))
+    );
     fetchMessages(selectedChannel.id, conversation.id);
   };
 
@@ -997,6 +1067,19 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
         );
       }
     });
+
+  // A search waits for a pause in the typing, then asks the server, which
+  // looks through every chat of the channel.
+  useEffect(() => {
+    if (!selectedChannel || activeTab !== 'conversations') return;
+    const text = searchText.trim();
+    if (text === searchRef.current) return;
+    const timer = setTimeout(() => {
+      searchRef.current = text;
+      fetchConversations(selectedChannel.id, true);
+    }, SEARCH_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [searchText, selectedChannel?.id, activeTab]);
 
   // More chats were asked for: read the longer list.
   useEffect(() => {
@@ -2378,48 +2461,74 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                       ))}
                     </div>
                   )}
+                  {(conversations.length > 0 || searchText) && (
+                    <div className="inbox-search">
+                      <UI.Input
+                        size="small"
+                        name="inboxSearch"
+                        label={t('inboxSearch')}
+                        placeholder={t('inboxSearchPlaceholder')}
+                        value={searchText}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                          setSearchText(e.target.value)
+                        }
+                      />
+                    </div>
+                  )}
                   {conversationsStatus !== 'pending' &&
                     conversations.length === 0 && (
-                      <p className="panel-empty">{t('conversationsEmpty')}</p>
+                      <p className="panel-empty">
+                        {t(
+                          searchText.trim()
+                            ? 'inboxSearchEmpty'
+                            : 'conversationsEmpty'
+                        )}
+                      </p>
                     )}
                   {conversations.length > 0 && (
                     <div className="inbox-filters" role="tablist">
-                      {(['all', 'needsPerson', 'mine'] as InboxFilter[]).map(
-                        filter => {
-                          const count = conversations.filter(conv =>
-                            matchesFilter(
-                              holderOf(
-                                conv,
-                                selectedChannel.config,
-                                currentUserId,
-                                t('inboxSomeone')
-                              ),
-                              filter
-                            )
-                          ).length;
-                          return (
-                            <button
-                              key={filter}
-                              type="button"
-                              role="tab"
-                              aria-selected={inboxFilter === filter}
-                              className={`inbox-filter${inboxFilter === filter ? ' is-active' : ''}`}
-                              onClick={() => setInboxFilter(filter)}
-                            >
-                              {t(
-                                filter === 'all'
-                                  ? 'inboxFilterAll'
+                      {(
+                        [
+                          'all',
+                          'unread',
+                          'needsPerson',
+                          'mine'
+                        ] as InboxFilter[]
+                      ).map(filter => {
+                        const count = conversations.filter(conv =>
+                          matchesFilter(
+                            holderOf(
+                              conv,
+                              selectedChannel.config,
+                              currentUserId,
+                              t('inboxSomeone')
+                            ),
+                            filter,
+                            conv.unread
+                          )
+                        ).length;
+                        return (
+                          <button
+                            key={filter}
+                            type="button"
+                            role="tab"
+                            aria-selected={inboxFilter === filter}
+                            className={`inbox-filter${inboxFilter === filter ? ' is-active' : ''}`}
+                            onClick={() => setInboxFilter(filter)}
+                          >
+                            {t(
+                              filter === 'all'
+                                ? 'inboxFilterAll'
+                                : filter === 'unread'
+                                  ? 'inboxFilterUnread'
                                   : filter === 'mine'
                                     ? 'inboxFilterMine'
                                     : 'inboxFilterNeedsPerson'
-                              )}{' '}
-                              <span className="inbox-filter-count">
-                                {count}
-                              </span>
-                            </button>
-                          );
-                        }
-                      )}
+                            )}{' '}
+                            <span className="inbox-filter-count">{count}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                   <div className="panel-conversation-list">
@@ -2432,13 +2541,14 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                             currentUserId,
                             t('inboxSomeone')
                           ),
-                          inboxFilter
+                          inboxFilter,
+                          conv.unread
                         )
                       )
                       .map(conv => (
                         <div
                           key={conv.id}
-                          className="panel-conversation-item"
+                          className={`panel-conversation-item${conv.unread ? ' is-unread' : ''}`}
                           role="button"
                           tabIndex={0}
                           onClick={() => handleOpenConversation(conv)}
@@ -2451,6 +2561,12 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                         >
                           <div className="panel-conversation-row">
                             <p className="panel-conversation-title">
+                              {conv.unread && (
+                                <span
+                                  className="inbox-unread-dot"
+                                  aria-label={t('inboxUnread')}
+                                />
+                              )}
                               {conv.title || t('conversationUntitled')}
                             </p>
                             {(() => {
@@ -2505,7 +2621,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                         </div>
                       ))}
                   </div>
-                  {conversations.length >= listLimit && (
+                  {!searchText.trim() && conversations.length >= listLimit && (
                     <div className="inbox-more">
                       <UI.Button
                         size="small"
