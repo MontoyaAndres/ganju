@@ -9,6 +9,8 @@ import {
   createPolar,
   artifactIdsOf,
   markDatabasesDeleting,
+  recordErasure,
+  startErasure,
   notifyDatabasesDeleted
 } from '../../utils';
 import { refreshMcpProxyAnnotations } from '../artifact';
@@ -348,30 +350,43 @@ const remove = async (c: Context<AppEnv>) => {
   }
 
   const actor = `user:${currentValues.userId}`;
-  const deleting = await dbInstance.transaction(async tx => {
-    // Every project's database first, the same way a project's own delete
-    // does: the cascade removes the artifacts but never the objects.
-    const marked = await markDatabasesDeleting(
-      tx,
-      await artifactIdsOf(tx, { organizationId: currentValues.id }),
-      actor
-    );
-
-    await tx
-      .delete(db.schema.organization)
-      .where(
-        and(
-          eq(db.schema.organization.id, currentValues.id),
-          eq(db.schema.organization.ownerId, currentValues.userId)
-        )
+  const { marked: deleting, erasure } = await dbInstance.transaction(
+    async tx => {
+      // Every project's database first, the same way a project's own delete
+      // does: the cascade removes the artifacts but never the objects.
+      const marked = await markDatabasesDeleting(
+        tx,
+        await artifactIdsOf(tx, { organizationId: currentValues.id }),
+        actor
+      );
+      const erasure = await recordErasure(
+        tx,
+        { organizationId: currentValues.id },
+        currentValues.id,
+        actor
       );
 
-    return marked;
-  });
+      // Nothing deleted (the owner changed meanwhile): undo the marks
+      // above, or a living organization's files would be cleared.
+      const removed = await tx
+        .delete(db.schema.organization)
+        .where(
+          and(
+            eq(db.schema.organization.id, currentValues.id),
+            eq(db.schema.organization.ownerId, currentValues.userId)
+          )
+        )
+        .returning({ id: db.schema.organization.id });
+      if (!removed.length) throw new Error('Organization not found');
+
+      return { marked, erasure };
+    }
+  );
 
   if (deleting.length) {
     c.executionCtx.waitUntil(notifyDatabasesDeleted(c, deleting, actor));
   }
+  c.executionCtx.waitUntil(startErasure(c, erasure));
 
   return c.json({ id: currentValues.id });
 };

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: November 25, 2026 · Effective: November 25, 2026**
+**Last updated: December 3, 2026 · Effective: December 3, 2026**
 
 This policy explains what Ganju collects when you use the hosted service at
 `ganju.ai`, `app.ganju.ai`, `api.ganju.ai`, and `mcp.ganju.ai`, why we collect it,
@@ -446,10 +446,17 @@ configuration — is kept until you delete it.
 
 - **Deleting a resource, prompt, tool, credential, or channel** removes it and its
   dependents (chunks, embeddings, conversations, messages) from the database.
-- **Deleting an organization** cascades: every project, artifact, resource, chunk,
-  channel, conversation, message, credential, model configuration, invitation, and
-  audit record under it goes with it. This is irreversible.
-- **Uploaded files** in R2 are removed with the resource that references them.
+- **Deleting a project or an organization** cascades: every project, artifact,
+  resource, chunk, channel, conversation, message, credential, model configuration,
+  invitation, and audit record under it goes with it. This is irreversible. The
+  records go at once; stored files, data exports, function code, assistant drafts
+  and error logs go within the hour; a project's databases are kept **7 days** and
+  then emptied. Everything is gone from the systems we run within **30 days** of the
+  deletion, and we keep a record of who asked and when it finished, without any of
+  the content. As with backups, our provider's own recovery history for an emptied
+  database rolls off up to **30 days** after that.
+- **Uploaded files** in R2 are removed with the resource, project, or organization
+  that holds them.
 - **Billing records** are retained by us and by Polar for as long as tax and
   accounting law requires, even after you leave.
 - **Backups** roll off on our provider's schedule, so deleted data can persist in

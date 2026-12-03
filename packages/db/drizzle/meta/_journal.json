@@ -729,6 +729,20 @@
       "when": 1796316876511,
       "tag": "0103_conversation_read",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796320301614,
+      "tag": "0104_data_erasure",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796320926946,
+      "tag": "0105_error_log_scope_indexes",
+      "breakpoints": true
     }
   ]
 }

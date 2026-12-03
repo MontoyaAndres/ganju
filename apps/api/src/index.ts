@@ -52,6 +52,7 @@ import {
   runResourceSync,
   runCustomCodeScriptSweep,
   runDataPurge,
+  runErasures,
   runErrorAlerts,
   runToolCallAlerts,
   runWhatsappTemplateSync,
@@ -998,6 +999,8 @@ export default {
     ctx.waitUntil(runWhatsappTemplateSync({ env }));
     // Copies taken before deleting an abandoned database, gone after 90 days.
     ctx.waitUntil(runAbandonedExportExpiry({ env }));
+    // What a deleted project or organization left outside Postgres.
+    ctx.waitUntil(runErasures({ env }));
     // Once a day: index advice from the week's queries, and the
     // abandoned-database flow (each send is marked, so a rerun sends nothing).
     if (

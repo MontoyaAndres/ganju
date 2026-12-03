@@ -1208,6 +1208,40 @@ export const toolApproval = pgTable(
   ]
 );
 
+// A deletion of a project's or organization's data, kept after the data is
+// gone as proof it was done: who asked, when, and when the last copy we run
+// went.
+// Only ids, never content; no foreign keys, since what they point at is the
+// thing being deleted.
+export const dataErasure = pgTable(
+  'data_erasure',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => uuid()),
+    scope: text('scope').notNull(),
+    organizationId: text('organization_id').notNull(),
+    projectId: text('project_id'),
+    requestedBy: text('requested_by').notNull(),
+    artifactIds: json('artifact_ids').$type<string[]>().notNull(),
+    channelIds: json('channel_ids').$type<string[]>().notNull(),
+    discordChannelIds: json('discord_channel_ids').$type<string[]>().notNull(),
+    builderConversationIds: json('builder_conversation_ids')
+      .$type<string[]>()
+      .notNull(),
+    status: text('status').notNull().default('PENDING'),
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    runAfter: timestamp('run_after', { mode: 'date' }).notNull().defaultNow(),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    completedAt: timestamp('completed_at', { mode: 'date' })
+  },
+  table => [
+    index('data_erasure_due_idx').on(table.status, table.runAfter),
+    index('data_erasure_organization_idx').on(table.organizationId)
+  ]
+);
+
 export const errorLog = pgTable(
   'error_log',
   {
@@ -1238,7 +1272,9 @@ export const errorLog = pgTable(
   table => [
     index('error_log_service_idx').on(table.service),
     index('error_log_createdAt_idx').on(table.createdAt),
-    index('error_log_artifactResource_idx').on(table.artifactResourceId)
+    index('error_log_artifactResource_idx').on(table.artifactResourceId),
+    index('error_log_project_idx').on(table.projectId),
+    index('error_log_organization_idx').on(table.organizationId)
   ]
 );
 

@@ -72,7 +72,8 @@ left is checking and the business's own setup.
       put it back afterwards.
 - [ ] §4 Origin with a prefilled link, and with a real ad when there is one.
       Link done on prod 2026-12-02 (`[WEB-1]` saved as the chat's origin);
-      a real ad is left.
+      a real ad is left, on hold until a real business runs one (owner's
+      call, 2026-12-03).
 - [x] §13 Voice notes and bursts of 4 messages answered once, on the dev
       number (by hand). Voice notes pass (dev and prod, 2026-12-02). Burst,
       2026-12-02 from WhatsApp Web: 4 messages got 2 replies. Three arrived
@@ -246,10 +247,19 @@ one has several people answering.
       2026-12-03: buttons measured on screen (Pasar a… 140×32, Devolver al
       bot 125×35, Tomarlo 80×33 in both places); removing a member who held
       a chat released it (still with a person, held by nobody). A dashboard reply after the claim reached WhatsApp.
-      Still unchecked: "forget" hidden for support (no chat has
-      remembered facts, and the support account was removed by the test).
-- [ ] Metering: inbox replies are not assistant replies; Meta bills them as
+      "Forget" for support, checked on dev 2026-12-03: the bot remembered
+      a shirt size and pickup time, support sees them with no Olvidar
+      button, and the memory route isn't on the support list (403).
+      Alert template `ganju_handoff_alert` approved by Meta on prod and
+      dev, es and en (read 2026-12-03).
+- [x] Metering: inbox replies are not assistant replies; Meta bills them as
       service messages (they go through the API).
+      Checked 2026-12-03: only the bot's turns count against the plan's
+      messages (`incrementMessageUsage` in the runner); a reply from the
+      inbox runs no model and counts nothing. Meta bills the business's own
+      WhatsApp account, not us: replies inside the 24-hour window are free,
+      and the handoff alert template to a team member who hasn't written in
+      24 hours is a paid utility message on that account.
 - [ ] Branding: what a team member sees (domain, name, emails). Today the
       dashboard and trigger emails say Ganju; decide whether the inbox can
       run under the reseller's or the business's name.
@@ -271,9 +281,34 @@ one has several people answering.
 
 ### Data deletion on request (§8)
 
-- [ ] Delete a project's data and conversations on request within 30 days,
+- [x] Delete a project's data and conversations on request within 30 days,
       including the export copy that today is kept 90 days.
-- [ ] Record that it was done (who, when) without keeping the content.
+- [x] Record that it was done (who, when) without keeping the content.
+      Built 2026-12-03 (migration 0104, `data_erasure`): deleting a project
+      or an organization records the ids, then a first pass right away and
+      an hourly job (`runErasures`) clear the stored files (knowledge,
+      Drive/OneDrive copies, function code, data exports), the assistant's
+      drafts, Discord connections and error logs; once the databases are
+      purged (7-day grace) their rows, history and bookmark go and the
+      record is marked DONE with `completed_at`. Privacy policy (en/es)
+      updated. Not torn down, on purpose: WhatsApp and Telegram webhooks
+      (a deleted channel's messages get a 404 before their content is
+      read; unsubscribing could cut another channel on the same Meta app).
+      Deleting a person's account is still blocked in the code.
+      Review fixes same day: a failed step keeps the deletion open; it
+      stays open a first day, cleaned hourly, for late writes; the
+      organization delete checks it removed a row before clearing files;
+      a database not emptied 2 days past its grace is written on the
+      record (`last_error`, `data-erasure-stuck` log); error-log indexes
+      (migration 0105). Done means gone from what we run: Cloudflare's
+      own recovery history for an emptied database lasts up to 30 days
+      more, now said in the policy.
+      Checked on dev 2026-12-03 with a throwaway project `qa-erasure` in
+      org "test": its uploaded file was in storage, then deleting the
+      project removed the rows, the file ("The specified key does not
+      exist") and its error-log row within seconds; the record is PENDING,
+      next pass in an hour, as meant for the first day. Left: the record
+      reaching DONE after 24 hours (it has no database, so no 7-day wait).
 
 ### Reliability (§9)
 

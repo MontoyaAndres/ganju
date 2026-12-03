@@ -80,6 +80,7 @@ import { Plan } from './plan';
 import { createPolar, verifyPolarWebhook } from './polar';
 import { runOverageMetering } from './metering';
 import { runRetentionPurge } from './retention';
+import { recordErasure, runErasures, startErasure } from './erasure';
 import {
   runResourceSync,
   claimManualResourceSync,
@@ -124,6 +125,9 @@ export {
   softDeleteDatabase,
   restoreDeletedDatabase,
   runDataPurge,
+  recordErasure,
+  runErasures,
+  startErasure,
   runErrorAlerts,
   runToolCallAlerts,
   runWhatsappTemplateSync,

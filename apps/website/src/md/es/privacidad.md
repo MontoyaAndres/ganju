@@ -1,6 +1,6 @@
 # Política de Privacidad y Tratamiento de Datos Personales
 
-**Última actualización: 25 de noviembre de 2026 · Vigente desde: 25 de noviembre de 2026**
+**Última actualización: 3 de diciembre de 2026 · Vigente desde: 3 de diciembre de 2026**
 
 Esta política explica qué datos recoge Ganju cuando usas el servicio alojado en
 `ganju.ai`, `app.ganju.ai`, `api.ganju.ai` y `mcp.ganju.ai`, para qué los usamos,
@@ -464,10 +464,19 @@ configuraciones — se conserva hasta que tú lo borres.
 
 - **Borrar un recurso, prompt, herramienta, credencial o canal** elimina ese elemento
   y sus dependencias (fragmentos, embeddings, conversaciones, mensajes).
-- **Borrar una organización** arrastra todo: cada proyecto, artefacto, recurso,
-  fragmento, canal, conversación, mensaje, credencial, configuración de modelo,
-  invitación y registro de auditoría. Es irreversible.
-- **Los archivos cargados** en R2 se eliminan junto con el recurso que los referencia.
+- **Borrar un proyecto o una organización** arrastra todo: cada proyecto, artefacto,
+  recurso, fragmento, canal, conversación, mensaje, credencial, configuración de
+  modelo, invitación y registro de auditoría. Es irreversible. Los registros se van
+  de inmediato; los archivos guardados, las exportaciones de datos, el código de las
+  funciones, los borradores del asistente y los registros de errores se van en menos
+  de una hora; las bases de datos del proyecto se guardan **7 días** y luego se
+  vacían. Todo desaparece de los sistemas que operamos en un máximo de **30 días**
+  desde el borrado, y guardamos constancia de quién lo pidió y cuándo terminó, sin
+  nada del contenido. Como con los respaldos, el historial de recuperación de
+  nuestro proveedor para una base de datos vaciada se rota hasta **30 días**
+  después.
+- **Los archivos cargados** en R2 se eliminan junto con el recurso, el proyecto o la
+  organización que los contiene.
 - **Los registros de facturación** los conservamos nosotros y Polar por el tiempo que
   exijan las normas tributarias y contables, incluso después de que te vayas.
 - **Las copias de respaldo** se rotan según el calendario de nuestro proveedor, así

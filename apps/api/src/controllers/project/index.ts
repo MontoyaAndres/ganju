@@ -8,6 +8,8 @@ import {
   Plan,
   artifactIdsOf,
   markDatabasesDeleting,
+  recordErasure,
+  startErasure,
   notifyDatabasesDeleted
 } from '../../utils';
 import { setBotInstructions } from './botInstructions';
@@ -224,7 +226,10 @@ const getOverview = async (c: Context<AppEnv>) => {
         .where(
           and(
             eq(db.schema.channel.artifactId, base.artifactId),
-            ne(db.schema.channel.platform, utils.constants.CHANNEL_PLATFORM_TEST)
+            ne(
+              db.schema.channel.platform,
+              utils.constants.CHANNEL_PLATFORM_TEST
+            )
           )
         ),
 
@@ -252,7 +257,10 @@ const getOverview = async (c: Context<AppEnv>) => {
         .where(
           and(
             eq(db.schema.channel.artifactId, base.artifactId),
-            ne(db.schema.channel.platform, utils.constants.CHANNEL_PLATFORM_TEST),
+            ne(
+              db.schema.channel.platform,
+              utils.constants.CHANNEL_PLATFORM_TEST
+            ),
             inArray(db.schema.channelMessage.role, [
               utils.constants.ROLE_MESSAGE_USER,
               utils.constants.ROLE_MESSAGE_ASSISTANT
@@ -348,37 +356,50 @@ const remove = async (c: Context<AppEnv>) => {
   const dbInstance = db.create(c);
   const actor = `user:${currentValues.userId}`;
 
-  const deleting = await dbInstance.transaction(async tx => {
-    // Before the project's rows go: its databases' objects live outside
-    // Postgres and must be emptied by the hourly purge, not forgotten.
-    const marked = await markDatabasesDeleting(
-      tx,
-      await artifactIdsOf(tx, { projectId: currentValues.id }),
-      actor
-    );
-
-    await tx
-      .delete(db.schema.project)
-      .where(
-        and(
-          eq(db.schema.project.id, currentValues.id),
-          eq(db.schema.project.organizationId, currentValues.organizationId)
-        )
+  const { marked: deleting, erasure } = await dbInstance.transaction(
+    async tx => {
+      // Before the project's rows go: its databases' objects live outside
+      // Postgres and must be emptied by the hourly purge, not forgotten.
+      const marked = await markDatabasesDeleting(
+        tx,
+        await artifactIdsOf(tx, { projectId: currentValues.id }),
+        actor
+      );
+      // And everything else outside Postgres: files, the assistant's drafts,
+      // error logs. Recorded now, while the ids can still be read.
+      const erasure = await recordErasure(
+        tx,
+        { projectId: currentValues.id },
+        currentValues.organizationId,
+        actor
       );
 
-    await tx
-      .update(db.schema.organization)
-      .set({
-        projectCount: sql`(${db.schema.organization.projectCount}::int - 1)::int`
-      })
-      .where(eq(db.schema.organization.id, currentValues.organizationId));
+      const removed = await tx
+        .delete(db.schema.project)
+        .where(
+          and(
+            eq(db.schema.project.id, currentValues.id),
+            eq(db.schema.project.organizationId, currentValues.organizationId)
+          )
+        )
+        .returning({ id: db.schema.project.id });
+      if (!removed.length) throw new Error('Project not found');
 
-    return marked;
-  });
+      await tx
+        .update(db.schema.organization)
+        .set({
+          projectCount: sql`(${db.schema.organization.projectCount}::int - 1)::int`
+        })
+        .where(eq(db.schema.organization.id, currentValues.organizationId));
+
+      return { marked, erasure };
+    }
+  );
 
   if (deleting.length) {
     c.executionCtx.waitUntil(notifyDatabasesDeleted(c, deleting, actor));
   }
+  c.executionCtx.waitUntil(startErasure(c, erasure));
 
   return c.json(currentValues);
 };

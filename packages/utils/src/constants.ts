@@ -2252,6 +2252,22 @@ const DATA_TRIGGER_RUN_HARD_CAP = 5_000_000;
 // A deleted database can be restored for this long before its storage is
 // freed.
 const DATA_DELETE_GRACE_DAYS = 7;
+
+// Deleting a project or organization: the rows go at once, and an hourly job
+// clears what lives elsewhere (files, exports, the assistant's drafts, the
+// databases after their grace period) and records when the last copy went.
+// The privacy policy promises 30 days; the databases' grace sets the pace.
+const DATA_ERASURE_SCOPE_PROJECT = 'PROJECT';
+const DATA_ERASURE_SCOPE_ORGANIZATION = 'ORGANIZATION';
+const DATA_ERASURE_STATUS_PENDING = 'PENDING';
+const DATA_ERASURE_STATUS_DONE = 'DONE';
+const DATA_ERASURE_BATCH = 10;
+const DATA_ERASURE_RETRY_MS = 60 * 60 * 1000;
+// A deletion stays open at least this long, cleaned again every hour: a sync
+// or an assistant turn running at delete time can still write for a while.
+const DATA_ERASURE_MIN_OPEN_MS = 24 * 60 * 60 * 1000;
+// A database still not emptied this long after its grace period is stuck.
+const DATA_ERASURE_STUCK_MS = 2 * 24 * 60 * 60 * 1000;
 // The change log entry `ganju data schema push` leaves: the tables come from
 // a developer's file, and their next push puts it back.
 const DATA_CHANGE_SCHEMA_PUSH = 'schema.push';
@@ -2773,6 +2789,14 @@ export const constants = {
   DATA_MAX_TABLES_PER_DATABASE,
   DATA_TRIGGER_RUN_HARD_CAP,
   DATA_DELETE_GRACE_DAYS,
+  DATA_ERASURE_SCOPE_PROJECT,
+  DATA_ERASURE_SCOPE_ORGANIZATION,
+  DATA_ERASURE_STATUS_PENDING,
+  DATA_ERASURE_STATUS_DONE,
+  DATA_ERASURE_BATCH,
+  DATA_ERASURE_RETRY_MS,
+  DATA_ERASURE_MIN_OPEN_MS,
+  DATA_ERASURE_STUCK_MS,
   DATA_CHANGE_SCHEMA_PUSH,
   DATA_PURGE_BATCH,
   DATA_ACTIVITY_THROTTLE_MS,
