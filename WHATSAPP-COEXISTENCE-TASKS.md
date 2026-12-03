@@ -58,6 +58,11 @@ Rules:
 Everything Ganju needs for the first business is built and in prod. What is
 left is checking and the business's own setup.
 
+Decision 2026-12-03: finish §17 end to end, the inbox on a real phone (§5)
+and the first business's acceptance test (§11), then onboard the next 3 to 5
+businesses by hand with the same §11 list each. Self-serve waits for Tech
+Provider (§12).
+
 ### Checks on dev
 
 - [x] §6 WhatsApp alert outside the 24-hour window, with the approved
@@ -93,6 +98,17 @@ left is checking and the business's own setup.
       last message and a **Needs a person** tag after a handoff; the status
       line says who answers.
 - [ ] §17 The move-your-number guide, end to end, with a number we own.
+- [x] §11 rehearsal on dev, 2026-12-03: a made-up marquesita shop built by
+      the Assistant recipe from one message (menu and orders tables, total,
+      save and delivered actions, email per order, instructions), then run
+      on the dev number from WhatsApp Web: order priced right and saved,
+      complaint handed off with no made-up promise, inbox reply arrived, bot
+      quiet until **Give back to the bot**, a team number marked the order
+      delivered. Found: the save action only matched exact menu names, so
+      the first real save failed ("Marquesita de Nutella con banano"); the
+      Assistant's own test used exact names and passed. Fixed by asking the
+      Assistant. Left to owners (decided 2026-12-03): they notice it on a
+      first test and ask the Assistant, as here; no rule in its prompt.
 
 - [x] §10 Set a business up in one step: built as a recipe in the
       Assistant's prompt (decided 2026-12-02), not a fixed template. The
