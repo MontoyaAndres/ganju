@@ -46,7 +46,7 @@ import {
 } from '@ganju/utils/dataApi';
 import {
   createAuth,
-  requestedMcpAudience,
+  ensureMcpResource,
   runOverageMetering,
   runRetentionPurge,
   runResourceSync,
@@ -154,10 +154,8 @@ app
       message: 'Too many authentication requests. Please wait a minute.'
     }),
     async c => {
-      // MCP clients name the artifact they want a token for via the RFC 8707
-      // `resource` parameter; it has to be admitted as a valid audience.
-      const auth = createAuth(c, await requestedMcpAudience(c));
-      return auth.handler(c.req.raw);
+      await ensureMcpResource(c);
+      return createAuth(c).handler(c.req.raw);
     }
   )
   .get('/me', UserMiddleware.verify, c => {
