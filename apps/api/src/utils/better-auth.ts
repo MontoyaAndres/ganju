@@ -30,6 +30,10 @@ export const createAuth = (c: Context) => {
     baseURL: apiUrl,
     basePath: '/auth',
     secret: utils.getEnv(c, 'JWT_SECRET')!,
+    // For accounts made by scripts/create-password-login.mjs, such as Meta's
+    // app reviewers, who can't pass Google's or GitHub's new-device checks.
+    // Nobody can sign up this way.
+    emailAndPassword: { enabled: true, disableSignUp: true },
     socialProviders: {
       google: {
         clientId: utils.getEnv(c, 'GOOGLE_CLIENT_ID')!,

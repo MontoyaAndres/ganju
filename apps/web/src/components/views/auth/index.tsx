@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
 import { UI } from '@ganju/ui';
 import { utils } from '@ganju/utils';
@@ -21,6 +21,29 @@ export const Auth = () => {
       provider,
       callbackURL: `${process.env.NEXT_PUBLIC_WEB_URL}${safeNext(router.query.next) ?? '/organization'}`
     });
+  };
+
+  // Only accounts created for app reviewers have a password, so the form is
+  // offered only on the link given to them.
+  const passwordLogin = router.query.review === '1';
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState(false);
+
+  const signInWithPassword = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!accepted || !email || !password) return;
+    setStatus('pending');
+    setPasswordError(false);
+    const { error } = await authClient.signIn.email({ email, password });
+    if (error) {
+      setPasswordError(true);
+      setStatus('idle');
+      return;
+    }
+    window.location.assign(
+      `${process.env.NEXT_PUBLIC_WEB_URL}${safeNext(router.query.next) ?? '/organization'}`
+    );
   };
 
   const disabled = status === 'pending' || !accepted;
@@ -51,6 +74,41 @@ export const Auth = () => {
             {t('signInGithub')}
           </UI.Button>
         </div>
+        {passwordLogin && (
+          <form
+            className="login-content-buttons"
+            onSubmit={signInWithPassword}
+            noValidate
+          >
+            <UI.Input
+              label={t('emailLabel')}
+              type="email"
+              name="email"
+              autoComplete="username"
+              value={email}
+              onChange={event => setEmail(event.target.value)}
+              disabled={status === 'pending'}
+            />
+            <UI.Input
+              label={t('passwordLabel')}
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={event => setPassword(event.target.value)}
+              error={passwordError}
+              helperText={passwordError ? t('signInPasswordFailed') : ''}
+              disabled={status === 'pending'}
+            />
+            <UI.Button
+              type="submit"
+              variant="contained"
+              disabled={disabled || !email || !password}
+            >
+              {t('signInPassword')}
+            </UI.Button>
+          </form>
+        )}
         <label className="terms-consent">
           <input
             type="checkbox"

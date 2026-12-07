@@ -27,6 +27,10 @@ const en = {
   subheadline: 'No Coding Needed',
   signInGoogle: 'Sign in with Google',
   signInGithub: 'Sign in with GitHub',
+  emailLabel: 'Email',
+  passwordLabel: 'Password',
+  signInPassword: 'Sign in',
+  signInPasswordFailed: 'Wrong email or password.',
 
   consentBefore: 'I have read and accept the ',
   consentTerms: 'Terms & Conditions',
@@ -53,6 +57,10 @@ export const AUTH: Catalog<AuthCopy> = {
     subheadline: 'Sin escribir código',
     signInGoogle: 'Entrar con Google',
     signInGithub: 'Entrar con GitHub',
+    emailLabel: 'Correo electrónico',
+    passwordLabel: 'Contraseña',
+    signInPassword: 'Entrar',
+    signInPasswordFailed: 'Correo o contraseña incorrectos.',
 
     consentBefore: 'He leído y acepto los ',
     consentTerms: 'Términos y Condiciones',

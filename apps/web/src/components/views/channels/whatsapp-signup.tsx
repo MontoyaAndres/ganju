@@ -132,7 +132,8 @@ export const WhatsappSignup = ({
             businessAccountId,
             phoneNumberId,
             coexistence,
-            llmId
+            llmId,
+            pageUrl: window.location.href
           })
         }
       });

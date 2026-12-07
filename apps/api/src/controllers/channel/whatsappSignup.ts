@@ -41,8 +41,54 @@ const CONNECT_BODY = z.object({
   phoneNumberId: z.string().regex(/^\d+$/).optional(),
   // Whether the window said the number came from the WhatsApp Business app.
   coexistence: z.boolean().optional(),
-  llmId: z.uuid().nullable().optional()
+  llmId: z.uuid().nullable().optional(),
+  // The page the window was opened from.
+  pageUrl: z.string().max(2000).optional()
 });
+
+// Meta ties a code to the redirect_uri of the dialog that issued it, and
+// which one the SDK's window used isn't documented: none, an empty one, or
+// the page. A code refused for that reason isn't spent, so each is tried.
+const pageRedirects = (pageUrl?: string, webUrl?: string): string[] => {
+  const candidates = [''];
+  try {
+    const page = new URL(pageUrl || '');
+    if (webUrl && page.origin === new URL(webUrl).origin) {
+      candidates.push(`${page.origin}${page.pathname}`, `${page.origin}/`);
+    }
+  } catch {
+    // No page sent, or not ours: only the empty one.
+  }
+  return [...new Set(candidates)];
+};
+
+const REDIRECT_MISMATCH = /redirect_uri|verification code/i;
+
+const exchangeCode = async (
+  app: { appId: string; appSecret: string },
+  code: string,
+  redirects: string[]
+) => {
+  const tokenPath = (redirectUri?: string) =>
+    `/oauth/access_token?${new URLSearchParams({
+      client_id: app.appId,
+      client_secret: app.appSecret,
+      code,
+      ...(redirectUri === undefined ? {} : { redirect_uri: redirectUri })
+    })}`;
+  let firstError: unknown;
+  for (const redirectUri of [undefined, ...redirects]) {
+    try {
+      return await graph(tokenPath(redirectUri));
+    } catch (error) {
+      firstError ??= error;
+      if (!REDIRECT_MISMATCH.test(String((error as Error)?.message))) {
+        throw error;
+      }
+    }
+  }
+  throw firstError;
+};
 
 const graph = async (
   path: string,
@@ -59,7 +105,10 @@ const graph = async (
   const data = (await response.json().catch(() => ({}))) as Record<string, any>;
   if (!response.ok || data.error) {
     throw new Error(
-      `Meta ${path.split('?')[0]}: ${data.error?.message || response.status}`
+      `Meta ${path.split('?')[0]}: ${data.error?.message || response.status}` +
+        (data.error?.code
+          ? ` (code ${data.error.code}/${data.error.error_subcode ?? '-'})`
+          : '')
     );
   }
   return data;
@@ -199,12 +248,10 @@ const connect = async (c: Context<AppEnv>) => {
   const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
   if (!apiUrl) throw new Error('Missing env: NEXT_PUBLIC_API_URL');
 
-  const exchanged = await graph(
-    `/oauth/access_token?${new URLSearchParams({
-      client_id: app.appId,
-      client_secret: app.appSecret,
-      code: body.code
-    })}`
+  const exchanged = await exchangeCode(
+    app,
+    body.code,
+    pageRedirects(body.pageUrl, utils.getEnv(c, 'NEXT_PUBLIC_WEB_URL'))
   );
   const accessToken = String(exchanged.access_token || '');
   if (!accessToken) throw new Error('Meta returned no access token.');
