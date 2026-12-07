@@ -159,6 +159,13 @@ latest version.
   after it fills the prompt's first variable.
 - **Send a voice note.** The bot transcribes it and answers as if it were typed.
   Notes longer than five minutes get a reply saying so instead.
+- **Send a photo or a document**, on a channel where you turned on **Read
+  photos and documents** (in the channel's **Overview**, one channel at a
+  time). The bot reads photos, PDFs (up to 30
+  pages) and text files of up to 10 MB, and answers from what they show or say,
+  together with anything written with them. Other files are kept for you but not
+  read, and the bot asks for a photo, a PDF or a message instead. It's off on
+  every channel until you turn it on.
 - **Confirm sensitive actions.** Before a tool changes something, the bot asks,
   with **Yes / No** buttons where the app has them, and only the person asked
   can answer.
@@ -184,6 +191,8 @@ Select one to read the thread:
 - the files the bot sent as attachments, and the **Sources** it cited (with the
   page number for PDFs);
 - tags like **Voice note** or **Daily limit reached**;
+- each photo or document a customer sent, with a short summary of what it is
+  about, or why the bot didn't read it; select it to open the file;
 - with customer memory on, what the bot **remembers about this customer**, with
   a **Forget** button;
 - **Pause the bot here**, or **Give back to the bot** while a person has the
@@ -227,7 +236,9 @@ Select **Take this chat** in a conversation and the bot stops answering that
 chat; you're the one answering it. It keeps every message the customer sends, so the thread stays
 whole, but replies to none of them. A voice note is still put into words, so
 you can read it in the conversation (up to 20 a day per customer, while your
-plan has messages left; a longer one shows as a voice note without text). Any messages it was waiting to answer are
+plan has messages left; a longer one shows as a voice note without text). With
+**Read photos and documents** on, photos and documents are read the same way,
+so you see what each one is about (also up to 20 a day per customer). Any messages it was waiting to answer are
 dropped too. The bot takes the chat back when you select **Give back to the
 bot**, or by itself after the hours set in **When a person steps in** pass
 with no word from the team.

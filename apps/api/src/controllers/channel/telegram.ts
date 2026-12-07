@@ -11,6 +11,7 @@ import type {
 import { getResourceHandler } from '@ganju/containers';
 
 import { runChannelTurn } from './runner';
+import { replyLanguage } from './language';
 import { resolveSlashPrompt } from './slashPrompt';
 import { startChannelLink } from './link';
 import { addOutcome, afterBotReply } from './health';
@@ -26,6 +27,7 @@ import type { VoiceNoteDownload } from './voiceNotes';
 import type {
   BufferedChannelMessage,
   BufferedVoiceNote,
+  BufferedChannelFile,
   ChannelBufferEnvelope
 } from '@ganju/utils';
 import type { AppEnv, Bindings } from '../../types';
@@ -55,6 +57,14 @@ interface TelegramIncomingMessage {
   // A voice note, or an audio file sent as music; either can carry a caption.
   voice?: TelegramAudioFile;
   audio?: TelegramAudioFile;
+  // A photo comes in several sizes, smallest first.
+  photo?: Array<{ file_id: string; file_size?: number }>;
+  document?: {
+    file_id: string;
+    file_name?: string;
+    mime_type?: string;
+    file_size?: number;
+  };
   caption?: string;
   caption_entities?: TelegramMessageEntity[];
 }
@@ -77,6 +87,29 @@ const inboundVoice = (
         mimeType: file.mime_type || null,
         size: file.file_size ?? null,
         durationSeconds: file.duration ?? null
+      }
+    : null;
+};
+
+// A photo (its largest size) or a document a customer sent.
+const inboundFile = (
+  message: TelegramIncomingMessage
+): BufferedChannelFile | null => {
+  const photo = message.photo?.[message.photo.length - 1];
+  if (photo?.file_id) {
+    return {
+      ref: photo.file_id,
+      mimeType: 'image/jpeg',
+      size: photo.file_size ?? null
+    };
+  }
+  const document = message.document;
+  return document?.file_id
+    ? {
+        ref: document.file_id,
+        mimeType: document.mime_type || null,
+        size: document.file_size ?? null,
+        name: document.file_name || null
       }
     : null;
 };
@@ -126,11 +159,14 @@ export const handleTelegramWebhook = async (c: Context<AppEnv>) => {
   const update: TelegramUpdate = await c.req.json();
   const incoming = update.message;
   const voice = incoming ? inboundVoice(incoming) : null;
-  if (!incoming?.chat || (!incoming.text && !voice)) {
+  const sent = incoming && !voice ? inboundFile(incoming) : null;
+  const file =
+    sent && utils.resolveReadFilesEnabled(channelRow.config) ? sent : null;
+  if (!incoming?.chat || (!incoming.text && !voice && !file)) {
     return c.json({ ok: true });
   }
-  // A voice note's caption stands in for its text: it is what can mention
-  // the bot in a group, and what is said alongside the audio.
+  // A voice note's or a file's caption stands in for its text: it is what
+  // can mention the bot in a group, and what is said alongside it.
   const message: TelegramIncomingMessage = incoming.text
     ? incoming
     : {
@@ -171,9 +207,8 @@ export const handleTelegramWebhook = async (c: Context<AppEnv>) => {
 
   const cleanText = stripBotMention(message.text || '', botMeta?.username);
 
-  const slashCommand = voice
-    ? null
-    : parseSlashCommand(message, botMeta?.username);
+  const slashCommand =
+    voice || file ? null : parseSlashCommand(message, botMeta?.username);
 
   if (slashCommand?.name === utils.constants.BOT_COMMAND_LINK) {
     // The link code must never be posted in a group — anyone who reads it
@@ -234,7 +269,8 @@ export const handleTelegramWebhook = async (c: Context<AppEnv>) => {
     receivedAt: Date.now(),
     immediate: !!promptMatch,
     command: promptMatch,
-    voice
+    voice,
+    file
   };
 
   if (await bufferChannelMessage(c, channelRow.config, envelope, buffered)) {
@@ -290,9 +326,9 @@ export const handleTelegramDebouncedBatch = async (
 // bot token in the URL.
 const downloadTelegramVoiceNote =
   (botToken: string): VoiceNoteDownload =>
-  async voice => {
+  async (media, maxBytes) => {
     const response = await fetch(
-      `${utils.constants.TELEGRAM_API_BASE}/bot${botToken}/getFile?file_id=${encodeURIComponent(voice.ref)}`
+      `${utils.constants.TELEGRAM_API_BASE}/bot${botToken}/getFile?file_id=${encodeURIComponent(media.ref)}`
     );
     const data = (await response.json().catch(() => ({}))) as {
       ok?: boolean;
@@ -306,7 +342,10 @@ const downloadTelegramVoiceNote =
     }
     return fetchVoiceNoteAudio(
       `${utils.constants.TELEGRAM_API_BASE}/file/bot${botToken}/${data.result.file_path}`,
-      [new URL(utils.constants.TELEGRAM_API_BASE).hostname]
+      [new URL(utils.constants.TELEGRAM_API_BASE).hostname],
+      undefined,
+      maxBytes,
+      utils.bareMimeType(media.mimeType) === 'text/html'
     );
   };
 
@@ -378,7 +417,19 @@ const runTelegramTurnAndReply = async (
         messageId: replyToMessageId
       }
     });
-    replyText = `Sorry, something went wrong while processing your message (ref: ${refId}). The team has been notified.`;
+    replyText = utils.channelErrorNotice(
+      await replyLanguage(
+        db.create(c),
+        {
+          channelId: channelRow.id,
+          externalId: envelope.externalConversationId
+        },
+        userMessages.map(message => message.text).reverse(),
+        (envelope.participantMetadata as { languageCode?: string } | null)
+          ?.languageCode
+      ),
+      refId
+    );
   }
 
   const chunks = chunkMessage(replyText);

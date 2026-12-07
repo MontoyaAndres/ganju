@@ -13,6 +13,8 @@ import type { ConversationOrigin, HandoffRecord } from '@ganju/utils';
 
 import { collectSources, selectCitedSources } from './sources';
 import { transcribeVoiceNotes } from './voiceNotes';
+import { markChannelFileSkipped, readChannelFiles } from './channelFiles';
+import { replyLanguage } from './language';
 import { replaceBufferedBatchRows } from './debounce';
 import { extractToolText } from './toolText';
 import {
@@ -34,8 +36,11 @@ import type {
 } from '../../utils';
 import type { AppEnv } from '../../types';
 import type { VoiceNoteDownload, VoiceNoteTranscribers } from './voiceNotes';
+import type { ChannelFileReaders } from './channelFiles';
 import type {
   BufferedVoiceNote,
+  BufferedChannelFile,
+  ChannelFileRecord,
   ChannelNotifier,
   PendingToolConfirmation,
   PendingToolConfirmations,
@@ -152,6 +157,9 @@ export interface RunUserMessage {
   metadata?: Record<string, unknown> | null;
   // Audio sent with the message, transcribed by the turn when it runs.
   voice?: BufferedVoiceNote | null;
+  // An image or document sent with the message, read by the turn when the
+  // project has file reading on.
+  file?: BufferedChannelFile | null;
   // Where the chat came from, when the platform said so on this message.
   origin?: ConversationOrigin | null;
 }
@@ -177,8 +185,8 @@ interface RunOptions {
   // (the daily-limit notice). Falls back to what the participant metadata
   // carries (Telegram's language_code, Discord's locale).
   locale?: string | null;
-  // How this platform fetches a voice note's audio. Without it voice notes
-  // are recorded but not transcribed.
+  // How this platform fetches a voice note's audio, and a file a customer
+  // sent. Without it neither is downloaded.
   downloadVoiceNote?: VoiceNoteDownload;
   // False for the owner's test chat, which is billed as assistant credits
   // from the tokens it used rather than as a channel message.
@@ -450,6 +458,29 @@ const runTurn = async (
     ? utils.constants.SHARED_KEY_MAX_TOOL_LOOPS
     : utils.constants.MAX_TOOL_LOOPS;
 
+  // The fixed lines the runner writes itself, and the summary of a file the
+  // customer sent, are in the language the customer writes in; what the
+  // platform says about them (their app's language, their number's country)
+  // only when their messages don't tell. Worked out when one is written:
+  // most turns need neither.
+  const participantMeta = (options.participantMetadata || {}) as {
+    languageCode?: unknown;
+    locale?: unknown;
+  };
+  let localeLoad: Promise<string> | null = null;
+  const getLocale = () =>
+    (localeLoad ??= replyLanguage(
+      dbInstance,
+      { conversationId: conversation.id },
+      options.userMessages.map(message => message.text).reverse(),
+      options.locale ??
+        (typeof participantMeta.languageCode === 'string'
+          ? participantMeta.languageCode
+          : typeof participantMeta.locale === 'string'
+            ? participantMeta.locale
+            : null)
+    ));
+
   // Whether this turn reaches the model at all, decided before anything is
   // paid for: a voice note is only transcribed for a turn that will run, or
   // for the person who has the chat.
@@ -488,28 +519,60 @@ const runTurn = async (
     (await pausedVoiceNotesToday(dbInstance, participant.id)) <
       PAUSED_VOICE_NOTES_PER_DAY;
 
-  // A re-sent batch whose earlier hand-off already transcribed a note gets
-  // that transcript back: it was paid for and counted then.
+  // Files are read only on a channel that has it on; turned off since the
+  // message came in, a file is recorded as sent and left alone.
+  const readFilesOn = utils.resolveReadFilesEnabled(channelRow.config);
+  // Like voice notes: the person who has the chat sees what a file is about,
+  // within a daily count per customer, since no turn runs to bound it.
+  const readFilesForPerson =
+    personHandling &&
+    readFilesOn &&
+    messageCap.allowed &&
+    !messageCap.noPlan &&
+    !overSharedHardCap &&
+    options.userMessages.some(message => message.file) &&
+    (await pausedFilesToday(dbInstance, participant.id)) <
+      utils.CHANNEL_FILE_PAUSED_PER_DAY;
+
+  // A re-sent batch whose earlier hand-off already transcribed a note or
+  // read a file gets that back: it was paid for and counted then.
   const priorTranscripts = c.get('bufferBatchTranscripts') || {};
+  const priorFor = (message: RunUserMessage) =>
+    message.externalMessageId
+      ? priorTranscripts[message.externalMessageId]
+      : undefined;
   const reused = options.userMessages.map(
-    message =>
-      !!message.voice &&
-      !!message.externalMessageId &&
-      !!priorTranscripts[message.externalMessageId]
+    message => !!message.voice && !!priorFor(message)?.voiceNote
+  );
+  const reusedFile = options.userMessages.map(
+    message => !!message.file && !!priorFor(message)?.file
   );
   const pendingMessages = options.userMessages.map(
     (message, i): RunUserMessage => {
-      if (!reused[i]) return message;
-      const prior = priorTranscripts[message.externalMessageId as string];
-      return {
-        ...message,
-        text: prior.text,
-        voice: null,
-        metadata: {
-          ...message.metadata,
-          [utils.VOICE_NOTE_METADATA_KEY]: prior.voiceNote
-        }
-      };
+      const prior = priorFor(message);
+      let next = message;
+      if (reused[i] && prior?.voiceNote) {
+        next = {
+          ...next,
+          text: prior.text,
+          voice: null,
+          metadata: {
+            ...next.metadata,
+            [utils.VOICE_NOTE_METADATA_KEY]: prior.voiceNote
+          }
+        };
+      }
+      if (reusedFile[i] && prior?.file) {
+        next = {
+          ...next,
+          file: null,
+          metadata: {
+            ...next.metadata,
+            [utils.CHANNEL_FILE_METADATA_KEY]: prior.file
+          }
+        };
+      }
+      return next;
     }
   );
 
@@ -525,7 +588,7 @@ const runTurn = async (
         )
       : null;
   const skipped = () => pendingMessages.map(markVoiceNoteSkipped);
-  const userMessages: RunUserMessage[] = !transcribing
+  const heardMessages: RunUserMessage[] = !transcribing
     ? skipped()
     : willRun
       ? await transcribing
@@ -538,10 +601,68 @@ const runTurn = async (
           )
         ]);
 
+  // Files are downloaded and kept for the team whenever the project reads
+  // them and someone will see the chat; a model reads them when the turn
+  // runs, or for the person, within their daily count.
+  const filesSkipped = () => heardMessages.map(markChannelFileSkipped);
+  const filesDue = heardMessages.some(message => message.file);
+  const readingFiles =
+    filesDue &&
+    readFilesOn &&
+    options.downloadVoiceNote &&
+    (willRun || personHandling)
+      ? readChannelFiles(
+          c,
+          {
+            channel: channelRow,
+            organizationId: projectRow.organizationId,
+            projectId: projectRow.id,
+            conversationId: conversation.id,
+            locale: await getLocale(),
+            read: willRun || readFilesForPerson,
+            // The person is waiting to see the message, not for an answer.
+            readWithinMs: willRun ? undefined : PAUSED_TRANSCRIPTION_MS
+          },
+          heardMessages,
+          options.downloadVoiceNote,
+          channelFileReaders(c, llmRow, apiKeyPlain, onSharedKey)
+        )
+      : null;
+  const userMessages: RunUserMessage[] = !filesDue
+    ? heardMessages
+    : !readingFiles
+      ? filesSkipped()
+      : willRun
+        ? await readingFiles
+        : // The reader keeps its own time for the model. This only stops a
+          // download that never ends from holding the message back.
+          await Promise.race([
+            readingFiles.catch(filesSkipped),
+            new Promise<RunUserMessage[]>(resolve =>
+              setTimeout(
+                () => resolve(filesSkipped()),
+                PAUSED_TRANSCRIPTION_MS * 2
+              )
+            )
+          ]);
+  const fileRecords = userMessages
+    .map(message => utils.readChannelFileRecord(message.metadata))
+    .filter((file): file is ChannelFileRecord => !!file);
+
   // What the model is asked to answer: every buffered fragment as one user
-  // turn. Recorded separately below, so the audit trail keeps the fragments
-  // while the model sees a single coherent question.
-  const mergedUserText = utils.joinBufferedMessages(userMessages);
+  // turn, with what any file in it contains. Recorded separately below, so
+  // the audit trail keeps the fragments while the model sees a single
+  // coherent question.
+  const mergedUserText = utils.joinBufferedMessages(
+    userMessages.map(message => ({
+      text: utils.channelMessageModelText(message.text, message.metadata)
+    }))
+  );
+  // What the customer wrote (or said), without the files.
+  const typedUserText = utils.joinBufferedMessages(userMessages);
+  // Nothing the bot could answer from: no words, and no file it could read.
+  const nothingToAnswer =
+    !typedUserText.trim() && !fileRecords.some(file => file.read);
 
   // Present when the turn came from the message buffer. Written on the turn's
   // rows so a re-sent batch can be told apart from a new one.
@@ -595,11 +716,18 @@ const runTurn = async (
       .returning();
     await tx
       .transaction(savepoint =>
-        Plan.incrementVoiceNoteUsage(
-          savepoint,
-          projectRow.organizationId,
-          userMessages.filter((_, i) => !reused[i])
-        )
+        Promise.all([
+          Plan.incrementVoiceNoteUsage(
+            savepoint,
+            projectRow.organizationId,
+            userMessages.filter((_, i) => !reused[i])
+          ),
+          Plan.incrementChannelFileUsage(
+            savepoint,
+            projectRow.organizationId,
+            userMessages.filter((_, i) => !reusedFile[i])
+          )
+        ])
       )
       .catch(() => undefined);
     return rows;
@@ -722,8 +850,7 @@ const runTurn = async (
 
   if (!messageCap.allowed) {
     return {
-      assistantText:
-        'This assistant is temporarily unavailable. Please check back later.',
+      assistantText: utils.assistantUnavailableNotice(await getLocale()),
       conversationId: conversation.id,
       userMessageId: userMessage.id,
       assistantMessageId: '',
@@ -753,8 +880,7 @@ const runTurn = async (
   // (Settings › Billing) instead.
   if (overSharedHardCap) {
     return {
-      assistantText:
-        'This assistant is temporarily unavailable. Please check back later.',
+      assistantText: utils.assistantUnavailableNotice(await getLocale()),
       conversationId: conversation.id,
       userMessageId: userMessage.id,
       assistantMessageId: '',
@@ -766,19 +892,6 @@ const runTurn = async (
     };
   }
 
-  // The fixed lines below are written by the runner, not the model, in the
-  // participant's language where the platform says it.
-  const participantMeta = (options.participantMetadata || {}) as {
-    languageCode?: unknown;
-    locale?: unknown;
-  };
-  const locale =
-    options.locale ??
-    (typeof participantMeta.languageCode === 'string'
-      ? participantMeta.languageCode
-      : typeof participantMeta.locale === 'string'
-        ? participantMeta.locale
-        : null);
   const fixedReply = (assistantText: string, assistantMessageId: string) => ({
     assistantText,
     assistantMessageId,
@@ -796,7 +909,7 @@ const runTurn = async (
   // bot stays quiet until the oldest reply in the window ages out. Nothing here
   // is billed: no model runs and the message budget isn't touched.
   if (overParticipantLimit) {
-    const notice = utils.participantLimitNotice(locale);
+    const notice = utils.participantLimitNotice(await getLocale());
     const noticeId = await claimParticipantLimitNotice(
       dbInstance,
       participant.id,
@@ -825,14 +938,11 @@ const runTurn = async (
           { transcribed?: unknown; tooLong?: unknown } | undefined
     )
     .filter(Boolean);
-  if (
-    !mergedUserText.trim() &&
-    voiceNotes.some(note => note?.transcribed === false)
-  ) {
+  if (nothingToAnswer && voiceNotes.some(note => note?.transcribed === false)) {
     const tooLong = voiceNotes.some(note => note?.tooLong === true);
     const notice = tooLong
-      ? utils.voiceNoteTooLongNotice(locale)
-      : utils.voiceNoteUnreadableNotice(locale);
+      ? utils.voiceNoteTooLongNotice(await getLocale())
+      : utils.voiceNoteUnreadableNotice(await getLocale());
     const [noticeRow] = await dbInstance
       .insert(db.schema.channelMessage)
       .values({
@@ -851,6 +961,41 @@ const runTurn = async (
     return fixedReply(notice, noticeRow.id);
   }
 
+  // Only files the bot couldn't read, and nothing typed: say so, and which
+  // files it can read when that was the trouble. Recorded, not billed.
+  if (nothingToAnswer && fileRecords.length > 0) {
+    // Files the bot never tried to open (reading was turned off after they
+    // came in): nothing is said, as before files were read at all.
+    if (fileRecords.every(file => file.skipped)) {
+      return { ...fixedReply('', ''), silent: true };
+    }
+    const unsupported = fileRecords.some(file => file.unsupported);
+    const tooLarge = fileRecords.some(file => file.tooLarge);
+    const notice = unsupported
+      ? utils.channelFileUnsupportedNotice(await getLocale())
+      : tooLarge
+        ? utils.channelFileTooLargeNotice(await getLocale())
+        : utils.channelFileUnreadableNotice(await getLocale());
+    const [noticeRow] = await dbInstance
+      .insert(db.schema.channelMessage)
+      .values({
+        role: utils.constants.ROLE_MESSAGE_ASSISTANT,
+        content: notice,
+        conversationId: conversation.id,
+        participantId: participant.id,
+        metadata: {
+          [utils.CHANNEL_FILE_UNREADABLE_METADATA_KEY]: unsupported
+            ? 'unsupported'
+            : tooLarge
+              ? 'too_large'
+              : true,
+          ...(bufferBatchId ? { bufferBatchId } : {})
+        }
+      })
+      .returning({ id: db.schema.channelMessage.id });
+    return fixedReply(notice, noticeRow.id);
+  }
+
   // A sensitive call this participant was asked to confirm last turn. It is
   // claimed now whatever the reply says — a yes runs it, anything else drops
   // it — so a question is answered at most once. Claimed by id, so a buffer
@@ -860,7 +1005,7 @@ const runTurn = async (
     conversation,
     participant.id,
     // A slash command is a new request, never an answer.
-    !options.promptId && utils.isConfirmationReply(mergedUserText)
+    !options.promptId && utils.isConfirmationReply(typedUserText)
   );
   const confirmedCalls =
     answered?.outcome === 'confirmed' ? answered.calls : [];
@@ -885,25 +1030,26 @@ const runTurn = async (
   // Paired with the manifest read above, which the turn would otherwise wait on
   // separately: history is on the critical path either way, so attribution for
   // custom tools costs no extra latency.
-  const [history, customCodeVersions] = await Promise.all([
-    loadRecentHistory(
-      dbInstance,
-      conversation.id,
-      historyLimit,
-      new Set(userMessageRows.map(row => row.id))
-    ),
-    customCodeVersionIds.length > 0
-      ? dbInstance
-          .select({
-            id: db.schema.artifactToolVersion.id,
-            tools: db.schema.artifactToolVersion.tools
-          })
-          .from(db.schema.artifactToolVersion)
-          .where(
-            inArray(db.schema.artifactToolVersion.id, customCodeVersionIds)
-          )
-      : Promise.resolve([] as Array<{ id: string; tools: unknown }>)
-  ]);
+  const [{ history, readFile: historyReadFile }, customCodeVersions] =
+    await Promise.all([
+      loadRecentHistory(
+        dbInstance,
+        conversation.id,
+        historyLimit,
+        new Set(userMessageRows.map(row => row.id))
+      ),
+      customCodeVersionIds.length > 0
+        ? dbInstance
+            .select({
+              id: db.schema.artifactToolVersion.id,
+              tools: db.schema.artifactToolVersion.tools
+            })
+            .from(db.schema.artifactToolVersion)
+            .where(
+              inArray(db.schema.artifactToolVersion.id, customCodeVersionIds)
+            )
+        : Promise.resolve([] as Array<{ id: string; tools: unknown }>)
+    ]);
 
   const customCodeToolsByVersionId = new Map(
     customCodeVersions.map(v => [v.id, v.tools])
@@ -1142,10 +1288,15 @@ const runTurn = async (
   // Whether a tool brought outside content in during this turn. A turn soon
   // after one that did is treated the same: the reply built on that content
   // is in the history this turn reads.
-  let readUntrusted = false;
-  const untrustedCarried = utils.conversationReadUntrustedRecently(
-    conversation.metadata
-  );
+  // A file the customer sent is outside content like a tool's: text in a
+  // photo or a PDF was written by whoever made it.
+  let readUntrusted = fileRecords.some(file => file.read && !!file.content);
+  // A file replayed from history is content from an earlier turn, however
+  // long ago it came in and whoever had the chat then: sensitive calls ask
+  // first, and the chat can still go to a person.
+  const untrustedCarried =
+    historyReadFile ||
+    utils.conversationReadUntrustedRecently(conversation.metadata);
   // The database's schema, read once and only when the model calls
   // data-write: the hold rule needs each column's minimum. Unreadable, the
   // rule falls back to ids alone, which holds more, never less.
@@ -1518,7 +1669,13 @@ const runTurn = async (
     if (chain.requireToolConfirmation && sensitiveToolNames.size > 0) {
       contextParts.push(utils.constants.TOOL_CONFIRMATION_SYSTEM_NOTE);
     }
-    if (llmTools.length > 0) {
+    // Also for a file in the turn or its history, which arrives marked.
+    if (
+      llmTools.length > 0 ||
+      messages.some(message =>
+        message.content.includes(`<${utils.UNTRUSTED_CONTENT_TAG} `)
+      )
+    ) {
       contextParts.push(utils.UNTRUSTED_CONTENT_NOTE);
     }
     if (origin) contextParts.push(utils.formatOriginPrompt(origin));
@@ -2400,6 +2557,51 @@ const voiceNoteTranscribers = (
 const PAUSED_VOICE_NOTES_PER_DAY = 20;
 const PAUSED_TRANSCRIPTION_MS = 30_000;
 
+// Who reads this channel's files: the organization's own key when it is a
+// Gemini key, with ours behind it if that call fails; ours otherwise.
+const channelFileReaders = (
+  c: Context<AppEnv>,
+  llmRow: ResolvedLlm['row'],
+  apiKey: string,
+  onSharedKey: boolean
+): ChannelFileReaders => {
+  const platformKey = utils.getEnv(c, 'EMBEDDING_API_KEY');
+  const platform = platformKey
+    ? { apiKey: platformKey, paidBy: 'platform' as const }
+    : null;
+  if (!onSharedKey && llmRow.provider === utils.constants.LLM_PROVIDER_GOOGLE) {
+    return {
+      primary: { apiKey, paidBy: 'organization' },
+      fallback: platform
+    };
+  }
+  return { primary: platform, fallback: null };
+};
+
+// Files read for the person who has the chat, from one customer in the
+// last day.
+const pausedFilesToday = async (
+  dbInstance: ReturnType<typeof db.create>,
+  participantId: string
+): Promise<number> => {
+  const [row] = await dbInstance
+    .select({ n: sql<number>`count(*)::int` })
+    .from(db.schema.channelMessage)
+    .where(
+      and(
+        eq(db.schema.channelMessage.participantId, participantId),
+        eq(db.schema.channelMessage.role, utils.constants.ROLE_MESSAGE_USER),
+        sql`(${db.schema.channelMessage.metadata}->>${PERSON_HANDLED_METADATA_KEY}) = 'true'`,
+        sql`(${db.schema.channelMessage.metadata}->${utils.CHANNEL_FILE_METADATA_KEY}->>'read') = 'true'`,
+        gt(
+          db.schema.channelMessage.createdAt,
+          new Date(Date.now() - 24 * 60 * 60 * 1000)
+        )
+      )
+    );
+  return row?.n ?? 0;
+};
+
 const pausedVoiceNotesToday = async (
   dbInstance: ReturnType<typeof db.create>,
   participantId: string
@@ -2443,7 +2645,7 @@ const loadRecentHistory = async (
   conversationId: string,
   limit: number,
   excludeIds: Set<string>
-): Promise<LlmMessage[]> => {
+): Promise<{ history: LlmMessage[]; readFile: boolean }> => {
   // Over-fetch by the number of excluded rows so dropping them still leaves a
   // full `limit` of prior context.
   //
@@ -2467,8 +2669,11 @@ const loadRecentHistory = async (
         (r.role === utils.constants.ROLE_MESSAGE_USER ||
           r.role === utils.constants.ROLE_MESSAGE_ASSISTANT) &&
         // A voice note that couldn't be read left an empty row; some
-        // providers refuse an empty message.
-        !!r.content?.trim() &&
+        // providers refuse an empty message. A file alone is replayed as
+        // what it contained.
+        (!!r.content?.trim() ||
+          (r.role === utils.constants.ROLE_MESSAGE_USER &&
+            !!utils.readChannelFileRecord(r.metadata))) &&
         // The daily-limit notice wasn't the model's answer; left in, the
         // model apologizes for it once the customer is answered again.
         !(r.metadata as Record<string, unknown> | null)?.[
@@ -2484,7 +2689,9 @@ const loadRecentHistory = async (
       role: r.role as 'user' | 'assistant',
       content: sentBy(
         r.metadata,
-        withoutConfirmationSummary(r.content || '', r.metadata)
+        r.role === utils.constants.ROLE_MESSAGE_USER
+          ? utils.channelMessageModelText(r.content || '', r.metadata)
+          : withoutConfirmationSummary(r.content || '', r.metadata)
       )
     });
     // Messages a person on the team took care of: the bot didn't answer
@@ -2504,7 +2711,14 @@ const loadRecentHistory = async (
       history.push({ role: 'assistant', content: FAILED_TURN_NOTE });
     }
   });
-  return history;
+  return {
+    history,
+    readFile: kept.some(
+      r =>
+        r.role === utils.constants.ROLE_MESSAGE_USER &&
+        utils.channelMessageHasFileContent(r.metadata)
+    )
+  };
 };
 
 // A message a function or a trigger sent ("your order is ready"): the

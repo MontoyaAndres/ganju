@@ -11,6 +11,7 @@ import type {
 import { getResourceHandler } from '@ganju/containers';
 
 import { hasOpenConfirmation, runChannelTurn } from './runner';
+import { replyLanguage } from './language';
 import { resolveSlashPrompt } from './slashPrompt';
 import { bufferChannelMessage, toRunUserMessages } from './debounce';
 import { fetchVoiceNoteAudio } from './voiceNotes';
@@ -25,6 +26,7 @@ import type { VoiceNoteDownload } from './voiceNotes';
 import type {
   BufferedChannelMessage,
   BufferedVoiceNote,
+  BufferedChannelFile,
   ChannelBufferEnvelope
 } from '@ganju/utils';
 import type { AppEnv, Bindings } from '../../types';
@@ -406,7 +408,19 @@ const runDiscordTurn = async (
       }
     });
     return {
-      replyText: `Sorry, something went wrong while processing your message (ref: ${refId}). The team has been notified.`,
+      replyText: utils.channelErrorNotice(
+        await replyLanguage(
+          db.create(c),
+          {
+            channelId: channelRow.id,
+            externalId: options.externalConversationId
+          },
+          options.userMessages.map(message => message.text).reverse(),
+          (options.participantMetadata as { locale?: string } | undefined)
+            ?.locale
+        ),
+        refId
+      ),
       attachments: [],
       sourceButtons: [],
       confirmation: null
@@ -428,6 +442,13 @@ interface IngestBody {
       contentType: string | null;
       size: number | null;
       durationSeconds?: number | null;
+    } | null;
+    // A photo or document attachment, by its CDN URL.
+    file?: {
+      url: string;
+      contentType: string | null;
+      size: number | null;
+      name: string | null;
     } | null;
     botUserId: string | null;
     author: {
@@ -487,7 +508,18 @@ export const handleDiscordIngest = async (c: Context<AppEnv>) => {
         durationSeconds: message.voice.durationSeconds ?? null
       }
     : null;
-  const slashCommand = voice ? null : parseSlashCommandText(cleanText);
+  const file: BufferedChannelFile | null =
+    !voice &&
+    message.file?.url &&
+    utils.resolveReadFilesEnabled(channelRow.config)
+      ? {
+          ref: message.file.url,
+          mimeType: message.file.contentType,
+          size: message.file.size,
+          name: message.file.name
+        }
+      : null;
+  const slashCommand = voice || file ? null : parseSlashCommandText(cleanText);
 
   if (slashCommand?.name === utils.constants.BOT_COMMAND_LINK) {
     // A link code must never be posted where others can read it — DMs only.
@@ -509,7 +541,9 @@ export const handleDiscordIngest = async (c: Context<AppEnv>) => {
   }
 
   // A bare @mention with no text and no command — nothing to act on.
-  if (!cleanText && !slashCommand && !voice) return c.json({ ok: true });
+  if (!cleanText && !slashCommand && !voice && !file) {
+    return c.json({ ok: true });
+  }
 
   const promptMatch = slashCommand
     ? await resolveSlashPrompt(c, channelRow.artifactId, slashCommand)
@@ -543,7 +577,8 @@ export const handleDiscordIngest = async (c: Context<AppEnv>) => {
     receivedAt: Date.now(),
     immediate: !!promptMatch,
     command: promptMatch,
-    voice
+    voice,
+    file
   };
 
   if (await bufferChannelMessage(c, channelRow.config, envelope, buffered)) {
@@ -599,11 +634,14 @@ export const handleDiscordDebouncedBatch = async (
 
 // Voice messages are attachments on Discord's CDN, behind signed URLs that
 // need no token.
-const downloadDiscordVoiceNote: VoiceNoteDownload = voice =>
-  fetchVoiceNoteAudio(voice.ref, [
-    'cdn.discordapp.com',
-    'media.discordapp.net'
-  ]);
+const downloadDiscordVoiceNote: VoiceNoteDownload = (media, maxBytes) =>
+  fetchVoiceNoteAudio(
+    media.ref,
+    ['cdn.discordapp.com', 'media.discordapp.net'],
+    undefined,
+    maxBytes,
+    utils.bareMimeType(media.mimeType) === 'text/html'
+  );
 
 // The newest slash-command interaction in the batch still waiting on its
 // deferred response. When there is one, the batch is answered by editing it —

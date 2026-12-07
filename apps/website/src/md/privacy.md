@@ -436,7 +436,7 @@ automatic limits:
 | --- | --- |
 | Detailed MCP request logs (tool arguments and results) | **90 days** |
 | Error logs | **90 days** |
-| Channel message history | **365 days** |
+| Channel message history, including photos and documents customers send | **365 days** |
 | Execution audit records | **365 days** |
 | Assistant (builder) conversations | **90 days** after the last message; tool results in them (test output, logs, data rows, page text) are removed after **30 days**. Summaries of applied changes are kept |
 | Expired sessions | Purged after **30 days** |

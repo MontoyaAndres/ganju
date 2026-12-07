@@ -10,9 +10,10 @@ import type {
 import { getResourceHandler } from '@ganju/containers';
 
 import { runChannelTurn } from './runner';
+import { replyLanguage } from './language';
 import { resolveSlashPrompt } from './slashPrompt';
 import { bufferChannelMessage, toRunUserMessages } from './debounce';
-import { VoiceNoteTooLong } from './voiceNotes';
+import { MediaTooLarge, readCappedBody } from './voiceNotes';
 import { markdownToWhatsapp } from '../../utils';
 import { notifyStoppedTemplates } from '../../utils/whatsappTemplates';
 import { startChannelLink } from './link';
@@ -24,6 +25,7 @@ import type { ParsedSlashCommand } from './slashPrompt';
 import type {
   BufferedChannelMessage,
   BufferedVoiceNote,
+  BufferedChannelFile,
   ChannelBufferEnvelope
 } from '@ganju/utils';
 import type { WhatsappTemplateTransition } from '@ganju/db';
@@ -68,6 +70,13 @@ interface WhatsappInboundMessage {
   text?: { body?: string };
   // A voice note (`voice: true`) or a forwarded audio file.
   audio?: { id?: string; mime_type?: string; voice?: boolean };
+  image?: { id?: string; mime_type?: string; caption?: string };
+  document?: {
+    id?: string;
+    mime_type?: string;
+    filename?: string;
+    caption?: string;
+  };
   // A tap on a reply button — the Yes/No under a confirmation question.
   interactive?: {
     type?: string;
@@ -103,6 +112,27 @@ const inboundVoice = (
   message.type === 'audio' && message.audio?.id
     ? { ref: message.audio.id, mimeType: message.audio.mime_type || null }
     : null;
+
+// A photo or document a customer sent, with the caption typed under it.
+const inboundFile = (
+  message: WhatsappInboundMessage
+): { file: BufferedChannelFile; caption: string } | null => {
+  const media =
+    message.type === 'image'
+      ? message.image
+      : message.type === 'document'
+        ? message.document
+        : null;
+  if (!media?.id) return null;
+  return {
+    file: {
+      ref: media.id,
+      mimeType: media.mime_type || null,
+      name: message.document?.filename || null
+    },
+    caption: media.caption || ''
+  };
+};
 
 interface WhatsappWebhookValue {
   event?: string;
@@ -314,11 +344,15 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
   const value = utils.whatsappMessageChange(payload, credentials.phoneNumberId);
 
   const message = value?.messages?.[0];
-  // Only react to inbound text, voice notes and confirmation-button taps —
-  // ignore status receipts and the media/interactive types we don't render.
-  const text = message ? inboundText(message) : null;
+  // Only react to inbound text, voice notes, confirmation-button taps, and
+  // photos and documents where the project reads them — ignore status
+  // receipts and the media/interactive types we don't render.
   const voice = message ? inboundVoice(message) : null;
-  if (!message || (!text && !voice)) {
+  const sent = message ? inboundFile(message) : null;
+  const file =
+    sent && utils.resolveReadFilesEnabled(channelRow.config) ? sent : null;
+  const text = message ? inboundText(message) || file?.caption || null : null;
+  if (!message || (!text && !voice && !file)) {
     return c.json({ ok: true });
   }
 
@@ -346,6 +380,7 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
       messageId: message.id,
       text: text || '',
       voice,
+      file: file?.file ?? null,
       displayName,
       origin: utils.originFromWhatsappReferral(message.referral, new Date())
     }).catch(err =>
@@ -490,6 +525,7 @@ interface IncomingWhatsappMessage {
   messageId: string;
   text: string;
   voice: BufferedVoiceNote | null;
+  file: BufferedChannelFile | null;
   displayName: string;
   origin: ConversationOrigin | null;
 }
@@ -512,7 +548,9 @@ const processWhatsappMessage = async (
   const cleanText = message.text.trim();
   // With a person on the chat a command is kept as a plain message for them.
   const slashCommand =
-    message.voice || personHandling ? null : parseSlashCommandText(cleanText);
+    message.voice || message.file || personHandling
+      ? null
+      : parseSlashCommandText(cleanText);
 
   if (slashCommand?.name === utils.constants.BOT_COMMAND_LINK) {
     // WhatsApp Cloud API conversations are always 1:1, so a link code is never
@@ -534,7 +572,7 @@ const processWhatsappMessage = async (
     return;
   }
 
-  if (!cleanText && !slashCommand && !message.voice) return;
+  if (!cleanText && !slashCommand && !message.voice && !message.file) return;
 
   const promptMatch = slashCommand
     ? await resolveSlashPrompt(c, channelRow.artifactId, slashCommand)
@@ -563,6 +601,7 @@ const processWhatsappMessage = async (
     immediate: !!promptMatch,
     command: promptMatch,
     voice: message.voice,
+    file: message.file,
     origin: message.origin
   };
 
@@ -609,7 +648,8 @@ export const handleWhatsappDebouncedBatch = async (
 // takes the same token.
 const downloadWhatsappMedia = async (
   credentials: WhatsappCredentials,
-  mediaId: string
+  mediaId: string,
+  maxBytes: number = utils.VOICE_NOTE_MAX_BYTES
 ): Promise<{ bytes: Uint8Array; mimeType: string | null }> => {
   const auth = { Authorization: `Bearer ${credentials.accessToken}` };
   const lookup = await fetch(`${WHATSAPP_BASE}/${mediaId}`, { headers: auth });
@@ -624,18 +664,15 @@ const downloadWhatsappMedia = async (
       `WhatsApp media lookup failed: ${lookup.status} ${info.error?.message || ''}`
     );
   }
-  if (
-    typeof info.file_size === 'number' &&
-    info.file_size > utils.VOICE_NOTE_MAX_BYTES
-  ) {
-    throw new VoiceNoteTooLong(null);
+  if (typeof info.file_size === 'number' && info.file_size > maxBytes) {
+    throw new MediaTooLarge();
   }
   const download = await fetch(info.url, { headers: auth });
   if (!download.ok) {
     throw new Error(`WhatsApp media download failed: ${download.status}`);
   }
   return {
-    bytes: new Uint8Array(await download.arrayBuffer()),
+    bytes: await readCappedBody(download, maxBytes),
     mimeType: info.mime_type || null
   };
 };
@@ -694,7 +731,8 @@ const runWhatsappTurnAndReply = async (
       promptArgs: promptMatch?.args || undefined,
       notifier: createWhatsappNotifier(credentials, to),
       locale: utils.languageFromPhoneNumber(to),
-      downloadVoiceNote: voice => downloadWhatsappMedia(credentials, voice.ref)
+      downloadVoiceNote: (media, maxBytes) =>
+        downloadWhatsappMedia(credentials, media.ref, maxBytes)
     });
     if (result.silent) return;
     replyText = result.assistantText;
@@ -713,7 +751,18 @@ const runWhatsappTurnAndReply = async (
         messageId: replyToMessageId
       }
     });
-    replyText = `Sorry, something went wrong while processing your message (ref: ${refId}). The team has been notified.`;
+    replyText = utils.channelErrorNotice(
+      await replyLanguage(
+        db.create(c),
+        {
+          channelId: channelRow.id,
+          externalId: envelope.externalConversationId
+        },
+        userMessages.map(message => message.text).reverse(),
+        utils.languageFromPhoneNumber(to)
+      ),
+      refId
+    );
   }
 
   const outcome = await sendWhatsappMessage(

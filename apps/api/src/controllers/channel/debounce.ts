@@ -71,12 +71,16 @@ export const bufferChannelMessage = async (
   }
 };
 
-// A voice note an earlier hand-off of the same batch already transcribed, by
-// the platform's message id: the row's text (caption and transcript) and what
-// was recorded about the note.
+// A voice note an earlier hand-off of the same batch already transcribed, or
+// a file it already read or kept, by the platform's message id: the row's text
+// (caption and transcript) and what was recorded about the note or the file.
 export type VoiceNoteTranscripts = Record<
   string,
-  { text: string; voiceNote: Record<string, unknown> }
+  {
+    text: string;
+    voiceNote?: Record<string, unknown>;
+    file?: Record<string, unknown>;
+  }
 >;
 
 export interface ClaimedBufferedBatch {
@@ -145,17 +149,22 @@ export const claimBufferedBatch = async (
   }
   const transcripts: VoiceNoteTranscripts = {};
   for (const row of rows) {
-    const voiceNote = (row.metadata as Record<string, unknown> | null)?.[
-      utils.VOICE_NOTE_METADATA_KEY
-    ] as Record<string, unknown> | undefined;
-    // Only a note a model was called for: one refused or skipped costs
-    // nothing to look at again.
-    if (!row.externalMessageId || typeof voiceNote?.model !== 'string') {
-      continue;
-    }
+    if (!row.externalMessageId) continue;
+    const metadata = row.metadata as Record<string, unknown> | null;
+    const voiceNote = metadata?.[utils.VOICE_NOTE_METADATA_KEY] as
+      Record<string, unknown> | undefined;
+    const file = metadata?.[utils.CHANNEL_FILE_METADATA_KEY] as
+      Record<string, unknown> | undefined;
+    // Only a note a model was called for, or a file that was read or kept:
+    // a note refused or skipped costs nothing to look at again, but a kept
+    // file would be downloaded and stored a second time.
+    const heard = typeof voiceNote?.model === 'string';
+    const read = file?.read === true || typeof file?.key === 'string';
+    if (!heard && !read) continue;
     transcripts[row.externalMessageId] = {
       text: row.content || '',
-      voiceNote
+      ...(heard ? { voiceNote } : {}),
+      ...(read ? { file } : {})
     };
   }
   return { status: 'run', transcripts };
@@ -192,5 +201,6 @@ export const toRunUserMessages = (
     text: message.text,
     externalMessageId: message.externalMessageId,
     voice: message.voice ?? null,
+    file: message.file ?? null,
     origin: message.origin ?? null
   }));

@@ -1558,6 +1558,9 @@ const CUSTOM_CODE_TEST_TIMEOUT_MS = 30_000;
 // R2 prefix for uploaded bundles. Keyed by artifact + version so a rollback can
 // always find the exact source that produced the running script.
 const CUSTOM_CODE_SOURCE_KEY_PREFIX = 'custom-code';
+// Files customers send to a channel bot. The bucket's lifecycle rule on this
+// prefix expires them after RETENTION_DAYS.channelMessage, with their messages.
+const CHANNEL_FILE_KEY_PREFIX = 'channel-files';
 
 // How many MCP tools one script may declare. Deliberately tighter than
 // MCP_PROXY_MAX_TOOLS (100): a proxied vendor server is a fixed remote surface,
@@ -3336,6 +3339,7 @@ export const constants = {
   CUSTOM_CODE_PREVIEW_TOKEN_TTL_MS,
   CUSTOM_CODE_TEST_TIMEOUT_MS,
   CUSTOM_CODE_SOURCE_KEY_PREFIX,
+  CHANNEL_FILE_KEY_PREFIX,
   CUSTOM_CODE_MAX_TOOLS,
   CUSTOM_CODE_TOOL_NAME_MAX,
   CUSTOM_CODE_DEFAULT_TIMEOUT_MS,

@@ -139,14 +139,16 @@ const processErasure = async (
   ).length;
 
   // Files: uploaded and synced knowledge, functions' code, data exports
-  // (including the copy kept after an abandoned database).
+  // (including the copy kept after an abandoned database), and what
+  // customers sent to the channels.
   const base = row.projectId
     ? `${row.organizationId}/projects/${row.projectId}/`
     : `${row.organizationId}/`;
   const prefixes = [
     `organizations/${base}`,
     `${constants.CUSTOM_CODE_SOURCE_KEY_PREFIX}/${row.organizationId}/${row.projectId ? `${row.projectId}/` : ''}`,
-    ...row.artifactIds.map(id => `data-exports/${id}/`)
+    ...row.artifactIds.map(id => `data-exports/${id}/`),
+    `${constants.CHANNEL_FILE_KEY_PREFIX}/${row.organizationId}/${row.projectId ? `${row.projectId}/` : ''}`
   ];
   for (const prefix of prefixes) {
     await deletePrefix(env.STORAGE_BUCKET, prefix);

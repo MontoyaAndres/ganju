@@ -494,3 +494,41 @@ test('a placeholder or a handle is not reported as a name', async () => {
     null
   );
 });
+
+test('the reply language is the one the customer writes in', async () => {
+  const { detectTextLanguage, customerLanguage, channelErrorNotice } =
+    await import('../src/channelCustomer.ts');
+  assert.equal(detectTextLanguage('que es esto de que trata'), 'es');
+  assert.equal(detectTextLanguage('¿Cuánto vale?'), 'es');
+  assert.equal(detectTextLanguage('what is this about'), 'en');
+  assert.equal(detectTextLanguage('você tem isso?'), 'pt');
+  assert.equal(detectTextLanguage('obrigado pela ajuda'), 'pt');
+  // Nothing to go on, or too little: a number, an emoji, one word, words
+  // Spanish and Portuguese share.
+  assert.equal(detectTextLanguage('3002'), null);
+  assert.equal(detectTextLanguage('ok'), null);
+  assert.equal(detectTextLanguage('👍'), null);
+  assert.equal(detectTextLanguage('hola'), null);
+  assert.equal(detectTextLanguage('buen dia'), null);
+  assert.equal(detectTextLanguage('llego mas tarde'), null);
+
+  // Their words win over their phone's language...
+  assert.equal(customerLanguage(['hola, necesito ayuda'], 'en-US'), 'es');
+  // ...the newest message that clearly says, from newest to oldest...
+  assert.equal(
+    customerLanguage(['', 'ok', 'what is this', 'hola'], 'es'),
+    'en'
+  );
+  // ...then the platform, which a single word doesn't overrule...
+  assert.equal(customerLanguage(['', '👍'], 'pt-BR'), 'pt');
+  assert.equal(customerLanguage(['buen dia'], 'es'), 'es');
+  assert.equal(customerLanguage(['hello'], 'es'), 'es');
+  // ...and one word when the platform says nothing.
+  assert.equal(customerLanguage(['hola'], null), 'es');
+  assert.equal(customerLanguage([], null), 'en');
+
+  assert.equal(
+    channelErrorNotice('es', 'abc123'),
+    'Perdona, algo salió mal al procesar tu mensaje (ref: abc123). El equipo ya fue avisado.'
+  );
+});

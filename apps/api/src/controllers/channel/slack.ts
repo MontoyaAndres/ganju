@@ -12,6 +12,7 @@ import { getResourceHandler } from '@ganju/containers';
 import { bufferChannelMessage, toRunUserMessages } from './debounce';
 import { fetchVoiceNoteAudio } from './voiceNotes';
 import { runChannelTurn } from './runner';
+import { replyLanguage } from './language';
 import { resolveSlashPrompt } from './slashPrompt';
 import { markdownToSlackMrkdwn } from '../../utils';
 import { startChannelLink } from './link';
@@ -25,6 +26,7 @@ import type {
   BufferedChannelCommand,
   BufferedChannelMessage,
   BufferedVoiceNote,
+  BufferedChannelFile,
   ChannelBufferEnvelope
 } from '@ganju/utils';
 import type { AppEnv, Bindings } from '../../types';
@@ -48,6 +50,7 @@ interface SlackEventMessage {
 
 interface SlackEventFile {
   id?: string;
+  name?: string;
   mimetype?: string;
   size?: number;
   // Recorded clips carry their length.
@@ -71,6 +74,22 @@ const inboundVoice = (event: SlackEventMessage): BufferedVoiceNote | null => {
     : null;
 };
 
+// The first other file shared with a message — a photo, a PDF — for a
+// project that reads them.
+const inboundFile = (event: SlackEventMessage): BufferedChannelFile | null => {
+  const file = (event.files || []).find(
+    f => f.id && f.mimetype && !f.mimetype.startsWith('audio/')
+  );
+  return file?.id
+    ? {
+        ref: file.id,
+        mimeType: file.mimetype || null,
+        size: file.size ?? null,
+        name: file.name || null
+      }
+    : null;
+};
+
 // Slack sometimes sends a shared file as its id alone
 // (`file_access: 'check_file_info'`), so whether it is audio is only known
 // after asking files.info.
@@ -90,6 +109,7 @@ const resolveSlackFiles = async (
         ? {
             ...file,
             mimetype: info.mimetype,
+            name: file.name ?? info.name,
             size: info.size ?? file.size,
             duration_ms: info.duration_ms ?? file.duration_ms
           }
@@ -100,6 +120,7 @@ const resolveSlackFiles = async (
 };
 
 interface SlackFileInfo {
+  name?: string;
   mimetype?: string;
   size?: number;
   duration_ms?: number;
@@ -277,13 +298,14 @@ const shouldHandleEvent = (
   if (bot && event.user === bot.userId) return false;
   if (event.type === 'app_mention') return true;
   if (event.type === 'message') {
-    // Edits, deletes, joins, bot posts… — and file shares, except a voice
-    // clip or other audio sent in a DM.
+    // Edits, deletes, joins, bot posts… — but not file shares in a DM: a
+    // voice clip is transcribed, and other files are read where the project
+    // has that on, which is checked once the event is acknowledged.
     if (
       event.subtype &&
       !(
         event.subtype === 'file_share' &&
-        (inboundVoice(event) || hasUnresolvedFile(event))
+        (event.files || []).some(file => file.id)
       )
     ) {
       return false;
@@ -313,11 +335,15 @@ const processSlackEvent = async (
   );
 
   const cleanText = stripBotMention(event.text || '', botMeta?.userId);
-  const voice = inboundVoice(await resolveSlackFiles(botToken, event));
-  // A file share is handled for its audio only; any other upload stays
-  // ignored, as before.
-  if (event.subtype === 'file_share' && !voice) return;
-  const slashCommand = voice ? null : parseSlashCommandText(cleanText);
+  const resolved = await resolveSlackFiles(botToken, event);
+  const voice = inboundVoice(resolved);
+  const sent = voice ? null : inboundFile(resolved);
+  const file =
+    sent && utils.resolveReadFilesEnabled(channelRow.config) ? sent : null;
+  // A file share is handled for its audio, or a file the project reads; any
+  // other upload stays ignored, as before.
+  if (event.subtype === 'file_share' && !voice && !file) return;
+  const slashCommand = voice || file ? null : parseSlashCommandText(cleanText);
   // Telegram replies to the user's message; the Slack analog is threading the
   // reply on it (thread_ts) so an existing thread is continued and a top-level
   // message starts one.
@@ -341,7 +367,7 @@ const processSlackEvent = async (
   }
 
   // A bare @mention with no text and no command — nothing to act on.
-  if (!cleanText && !slashCommand && !voice) return;
+  if (!cleanText && !slashCommand && !voice && !file) return;
 
   const promptMatch = slashCommand
     ? await resolveSlashPrompt(c, channelRow.artifactId, slashCommand)
@@ -373,7 +399,8 @@ const processSlackEvent = async (
     receivedAt: Date.now(),
     immediate: !!promptMatch,
     command: promptMatch,
-    voice
+    voice,
+    file
   };
 
   if (await bufferChannelMessage(c, channelRow.config, envelope, buffered)) {
@@ -463,13 +490,17 @@ export const handleSlackDebouncedBatch = async (
 // which needs the `files:read` scope.
 const downloadSlackVoiceNote =
   (botToken: string): VoiceNoteDownload =>
-  async voice => {
-    const info = await slackFileInfo(botToken, voice.ref);
+  async (media, maxBytes) => {
+    const info = await slackFileInfo(botToken, media.ref);
     const url = info.url_private_download || info.url_private;
     if (!url) throw new Error('Slack file has no download URL');
-    return fetchVoiceNoteAudio(url, ['slack.com', 'slack-edge.com'], {
-      Authorization: `Bearer ${botToken}`
-    });
+    return fetchVoiceNoteAudio(
+      url,
+      ['slack.com', 'slack-edge.com'],
+      { Authorization: `Bearer ${botToken}` },
+      maxBytes,
+      utils.bareMimeType(media.mimeType) === 'text/html'
+    );
   };
 
 const promptOptions = (
@@ -638,7 +669,17 @@ const runSlackTurnAndReply = async (
         channel: replyChannel
       }
     });
-    replyText = `Sorry, something went wrong while processing your message (ref: ${refId}). The team has been notified.`;
+    replyText = utils.channelErrorNotice(
+      await replyLanguage(
+        db.create(c),
+        {
+          channelId: channelRow.id,
+          externalId: options.externalConversationId
+        },
+        options.userMessages.map(message => message.text).reverse()
+      ),
+      refId
+    );
   }
 
   const outcome = await sendSlackMessage(

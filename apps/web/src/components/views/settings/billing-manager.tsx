@@ -54,6 +54,7 @@ interface BillingStatus {
     toolCallsUsed: number;
     includedToolCalls: number;
     voiceNotes?: { count: number; seconds: number; onPlatformKey: number };
+    files?: { count: number; onPlatformKey: number };
     builder?: {
       used: number;
       included: number;
@@ -733,6 +734,11 @@ export const BillingManager = (props: BillingManagerProps) => {
                 Math.max(1, Math.round(status.usage.voiceNotes.seconds / 60))
               )
             })}
+          </div>
+        )}
+        {!!status.usage.files?.count && (
+          <div style={{ fontSize: 12, opacity: 0.6, marginTop: 4 }}>
+            {t('usageFiles', { count: t.n(status.usage.files.count) })}
           </div>
         )}
         {/* Tracked, not billed: measured so a price can follow real numbers.

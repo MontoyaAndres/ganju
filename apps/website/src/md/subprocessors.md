@@ -52,6 +52,7 @@ never connect them, they never see anything of yours.
 | Subprocessor | Triggered by | Data it handles |
 | --- | --- | --- |
 | **Google LLC** (shared model) | Running channel replies on Ganju's shared model, the default | Conversation history, system prompt, tool definitions and results, retrieved chunks |
+| **Google LLC** (Gemini API) | Turning on **Read photos and documents** on a channel | The photos and documents customers send on that channel |
 | **Anthropic, PBC** | Adding an Anthropic model key | The same turn content, on your own account |
 | **OpenAI, L.L.C.** | Adding an OpenAI or OpenAI-compatible model key | The same turn content, on your own account |
 | **Tavily** | Installing the web-search or web-extract tools | Your search queries and target URLs |

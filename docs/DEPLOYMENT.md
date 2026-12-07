@@ -56,7 +56,7 @@ node scripts/probe-cli.mjs
 For a fresh instance. Names must match the `wrangler.toml` for each env, or update the toml.
 
 - **Hyperdrive** — pointing at your Postgres; id under `[[env.<env>.hyperdrive]]`.
-- **R2 bucket** — `ganju-storage-<env>` (binding `STORAGE_BUCKET`).
+- **R2 bucket** — `ganju-storage-<env>` (binding `STORAGE_BUCKET`). Files customers send to channel bots live under `channel-files/` and are kept as long as channel messages (`RETENTION_DAYS.channelMessage`, 365 days). The retention sweep only deletes rows, so the bucket needs a lifecycle rule for them: `wrangler r2 bucket lifecycle add ganju-storage-<env> channel-files-expiry channel-files/ --expire-days 365`.
 - **KV namespace** — `<env>-JWKS_CACHE`, bound in apps/mcp as `JWKS_CACHE`.
 - **Queues**, each with a dead-letter queue: `ganju-index`, `ganju-crawl-discover`, `ganju-crawl-page`, `ganju-gdrive-discover`, `ganju-gdrive-file`, `ganju-onedrive-discover`, `ganju-onedrive-file` — each suffixed `-<env>`, plus a `-dlq-<env>` twin. See [apps/api/wrangler.toml](../apps/api/wrangler.toml).
 - **Email Service** (`SEND_EMAIL`) — onboard the sending domain under Email Service in the dashboard (it adds the MX/SPF/DKIM/DMARC records). Until that's done the binding only delivers to verified Email Routing destinations; once onboarded it sends to any recipient. Workers Paid includes 3,000 sends/month, then $0.35 per 1,000 — sends to verified destinations stay free.

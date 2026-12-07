@@ -568,6 +568,34 @@ export const incrementVoiceNoteUsage = async (
 };
 
 /**
+ * Count the files customers sent that a turn read with a model, and those on
+ * our key. Tracking only, like voice notes: the turn a file feeds is billed.
+ * Plain-text files, read without a model, aren't counted.
+ */
+export const incrementChannelFileUsage = async (
+  executor: DbExecutor,
+  organizationId: string,
+  messages: Array<{ metadata?: Record<string, unknown> | null }>
+): Promise<void> => {
+  let count = 0;
+  let platform = 0;
+  for (const message of messages) {
+    const file = utils.readChannelFileRecord(message.metadata);
+    if (!file || typeof file.model !== 'string') continue;
+    count++;
+    if (file.paidBy === 'platform') platform++;
+  }
+  if (count === 0) return;
+  await executor
+    .update(db.schema.subscription)
+    .set({
+      fileCount: sql`(${db.schema.subscription.fileCount}::int + ${count})::int`,
+      filePlatformCount: sql`(${db.schema.subscription.filePlatformCount}::int + ${platform})::int`
+    })
+    .where(eq(db.schema.subscription.organizationId, organizationId));
+};
+
+/**
  * Refuse a custom-tool run once the organization is at its monthly ceiling.
  *
  * The MCP worker answers this case with a tool error, because a client that
@@ -616,6 +644,8 @@ export type OrganizationUsage = {
   includedToolCalls: number;
   // Voice notes transcribed this period: tracked, not billed.
   voiceNotes: { count: number; seconds: number; onPlatformKey: number };
+  // Files customers sent that a model read this period: tracked, not billed.
+  files: { count: number; onPlatformKey: number };
   builder: BuilderCredits;
   // Project databases this period: tracked, not billed yet. Storage is their
   // size as last read; trigger runs count every run of every kind.
@@ -655,6 +685,8 @@ export const getOrganizationUsage = async (
         count: db.schema.subscription.voiceNoteCount,
         seconds: db.schema.subscription.voiceNoteSeconds,
         onPlatformKey: db.schema.subscription.voiceNotePlatformCount,
+        fileCount: db.schema.subscription.fileCount,
+        filePlatformCount: db.schema.subscription.filePlatformCount,
         dataRowsRead: db.schema.subscription.dataRowsReadCount,
         dataRowsWritten: db.schema.subscription.dataRowsWrittenCount,
         dataRequests: db.schema.subscription.dataRequestCount,
@@ -697,6 +729,10 @@ export const getOrganizationUsage = async (
       seconds: voice?.seconds ?? 0,
       onPlatformKey: voice?.onPlatformKey ?? 0
     },
+    files: {
+      count: voice?.fileCount ?? 0,
+      onPlatformKey: voice?.filePlatformCount ?? 0
+    },
     builder,
     data: {
       storageBytes: Number(dataStorage?.bytes ?? 0),
@@ -730,6 +766,7 @@ export const Plan = {
   checkMessageCap,
   incrementMessageUsage,
   incrementVoiceNoteUsage,
+  incrementChannelFileUsage,
   checkBuilderCredits,
   incrementBuilderUsage,
   checkToolCallBudget,

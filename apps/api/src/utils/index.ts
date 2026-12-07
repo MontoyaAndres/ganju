@@ -6,6 +6,7 @@ import { oauthState } from './oauthState';
 import { providers } from './providers';
 import { getLlmAdapter } from './llm';
 import { transcribeVoiceNote, transcribeWith } from './llm/transcribe';
+import { readChannelFile } from './llm/readFile';
 import { createMcpClient } from './mcpClient';
 import {
   generateEmbedding,
@@ -151,6 +152,7 @@ export {
   getLlmAdapter,
   transcribeVoiceNote,
   transcribeWith,
+  readChannelFile,
   createMcpClient,
   generateEmbedding,
   generateEmbeddings,
@@ -208,6 +210,7 @@ export {
 
 export type { McpClientHandle } from './mcpClient';
 export type { Transcriber, Transcription } from './llm/transcribe';
+export type { FileReader, FileReading } from './llm/readFile';
 export type { Auth } from './better-auth';
 export type { ConsentActor, ConsentStatus } from './consent';
 export type { RetentionResult } from './retention';

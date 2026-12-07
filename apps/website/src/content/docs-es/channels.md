@@ -170,6 +170,12 @@ siempre ves la versión más reciente.
 - **Mandar una nota de voz.** El bot la transcribe y responde como si la
   hubieran escrito. Las notas de más de cinco minutos reciben una respuesta que
   lo explica.
+- **Mandar una foto o un documento**, en un canal donde activaste **Leer
+  fotos y documentos** (en el **Resumen** del canal, canal por canal). El bot lee fotos, PDF (de hasta 30
+  páginas) y archivos de texto de hasta 10 MB, y responde según lo que muestran
+  o dicen, junto con lo que el cliente escriba con ellos. Los demás archivos se
+  guardan para ti, pero el bot no los lee y le pide al cliente una foto, un PDF
+  o un mensaje. Viene apagado en cada canal hasta que lo activas.
 - **Confirmar acciones sensibles.** Antes de que una herramienta cambie algo, el
   bot pregunta, con botones **Sí / No** donde la app los tiene, y solo la
   persona a la que le preguntó puede contestar.
@@ -196,6 +202,8 @@ y cuándo llegó el último. Selecciona uno para leer el hilo:
 - los archivos que el bot envió como adjuntos y las **Fuentes** que citó (con el
   número de página en los PDF);
 - etiquetas como **Nota de voz** o **Límite diario alcanzado**;
+- cada foto o documento que envió un cliente, con un resumen corto de qué se
+  trata, o por qué el bot no lo leyó; selecciónalo para abrir el archivo;
 - con la memoria de clientes activada, **Lo que recuerda de este cliente**, con
   un botón **Olvidar**;
 - **Pausar el bot aquí**, o **Devolver al bot** mientras una persona tiene el
@@ -242,7 +250,9 @@ Selecciona **Tomar este chat** en una conversación y el bot deja de responder
 ese chat; tú lo atiendes. Guarda cada mensaje que envía el cliente, así el hilo
 queda completo, pero no responde ninguno. Una nota de voz igual se pasa a
 texto, así la lees en la conversación (hasta 20 al día por cliente, mientras
-tu plan tenga mensajes; una más larga aparece como nota de voz sin texto). Los mensajes que tenía pendientes
+tu plan tenga mensajes; una más larga aparece como nota de voz sin texto). Con
+**Leer fotos y documentos** activado, las fotos y los documentos se leen igual,
+así ves de qué se trata cada uno (también hasta 20 al día por cliente). Los mensajes que tenía pendientes
 por responder también se descartan. El bot retoma el chat cuando seleccionas
 **Devolver al bot**, o solo, cuando pasan las horas de **Cuando una persona
 interviene** sin mensajes del equipo.

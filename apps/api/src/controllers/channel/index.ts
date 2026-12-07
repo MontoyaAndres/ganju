@@ -42,6 +42,7 @@ import { loadCommandPrompts } from './proxiedPrompts';
 import { claimBufferedBatch } from './debounce';
 import { assertNoChannelConflict } from './conflicts';
 import { loadProjectChannel } from './projectChannel';
+import { channelFilePrefix } from './channelFiles';
 import { subscribeWhatsappApp } from './whatsappTemplates';
 import {
   registerTelegramBotCommands,
@@ -601,6 +602,27 @@ const replaceToken = async (c: Context<AppEnv>) => {
   return c.json({ id: channel.id });
 };
 
+// The files customers sent to a channel, all under its prefix: a listing and
+// a delete per thousand files.
+const deleteChannelFiles = async (
+  c: Context<AppEnv>,
+  organizationId: string,
+  projectId: string,
+  channelId: string
+) => {
+  const prefix = channelFilePrefix(organizationId, projectId, channelId);
+  let cursor: string | undefined;
+  do {
+    const listed = await c.env.STORAGE_BUCKET.list({ prefix, cursor });
+    if (listed.objects.length) {
+      await c.env.STORAGE_BUCKET.delete(
+        listed.objects.map(object => object.key)
+      );
+    }
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+};
+
 const remove = async (c: Context<AppEnv>) => {
   const currentValues = await utils.Schema.CHANNEL_REMOVE.parseAsync({
     channelId: c.req.param('channelId'),
@@ -633,6 +655,24 @@ const remove = async (c: Context<AppEnv>) => {
 
     return channelRow.platform;
   });
+
+  // Its messages went with it; so do the files customers sent on them.
+  c.executionCtx.waitUntil(
+    deleteChannelFiles(
+      c,
+      currentValues.organizationId,
+      currentValues.projectId,
+      currentValues.channelId
+    ).catch(error =>
+      dbUtils.handleError(c, error, {
+        service: utils.constants.SERVICE_NAME_API,
+        metadata: {
+          source: 'channel-files-delete',
+          channelId: currentValues.channelId
+        }
+      })
+    )
+  );
 
   // Tear down the persistent Gateway connection for a removed Discord channel.
   if (removedPlatform === utils.constants.CHANNEL_PLATFORM_DISCORD) {
@@ -851,6 +891,65 @@ const listMessages = async (c: Context<AppEnv>) => {
       }))
     }))
   );
+};
+
+// The file a customer sent on a message, for the team to open.
+const getMessageFile = async (c: Context<AppEnv>) => {
+  const currentValues = await utils.Schema.CHANNEL_MESSAGE_FILE.parseAsync({
+    channelId: c.req.param('channelId'),
+    conversationId: c.req.param('conversationId'),
+    messageId: c.req.param('messageId'),
+    projectId: c.req.param('projectId'),
+    userId: c.get('user').id,
+    organizationId: c.req.param('organizationId')
+  });
+
+  const dbInstance = db.create(c);
+  const channelRow = await loadProjectChannel(
+    dbInstance,
+    currentValues.projectId,
+    currentValues.channelId
+  );
+  if (!channelRow) return c.json({ error: 'File not found' }, 404);
+  const [row] = await dbInstance
+    .select({ metadata: db.schema.channelMessage.metadata })
+    .from(db.schema.channelMessage)
+    .innerJoin(
+      db.schema.channelConversation,
+      eq(
+        db.schema.channelConversation.id,
+        db.schema.channelMessage.conversationId
+      )
+    )
+    .where(
+      and(
+        eq(db.schema.channelMessage.id, currentValues.messageId),
+        eq(db.schema.channelConversation.id, currentValues.conversationId),
+        eq(db.schema.channelConversation.channelId, channelRow.id)
+      )
+    )
+    .limit(1);
+  const file = utils.readChannelFileRecord(row?.metadata);
+  if (!file?.key) return c.json({ error: 'File not found' }, 404);
+  const object = await c.env.STORAGE_BUCKET.get(file.key);
+  if (!object) return c.json({ error: 'File not found' }, 404);
+
+  const type = utils.bareMimeType(file.mimeType);
+  const inline = utils.channelFileOpensInline(type);
+  const name = utils.cleanChannelFileName(file.name) || 'file';
+  return new Response(object.body as unknown as ReadableStream, {
+    headers: {
+      'content-type': inline ? type : 'application/octet-stream',
+      'content-disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(name)}`,
+      // Not on a PDF: the browser's own viewer doesn't open in a sandboxed
+      // page, and a PDF runs nothing on our origin.
+      ...(type === 'application/pdf'
+        ? {}
+        : { 'content-security-policy': 'sandbox' }),
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'private, max-age=300'
+    }
+  });
 };
 
 // For the dashboard to say it in the member's language.
@@ -1368,6 +1467,7 @@ export const ChannelController = {
   replaceToken,
   listConversations,
   listMessages,
+  getMessageFile,
   clearParticipantMemory,
   setConversationHandler,
   replyToConversation,

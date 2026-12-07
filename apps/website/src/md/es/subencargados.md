@@ -59,6 +59,7 @@ correspondiente. Si nunca los conectas, nunca ven nada tuyo.
 | Subencargado | Se activa al | Datos que trata |
 | --- | --- | --- |
 | **Google LLC** (modelo compartido) | Ejecutar respuestas de canal en el modelo compartido de Ganju, la opción por defecto | Historial de conversación, prompt de sistema, definiciones y resultados de herramientas, fragmentos recuperados |
+| **Google LLC** (API de Gemini) | Activar **Leer fotos y documentos** en un canal | Las fotos y documentos que los clientes envían por ese canal |
 | **Anthropic, PBC** | Agregar una llave de modelo de Anthropic | El mismo contenido del turno, en tu propia cuenta |
 | **OpenAI, L.L.C.** | Agregar una llave de modelo de OpenAI o compatible con OpenAI | El mismo contenido del turno, en tu propia cuenta |
 | **Tavily** | Instalar las herramientas de búsqueda o extracción web | Tus consultas de búsqueda y las URL de destino |

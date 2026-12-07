@@ -1166,6 +1166,66 @@ export const Wrapper = styled.div<IProps>`
               line-height: 1.5;
             }
 
+            .panel-customer-file {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+              margin-top: 8px;
+              padding: 8px 10px;
+              border: 1px solid ${theme.colors.alto};
+              border-radius: 8px;
+              background-color: ${theme.colors.white};
+
+              .panel-customer-file-preview {
+                display: block;
+                max-width: 240px;
+
+                img {
+                  display: block;
+                  max-width: 100%;
+                  max-height: 240px;
+                  border-radius: 6px;
+                  object-fit: contain;
+                }
+              }
+
+              .panel-customer-file-head {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: ${theme.fonts.sm};
+                color: ${theme.colors.bastille};
+                min-width: 0;
+
+                & > svg {
+                  width: 18px;
+                  height: 18px;
+                  flex-shrink: 0;
+                  color: ${theme.colors.bastille}CC;
+                }
+
+                a {
+                  font-weight: 600;
+                  color: inherit;
+                  white-space: nowrap;
+                  overflow: hidden;
+                  text-overflow: ellipsis;
+                }
+              }
+
+              .panel-customer-file-status {
+                font-size: ${theme.fonts.xs};
+                color: ${theme.colors.saltBox};
+              }
+
+              .panel-customer-file-summary {
+                margin: 0;
+                font-size: ${theme.fonts.sm};
+                color: ${theme.colors.bastille};
+                line-height: 1.5;
+              }
+            }
+
             .panel-message-attachments {
               display: flex;
               flex-direction: column;

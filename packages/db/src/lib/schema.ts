@@ -497,6 +497,10 @@ export const subscription = pgTable(
     voiceNotePlatformCount: integer('voice_note_platform_count')
       .notNull()
       .default(0),
+    // Images and documents customers sent that a model read this period, and
+    // how many on our key. Tracked like voice notes, not billed.
+    fileCount: integer('file_count').notNull().default(0),
+    filePlatformCount: integer('file_platform_count').notNull().default(0),
     messagePeriodStart: timestamp('message_period_start', { mode: 'date' }),
     reportedMessageOverage: integer('reported_message_overage')
       .notNull()
@@ -626,6 +630,8 @@ export const usagePeriod = pgTable(
     voiceNotePlatformCount: integer('voice_note_platform_count')
       .notNull()
       .default(0),
+    fileCount: integer('file_count').notNull().default(0),
+    filePlatformCount: integer('file_platform_count').notNull().default(0),
     peakEmbeddedMb: bigint('peak_embedded_mb', { mode: 'number' })
       .notNull()
       .default(0),

@@ -132,6 +132,8 @@ const en = {
     "Email the owner and admins when a project's action stops working",
   usageVoiceNotes:
     'Voice notes this period: {count} (about {minutes} min). Transcribing them is included — only the reply counts as a message.',
+  usageFiles:
+    'Photos and documents read this period: {count}. Reading them is included; only the reply counts as a message.',
   usageDataTitle: 'Data',
   usageDataHint:
     'Project databases this period. Tracked, not billed yet: Data is included in your plan.',
@@ -483,6 +485,8 @@ export const SETTINGS: Catalog<SettingsCopy> = {
       'Avisar por correo al dueño y a los administradores cuando una acción de un proyecto deja de funcionar',
     usageVoiceNotes:
       'Notas de voz este periodo: {count} (unos {minutes} min). Transcribirlas va incluido; solo la respuesta cuenta como mensaje.',
+    usageFiles:
+      'Fotos y documentos leídos este periodo: {count}. Leerlos va incluido; solo la respuesta cuenta como mensaje.',
     usageDataTitle: 'Datos',
     usageDataHint:
       'Bases de datos de tus proyectos este periodo. Se miden, todavía no se cobran: Datos va incluido en tu plan.',

@@ -49,6 +49,11 @@ export const resolveParticipantMemoryEnabled = (config: unknown): boolean =>
   (config as { participantMemory?: unknown } | null)?.participantMemory ===
   true;
 
+// Off unless the owner turns it on for the channel: a photo of an ID or a
+// medical form is personal data, and reading one costs a model call.
+export const resolveReadFilesEnabled = (config: unknown): boolean =>
+  (config as { readFiles?: unknown } | null)?.readFiles === true;
+
 // How long a voice note the bot will listen to. Customers' notes are almost
 // always under two minutes; a longer one is mostly cost — its transcript is
 // sent on every model call of the turn and replayed in history after it — so
@@ -576,6 +581,97 @@ const toLanguage = (locale?: string | null): NoticeLanguage => {
   return language === 'es' || language === 'pt' ? language : 'en';
 };
 
+// Words common in one of the languages and not written in the others. Words
+// Spanish and Portuguese share, with or without accents (que, de, para, por,
+// como, dia, tarde, favor, esta), say nothing between those two and are left
+// out.
+const LANGUAGE_WORDS: Record<NoticeLanguage, Set<string>> = {
+  es: new Set(
+    'el los las es esto eso esa un una con qué cuánto cuanto cuál hola gracias quiero necesito tengo puedo mis sí pero del al y hay muy bien buenas buenos días noches ayuda precio dónde donde cuándo cuando yo usted ustedes también'.split(
+      ' '
+    )
+  ),
+  pt: new Set(
+    'você vocês não sim obrigado obrigada olá oi isso isto estou são tem tenho preciso quero uma um com meu minha seu sua também ajuda preço onde quando bom boa noite muito ele ela'.split(
+      ' '
+    )
+  ),
+  en: new Set(
+    'the is are was what this that these how much please thanks thank hello hi i you my your can do does it of to and for with about where when who why need want have price help yes good morning there'.split(
+      ' '
+    )
+  )
+};
+
+// What a text says about its language. Strong: a letter or mark only one
+// language writes, or two of its words. Weak: a single word, which a typo or
+// a name can produce.
+const languageEvidence = (
+  text: string
+): { language: NoticeLanguage; strong: boolean } | null => {
+  const lower = text.toLowerCase();
+  if (/[ñ¿¡]/.test(lower)) return { language: 'es', strong: true };
+  if (/[ãõç]/.test(lower)) return { language: 'pt', strong: true };
+  const words = lower.match(/[\p{L}]+/gu) || [];
+  const score: Record<NoticeLanguage, number> = { en: 0, es: 0, pt: 0 };
+  for (const word of words) {
+    for (const language of ['en', 'es', 'pt'] as const) {
+      if (LANGUAGE_WORDS[language].has(word)) score[language]++;
+    }
+  }
+  const [first, second] = (['es', 'en', 'pt'] as const)
+    .map(language => [language, score[language]] as const)
+    .sort((a, b) => b[1] - a[1]);
+  if (first[1] === 0 || first[1] === second[1]) return null;
+  return { language: first[0], strong: first[1] >= 2 };
+};
+
+/**
+ * The language a text is clearly written in: null when it doesn't say (a
+ * number, an emoji) or says too little to trust (one word).
+ */
+export const detectTextLanguage = (text: string): NoticeLanguage | null => {
+  const evidence = languageEvidence(text);
+  return evidence?.strong ? evidence.language : null;
+};
+
+/**
+ * The language for the runner's own replies: the newest of the customer's
+ * messages that clearly says which, then what the platform reports about the
+ * person (their app's language, or a phone number's country), then a single
+ * word of theirs when the platform says nothing.
+ */
+export const customerLanguage = (
+  textsNewestFirst: string[],
+  platformLocale?: string | null
+): NoticeLanguage => {
+  const evidence = textsNewestFirst.map(languageEvidence);
+  const strong = evidence.find(found => found?.strong);
+  if (strong) return strong.language;
+  if (platformLocale) return toLanguage(platformLocale);
+  return evidence.find(Boolean)?.language ?? 'en';
+};
+
+const CHANNEL_ERROR_NOTICE: Record<NoticeLanguage, string> = {
+  en: 'Sorry, something went wrong while processing your message (ref: {ref}). The team has been notified.',
+  es: 'Perdona, algo salió mal al procesar tu mensaje (ref: {ref}). El equipo ya fue avisado.',
+  pt: 'Desculpe, algo deu errado ao processar sua mensagem (ref: {ref}). A equipe já foi avisada.'
+};
+
+const ASSISTANT_UNAVAILABLE_NOTICE: Record<NoticeLanguage, string> = {
+  en: 'This assistant is temporarily unavailable. Please check back later.',
+  es: 'Este asistente no está disponible por ahora. Vuelve a escribir más tarde, por favor.',
+  pt: 'Este assistente está indisponível no momento. Volte a escrever mais tarde, por favor.'
+};
+
+export const channelErrorNotice = (
+  locale: string | null | undefined,
+  refId: string
+): string => CHANNEL_ERROR_NOTICE[toLanguage(locale)].replace('{ref}', refId);
+
+export const assistantUnavailableNotice = (locale?: string | null): string =>
+  ASSISTANT_UNAVAILABLE_NOTICE[toLanguage(locale)];
+
 const PARTICIPANT_LIMIT_NOTICE: Record<NoticeLanguage, string> = {
   en: "You've reached today's message limit. Please write to us again tomorrow.",
   es: 'Has alcanzado el límite de mensajes por hoy. Escríbenos de nuevo mañana, por favor.',
@@ -593,6 +689,37 @@ const VOICE_NOTE_UNREADABLE: Record<NoticeLanguage, string> = {
   es: 'Perdona, no pude entender tu nota de voz. ¿Me lo escribes, por favor?',
   pt: 'Desculpe, não consegui entender sua mensagem de voz. Pode escrever, por favor?'
 };
+
+const CHANNEL_FILE_UNREADABLE: Record<NoticeLanguage, string> = {
+  en: "Sorry, I couldn't open your file. Could you tell me in a message what you need?",
+  es: 'Perdona, no pude abrir tu archivo. ¿Me cuentas en un mensaje qué necesitas?',
+  pt: 'Desculpe, não consegui abrir seu arquivo. Pode me contar numa mensagem o que precisa?'
+};
+
+const CHANNEL_FILE_UNSUPPORTED: Record<NoticeLanguage, string> = {
+  en: 'I can only read photos, PDFs and text files. Could you send it that way, or tell me in a message what you need?',
+  es: 'Solo puedo leer fotos, PDF y archivos de texto. ¿Me lo envías así, o me cuentas en un mensaje qué necesitas?',
+  pt: 'Só consigo ler fotos, PDFs e arquivos de texto. Pode enviar assim, ou me contar numa mensagem o que precisa?'
+};
+
+const CHANNEL_FILE_TOO_LARGE: Record<NoticeLanguage, string> = {
+  en: 'Your file is too large for me (up to 10 MB, and 30 pages for a PDF). Could you send a smaller one, or photos of the pages that matter?',
+  es: 'Tu archivo es muy grande para mí (hasta 10 MB, y 30 páginas si es PDF). ¿Me envías uno más liviano, o fotos de las páginas importantes?',
+  pt: 'Seu arquivo é grande demais para mim (até 10 MB, e 30 páginas se for PDF). Pode enviar um menor, ou fotos das páginas importantes?'
+};
+
+export const channelFileTooLargeNotice = (locale?: string | null): string =>
+  CHANNEL_FILE_TOO_LARGE[toLanguage(locale)];
+
+export const channelFileUnreadableNotice = (locale?: string | null): string =>
+  CHANNEL_FILE_UNREADABLE[toLanguage(locale)];
+
+export const channelFileUnsupportedNotice = (locale?: string | null): string =>
+  CHANNEL_FILE_UNSUPPORTED[toLanguage(locale)];
+
+// The language a file's summary is written in, for the team reading the chat.
+export const channelFileSummaryLanguage = (locale?: string | null): string =>
+  ({ en: 'English', es: 'Spanish', pt: 'Portuguese' })[toLanguage(locale)];
 
 export const participantLimitNotice = (locale?: string | null): string =>
   PARTICIPANT_LIMIT_NOTICE[toLanguage(locale)];

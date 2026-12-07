@@ -19,9 +19,12 @@ export interface VoiceNoteAudio {
   mimeType: string | null;
 }
 
-// Fetch the audio a note's `ref` points to, the platform's way.
+// Fetch what a `ref` points to, the platform's way: a voice note's audio, or
+// a file a customer sent, refused past `maxBytes` (a voice note's cap when
+// not given).
 export type VoiceNoteDownload = (
-  voice: BufferedVoiceNote
+  media: Pick<BufferedVoiceNote, 'ref' | 'mimeType' | 'size'>,
+  maxBytes?: number
 ) => Promise<VoiceNoteAudio>;
 
 // Who transcribes a turn's notes: the organization's key where its provider
@@ -32,8 +35,15 @@ export interface VoiceNoteTranscribers {
   fallback: Transcriber | null;
 }
 
-// A note refused for its length: expected, so not logged as an error.
-export class VoiceNoteTooLong extends Error {
+// A download refused for its size: expected, so not logged as an error.
+export class MediaTooLarge extends Error {
+  constructor(message = 'Media too large') {
+    super(message);
+  }
+}
+
+// A note refused for its length.
+export class VoiceNoteTooLong extends MediaTooLarge {
   constructor(readonly durationSeconds: number | null) {
     super('Voice note too long');
   }
@@ -134,13 +144,15 @@ export const transcribeVoiceNotes = async (
           [message.text.trim(), transcription.text].filter(Boolean).join('\n')
         );
       } catch (error) {
-        if (error instanceof VoiceNoteTooLong) {
+        if (error instanceof MediaTooLarge) {
+          const durationSeconds =
+            error instanceof VoiceNoteTooLong ? error.durationSeconds : null;
           return withVoiceNote({
             mimeType: voice.mimeType,
             transcribed: false,
             tooLong: true,
-            ...(error.durationSeconds != null
-              ? { durationSeconds: Math.round(error.durationSeconds) }
+            ...(durationSeconds != null
+              ? { durationSeconds: Math.round(durationSeconds) }
               : {})
           });
         }
@@ -168,9 +180,12 @@ const isAllowedVoiceNoteUrl = (url: URL, allowedHosts: string[]): boolean =>
     host => url.hostname === host || url.hostname.endsWith(`.${host}`)
   );
 
-// The body, refused past VOICE_NOTE_MAX_BYTES while it is read rather than
-// after: a server that doesn't say how long it is can't make us hold more.
-const readCappedBody = async (response: Response): Promise<Uint8Array> => {
+// The body, refused past `maxBytes` while it is read rather than after: a
+// server that doesn't say how long it is can't make us hold more.
+export const readCappedBody = async (
+  response: Response,
+  maxBytes: number
+): Promise<Uint8Array> => {
   if (!response.body) return new Uint8Array(0);
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -179,9 +194,9 @@ const readCappedBody = async (response: Response): Promise<Uint8Array> => {
     const { done, value } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > utils.VOICE_NOTE_MAX_BYTES) {
+    if (total > maxBytes) {
       await reader.cancel().catch(() => undefined);
-      throw new VoiceNoteTooLong(null);
+      throw new MediaTooLarge();
     }
     chunks.push(value);
   }
@@ -195,7 +210,8 @@ const readCappedBody = async (response: Response): Promise<Uint8Array> => {
 };
 
 /**
- * Download a voice note over HTTPS from one of the platform's own hosts. Every
+ * Download a voice note, or a file a customer sent, over HTTPS from one of
+ * the platform's own hosts. Every
  * redirect is checked against the same hosts, and `headers` (a bot token) only
  * go to the host the download started on, so a token can't be sent anywhere a
  * payload or a redirect names. The size is checked before the body is read
@@ -204,14 +220,17 @@ const readCappedBody = async (response: Response): Promise<Uint8Array> => {
 export const fetchVoiceNoteAudio = async (
   url: string,
   allowedHosts: string[],
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  maxBytes: number = utils.VOICE_NOTE_MAX_BYTES,
+  // The file is itself a web page (a customer sent an .html file).
+  expectsHtml = false
 ): Promise<VoiceNoteAudio> => {
   const origin = new URL(url);
   let current = origin;
   let response: Response | null = null;
   for (let hop = 0; hop <= VOICE_NOTE_MAX_REDIRECTS; hop++) {
     if (!isAllowedVoiceNoteUrl(current, allowedHosts)) {
-      throw new Error(`Voice note URL not on an allowed host: ${current.host}`);
+      throw new Error(`Media URL not on an allowed host: ${current.host}`);
     }
     response = await fetch(current.toString(), {
       headers: current.hostname === origin.hostname ? headers : undefined,
@@ -223,21 +242,24 @@ export const fetchVoiceNoteAudio = async (
     response = null;
     current = new URL(location, current);
   }
-  if (!response) throw new Error('Voice note download redirected too often');
+  if (!response) throw new Error('Media download redirected too often');
   if (!response.ok) {
-    throw new Error(`Voice note download failed: ${response.status}`);
+    throw new Error(`Media download failed: ${response.status}`);
   }
   // A file host that wants a sign-in answers 200 with a web page — Slack does
   // when the bot lacks `files:read`.
-  if (response.headers.get('content-type')?.startsWith('text/html')) {
-    throw new Error('Voice note download returned a web page, not audio');
+  if (
+    !expectsHtml &&
+    response.headers.get('content-type')?.startsWith('text/html')
+  ) {
+    throw new Error('Media download returned a web page, not the file');
   }
   const length = Number(response.headers.get('content-length'));
-  if (Number.isFinite(length) && length > utils.VOICE_NOTE_MAX_BYTES) {
-    throw new VoiceNoteTooLong(null);
+  if (Number.isFinite(length) && length > maxBytes) {
+    throw new MediaTooLarge();
   }
   return {
-    bytes: await readCappedBody(response),
+    bytes: await readCappedBody(response, maxBytes),
     mimeType: response.headers.get('content-type')
   };
 };

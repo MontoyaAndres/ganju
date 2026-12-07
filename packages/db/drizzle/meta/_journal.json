@@ -743,6 +743,20 @@
       "when": 1796320926946,
       "tag": "0105_error_log_scope_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796658994434,
+      "tag": "0106_channel_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796666151114,
+      "tag": "0107_drop_project_read_files",
+      "breakpoints": true
     }
   ]
 }

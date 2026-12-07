@@ -1210,6 +1210,8 @@ const CHANNEL_CONFIG = z.strictObject({
     .optional(),
   // Remember each customer's name, address, allergies and dates.
   participantMemory: z.boolean().optional(),
+  // Read the photos and documents customers send on this channel.
+  readFiles: z.boolean().optional(),
   // Hours without a word from the team before a chat a person took goes
   // back to the bot.
   handbackAfterHours: z
@@ -2244,6 +2246,10 @@ const CHANNEL_LIST_MESSAGES = z.object({
   organizationId: z.uuid()
 });
 
+const CHANNEL_MESSAGE_FILE = CHANNEL_LIST_MESSAGES.extend({
+  messageId: z.uuid()
+});
+
 // A person on the team answers a chat from the dashboard: text, or an
 // approved WhatsApp template outside the 24-hour window.
 const CHANNEL_CONVERSATION_REPLY = CHANNEL_LIST_MESSAGES.extend({
@@ -2493,6 +2499,7 @@ export const Schema = {
   CHANNEL_REMOVE,
   CHANNEL_LIST_CONVERSATIONS,
   CHANNEL_LIST_MESSAGES,
+  CHANNEL_MESSAGE_FILE,
   CHANNEL_CONVERSATION_HANDLER,
   CHANNEL_CONVERSATION_REPLY,
   CHANNEL_WHATSAPP_PARAMS,

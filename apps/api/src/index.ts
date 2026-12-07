@@ -345,6 +345,7 @@ app
     UserMiddleware.verify,
     ProjectController.updateBotInstructions
   )
+
   .get(
     '/organization/:organizationId/project/:projectId',
     UserMiddleware.verify,
@@ -815,6 +816,11 @@ app
     '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/message',
     UserMiddleware.verify,
     ChannelController.listMessages
+  )
+  .get(
+    '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/message/:messageId/file',
+    UserMiddleware.verify,
+    ChannelController.getMessageFile
   )
   .get(
     '/organization/:organizationId/project/:projectId/whatsapp-signup',

@@ -29,6 +29,7 @@ import {
 import { Wrapper, UsageModalOverlay } from './styles';
 import { WhatsappTemplates } from './templates';
 import { BotInstructions } from './bot-instructions';
+import { CustomerFile } from './customer-file';
 import { WhatsappSignup } from './whatsapp-signup';
 import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
@@ -38,7 +39,7 @@ import { ChannelProblemBox } from './channel-problem';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
-import type { Source } from '@ganju/utils';
+import type { ChannelFileRecord, Source } from '@ganju/utils';
 
 interface BotInfo {
   id: number;
@@ -167,6 +168,7 @@ interface Message {
   metadata: {
     sources?: Source[];
     voiceNote?: { transcribed?: boolean; skipped?: boolean; tooLong?: boolean };
+    file?: ChannelFileRecord;
     participantLimit?: number;
     source?: string;
     notSent?: boolean | string;
@@ -2413,6 +2415,29 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 </div>
 
                 <div className="panel-section">
+                  <p className="panel-section-label">{t('filesLabel')}</p>
+                  <div className="panel-toggle-row">
+                    <div>
+                      <p className="panel-toggle-label">{t('filesToggle')}</p>
+                      <p className="panel-toggle-hint">{t('filesHint')}</p>
+                    </div>
+                    <Switch
+                      checked={utils.resolveReadFilesEnabled(
+                        selectedChannel.config
+                      )}
+                      disabled={savingConfig}
+                      onChange={(_, checked) =>
+                        saveChannelConfig(
+                          selectedChannel.id,
+                          { readFiles: checked },
+                          t(checked ? 'toastFilesOn' : 'toastFilesOff')
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="panel-section">
                   <p className="panel-section-label">{t('activity')}</p>
                   <div className="panel-stats">
                     <div className="panel-stat">
@@ -2882,9 +2907,17 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                           className="panel-message-content"
                           content={msg.content}
                         />
-                      ) : (
+                      ) : msg.metadata?.file ? null : (
                         <p className="panel-message-content">...</p>
                       )}
+                      {msg.metadata?.file &&
+                        selectedChannel &&
+                        activeConversation && (
+                          <CustomerFile
+                            file={msg.metadata.file}
+                            href={`${process.env.NEXT_PUBLIC_API_URL || ''}${apiBase}/${selectedChannel.id}/conversation/${activeConversation.id}/message/${msg.id}/file`}
+                          />
+                        )}
                       {attachments.length > 0 && (
                         <div className="panel-message-attachments">
                           {attachments.map(resource => (
