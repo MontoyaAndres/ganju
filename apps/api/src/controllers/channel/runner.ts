@@ -1723,7 +1723,30 @@ const runTurn = async (
       });
 
       if (completion.assistant.content) {
-        assistantText += completion.assistant.content;
+        const leaked = utils.takeLeakedToolCalls(
+          completion.assistant.content,
+          new Set(llmTools.map(tool => tool.name))
+        );
+        completion.assistant.content = leaked.text;
+        // A file the model meant to send but wrote out instead still goes,
+        // once.
+        for (const call of leaked.calls) {
+          const uri = call.arguments.uri;
+          const resource =
+            call.name === utils.constants.RESOURCE_TOOL_KEY_SEND_RESOURCE &&
+            typeof uri === 'string'
+              ? artifactResourceByUri.get(uri)
+              : undefined;
+          if (
+            resource &&
+            !attachments.some(
+              item => item.kind === 'artifact' && item.resource.uri === uri
+            )
+          ) {
+            attachments.push({ kind: 'artifact', resource });
+          }
+        }
+        assistantText += leaked.text;
       }
       return completion;
     };
@@ -1928,6 +1951,13 @@ const runTurn = async (
       metadata: {
         ...(takenMeanwhile ? { [NOT_SENT_METADATA_KEY]: true } : {}),
         ...(sources.length > 0 ? { sources } : {}),
+        ...(attachments.length > 0
+          ? {
+              [SENT_FILES_METADATA_KEY]: attachments.map(item =>
+                item.kind === 'artifact' ? item.resource.title : item.uri
+              )
+            }
+          : {}),
         ...(bufferBatchId ? { bufferBatchId } : {}),
         // What this turn asked the participant to confirm, and what became of
         // the question they were asked last turn: run on their yes, dropped
@@ -2691,7 +2721,10 @@ const loadRecentHistory = async (
         r.metadata,
         r.role === utils.constants.ROLE_MESSAGE_USER
           ? utils.channelMessageModelText(r.content || '', r.metadata)
-          : withoutConfirmationSummary(r.content || '', r.metadata)
+          : withSentFiles(
+              withoutConfirmationSummary(r.content || '', r.metadata),
+              r.metadata
+            )
       )
     });
     // Messages a person on the team took care of: the bot didn't answer
@@ -2798,6 +2831,18 @@ const markTurnFailed = async (
 // runner put under it. Left in, the model learns the block's look and starts
 // writing its own copies — a second summary under the real one, or one that
 // no stored call backs.
+// The files a reply sent. History is text only, so without this the model
+// reads "here is the menu" with no menu, and sends it again unasked.
+const SENT_FILES_METADATA_KEY = 'sentFiles';
+
+const withSentFiles = (content: string, metadata: unknown): string => {
+  const sent = (metadata as Record<string, unknown> | null)?.[
+    SENT_FILES_METADATA_KEY
+  ];
+  if (!Array.isArray(sent) || !sent.length) return content;
+  return `(With this reply you sent: ${sent.join(', ')}. The customer has them; send them again only if asked.) ${content}`;
+};
+
 const withoutConfirmationSummary = (
   content: string,
   metadata: unknown
