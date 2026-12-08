@@ -1881,6 +1881,13 @@ const runTurn = async (
     await mcp.close().catch(() => undefined);
   }
 
+  assistantText = utils.withoutSentFilePlaceholders(
+    assistantText,
+    attachments.map(item =>
+      item.kind === 'artifact' ? item.resource.title : item.uri
+    )
+  );
+
   // Under the model's question, what a yes actually runs — written from the
   // stored calls, not by the model. Kept on the message's metadata too, so
   // history can hand the model its question without it (see

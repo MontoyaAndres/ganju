@@ -359,7 +359,10 @@ import {
   channelFileOpensInline,
   CHANNEL_FILE_MAX_READ_PER_TURN
 } from './channelFiles';
-import { takeLeakedToolCalls } from './leakedToolCalls';
+import {
+  takeLeakedToolCalls,
+  withoutSentFilePlaceholders
+} from './leakedToolCalls';
 import type { LeakedToolCall } from './leakedToolCalls';
 import type {
   BufferedChannelFile,
@@ -803,6 +806,7 @@ export const utils = {
   channelFileOpensInline,
   CHANNEL_FILE_MAX_READ_PER_TURN,
   takeLeakedToolCalls,
+  withoutSentFilePlaceholders,
   lintTools,
   TOOL_LINT_RULES,
   TOOL_LINT_MAX_TOOLS,

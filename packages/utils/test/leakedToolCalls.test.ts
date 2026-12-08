@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { takeLeakedToolCalls } from '../src/leakedToolCalls.ts';
+import {
+  takeLeakedToolCalls,
+  withoutSentFilePlaceholders
+} from '../src/leakedToolCalls.ts';
 
 const tools = new Set(['send-resource', 'data-query']);
 
@@ -57,4 +60,20 @@ test('leaves text with an unclosed or invalid object as it is', () => {
     text: reply,
     calls: []
   });
+});
+
+test('takes out placeholders for the files sent with the reply', () => {
+  assert.equal(
+    withoutSentFilePlaceholders(
+      'Aquí tienes nuestro menú:\n\n[image: menu1]<br />[Imagen: Menu2]\n\n¿Te gustaría pedir algo?',
+      ['menu1', 'menu2']
+    ),
+    'Aquí tienes nuestro menú:\n\n¿Te gustaría pedir algo?'
+  );
+});
+
+test('leaves brackets that name no file sent with the reply', () => {
+  const reply = 'Mira [image: carta] y [nota: menu1 viejo].';
+  assert.equal(withoutSentFilePlaceholders(reply, ['menu1']), reply);
+  assert.equal(withoutSentFilePlaceholders(reply, []), reply);
 });

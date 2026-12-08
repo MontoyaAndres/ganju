@@ -97,3 +97,30 @@ export const takeLeakedToolCalls = (
     .trim();
   return { text: cleaned, calls };
 };
+
+const escapeRegExp = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Takes out the placeholders some models write where a file they sent goes
+ * ("[image: menu1]"): the file arrives on its own, and the customer would
+ * read the placeholder as text. Only names of files sent with the reply count.
+ */
+export const withoutSentFilePlaceholders = (
+  text: string,
+  sentNames: readonly string[]
+): string => {
+  const names = sentNames.filter(name => name.trim());
+  if (!names.length || !text.includes('[')) return text;
+  const placeholder = new RegExp(
+    `\\[[^\\[\\]:\\n]{1,20}:\\s*(?:${names.map(escapeRegExp).join('|')})\\s*\\]`,
+    'gi'
+  );
+  const cleaned = text.replace(placeholder, '');
+  if (cleaned === text) return text;
+  return cleaned
+    .replace(/(?:<br\s*\/?>[ \t]*)+/gi, '\n')
+    .replace(/^[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+};
