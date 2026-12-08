@@ -202,14 +202,17 @@ each table's settings allow. In the table's **Schema** tab, under **Table
 settings**:
 
 - **Assistant access (channel bots)**:
-  - **None**: bots don't see the table.
-  - **Read** (the default): bots can look rows up, but not change them.
+  - **None** (the default for a new table): bots don't see the table. A
+    customer who asks for "all the data" or "the tables" gets nothing from it.
+  - **Read**: bots can look rows up, but not change them. Use it for what every
+    customer may see, such as a menu or a price list.
   - **Read and add**: bots can look rows up and add new ones, such as orders.
   - **Full**: bots can add, change and delete rows. Deletes still ask the
     customer to confirm.
 - **Each customer sees only their own rows**: on channels, a row is tied to the
   customer whose conversation wrote it, so "my orders" means theirs. A bot
-  never reads another customer's rows.
+  never reads another customer's rows. Turn it on for any table with customers'
+  data (orders, appointments, contacts) that bots can open.
 - **Keep row history** (on by default): who changed each row and when, for 90
   days. Read it with `ganju data history <table> <id>` or the
   [Data API](/docs/data-api/#history-restore-and-export).

@@ -110,6 +110,16 @@ test("a file that leaves defaults out matches the database's spelled-out ones", 
   assert.deepEqual(diffSchema(current, terse).steps, []);
 });
 
+test("a file without access leaves an existing table's as it is", () => {
+  const { access: _left, ...withoutAccess } = menu;
+  const opened = { ...menu, access: 'full' as const };
+  assert.deepEqual(diffSchema([opened], [withoutAccess]).steps, []);
+  // Spelled out, it is applied.
+  assert.deepEqual(diffSchema([opened], [menu]).steps.map(s => s.kind), [
+    'updateTable'
+  ]);
+});
+
 test('tables are created so that a relation’s target exists first', () => {
   // The file lists them in the worst order. Tables ready at the same time
   // keep the file's order.

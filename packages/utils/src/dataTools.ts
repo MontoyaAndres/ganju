@@ -303,7 +303,7 @@ export const dataAdminToolDefinition = (): DataToolDefinition => ({
   description: [
     "Manage the project's database structure as its owner: tables, columns, indexes, descriptions, saved reports, imports and exports. To read or change rows use data-query and data-write.",
     '- schema: every table as it would be written again (columns with type, required, unique, filterable, searchable, description, enum values, relation target and minimum), plus the saved reports.',
-    '- create_table: "input" is { name, description, displayColumn, access (none|read|add|full: what channel bots may do), customerScoped, columns: [{ name, type, ... }] }. Types: text, long_text, integer, decimal, boolean, date, datetime, enum (with "values"), json, email, url, phone, relation (with "table" and "onDelete": restrict|cascade|set_null), file.',
+    '- create_table: "input" is { name, description, displayColumn, access (none|read|add|full: what channel bots may do; none by default, and a table with customer data that bots can open needs customerScoped), customerScoped, columns: [{ name, type, ... }] }. Types: text, long_text, integer, decimal, boolean, date, datetime, enum (with "values"), json, email, url, phone, relation (with "table" and "onDelete": restrict|cascade|set_null), file.',
     '- update_table: "table" and "input" with what changes: name, description, displayColumn, access, customerScoped, history.',
     '- drop_table: "table". It can be undone with a restore from the dashboard.',
     '- add_column: "table" and "input" as one column of create_table.',

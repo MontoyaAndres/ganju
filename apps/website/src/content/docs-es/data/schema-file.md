@@ -78,7 +78,7 @@ consulta guardada:
 | `label` | no | Se muestra en lugar del nombre, hasta 100 caracteres. |
 | `description` | no | Qué guarda la tabla, hasta 300 caracteres. El asistente la lee para saber cuándo usar la tabla, así que escríbela. |
 | `displayColumn` | no | La columna que muestra una relación a esta tabla ("Margherita" en lugar de #12). Si no la pones, la primera columna `text`; `"id"` o `null` muestra el id. |
-| `access` | no | Lo que pueden hacer los bots de los canales con la tabla: `none`, `read` (el valor por defecto), `add` (leer y agregar) o `full`. Tus clientes MCP, las funciones, el CLI y el panel siempre lo ven todo. Mira [Quién ve qué](/es/docs/data/#quién-ve-qué). |
+| `access` | no | Lo que pueden hacer los bots de los canales con la tabla: `none` (el valor por defecto en una tabla nueva), `read`, `add` (leer y agregar) o `full`. Si lo omites en una tabla que ya existe, su acceso se queda como está. Tus clientes MCP, las funciones, el CLI y el panel siempre lo ven todo. Mira [Quién ve qué](/es/docs/data/#quién-ve-qué). |
 | `customerScoped` | no | `true`: en los canales, cada cliente ve solo las filas que escribió su propia conversación. Por defecto `false`. |
 | `history` | no | Guarda quién cambió cada fila y cuándo, durante 90 días. Por defecto `true`. |
 | `source` | no | Mantiene las filas al día con una hoja de cálculo de Recursos: `{ "uri": "…", "sheet": "…", "key": "columna" }`. Mira [Sincronizar una tabla desde una hoja de cálculo](/es/docs/data/sheet-sync/). |

@@ -115,7 +115,7 @@ export const normaliseTable = (table: DataTableInput) => ({
       : table.displayColumn === undefined
         ? (table.columns.find(c => c.type === 'text')?.name ?? null)
         : table.displayColumn,
-  access: table.access ?? 'read',
+  access: table.access ?? 'none',
   customerScoped: !!table.customerScoped,
   history: table.history ?? true,
   // The spreadsheet the rows come from, without the title the API keeps.
@@ -532,6 +532,9 @@ export const diffSchema = (
     const b = normaliseTable(wanted);
     const patch: Record<string, unknown> = {};
     for (const key of TABLE_KEYS) {
+      // A file without "access" leaves the table's as it is: tables made
+      // before the default became none are open to their bots on purpose.
+      if (key === 'access' && wanted.access === undefined) continue;
       if (!same(a[key], b[key])) patch[key] = b[key];
     }
     if (Object.keys(patch).length) {

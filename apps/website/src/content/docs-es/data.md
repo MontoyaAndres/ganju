@@ -215,16 +215,18 @@ solo ven lo que permiten los ajustes de cada tabla. En la pestaña **Esquema** d
 la tabla, en **Ajustes de la tabla**:
 
 - **Acceso del asistente (bots de canales)**:
-  - **Ninguno**: los bots no ven la tabla.
-  - **Leer** (por defecto): los bots pueden consultar filas, pero no
-    cambiarlas.
+  - **Ninguno** (por defecto en una tabla nueva): los bots no ven la tabla. Un
+    cliente que pide «todos los datos» o «las tablas» no obtiene nada de ella.
+  - **Leer**: los bots pueden consultar filas, pero no cambiarlas. Úsalo para
+    lo que cualquier cliente puede ver, como un menú o una lista de precios.
   - **Leer y agregar**: los bots pueden consultar filas y agregar nuevas, como
     pedidos.
   - **Total**: los bots pueden agregar, cambiar y eliminar filas. Eliminar sigue
     pidiéndole confirmación al cliente.
 - **Cada cliente ve solo sus propias filas**: en los canales, una fila queda
   ligada al cliente cuya conversación la escribió, así que «mis pedidos» son los
-  suyos. Un bot nunca lee las filas de otro cliente.
+  suyos. Un bot nunca lee las filas de otro cliente. Actívalo en toda tabla con
+  datos de clientes (pedidos, citas, contactos) que los bots puedan abrir.
 - **Guardar el historial de filas** (activado por defecto): quién cambió cada
   fila y cuándo, durante 90 días. Léelo con `ganju data history <tabla> <id>` o
   con la [API de Datos](/es/docs/data-api/#historial-restauración-y-exportación).

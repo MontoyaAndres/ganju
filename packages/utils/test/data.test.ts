@@ -648,6 +648,21 @@ test('concurrent edits: a stale version is refused with the current row', () => 
   write(runner, s(), { actor: 'user:luis' }, { operations: [{ op: 'update', table: 'menu', id: 1, version: 2, set: { price: 27000 } }] });
 });
 
+test('a new table is hidden from bots until the owner opens it', () => {
+  const { runner } = open();
+  const s = () => loadSchema(runner);
+  createTable(runner, s(), OWNER, {
+    name: 'customers',
+    columns: [
+      { name: 'name', type: 'text' },
+      { name: 'phone', type: 'phone' }
+    ]
+  });
+  assert.equal(s().tables[0].access, 'none');
+  throwsData(() => query(runner, s(), BOT('ana'), { table: 'customers' }), /Unknown table "customers"/);
+  assert.deepEqual(describe(runner, s(), BOT('ana')).tables, []);
+});
+
 test('access: a bot sees only its tables and only what its level allows', () => {
   const { runner, s } = restaurant();
   updateTable(runner, s(), OWNER, 'menu', { access: 'none' });

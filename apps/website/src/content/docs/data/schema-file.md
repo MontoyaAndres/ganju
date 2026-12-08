@@ -77,7 +77,7 @@ query:
 | `label` | no | Shown instead of the name, up to 100 characters. |
 | `description` | no | What the table holds, up to 300 characters. The assistant reads it to know when to use the table, so write one. |
 | `displayColumn` | no | The column a relation to this table shows ("Margherita" instead of #12). Left out, the first `text` column; `"id"` or `null` shows the id. |
-| `access` | no | What channel bots may do with the table: `none`, `read` (the default), `add` (read and add) or `full`. Your MCP clients, functions, the CLI and the dashboard always see everything. See [Who sees what](/docs/data/#who-sees-what). |
+| `access` | no | What channel bots may do with the table: `none` (the default for a new table), `read`, `add` (read and add) or `full`. Left out on a table that already exists, its access stays as it is. Your MCP clients, functions, the CLI and the dashboard always see everything. See [Who sees what](/docs/data/#who-sees-what). |
 | `customerScoped` | no | `true`: on channels, each customer sees only the rows their own conversation wrote. Default `false`. |
 | `history` | no | Keep who changed each row and when, for 90 days. Default `true`. |
 | `source` | no | Keep the rows in step with a spreadsheet in Resources: `{ "uri": "…", "sheet": "…", "key": "column" }`. See [Sync a table from a spreadsheet](/docs/data/sheet-sync/). |

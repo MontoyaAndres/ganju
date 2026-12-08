@@ -237,6 +237,8 @@ const en = {
   customerScoped: 'Each customer sees only their own rows',
   customerScopedHelp:
     'On channels, rows are tied to the customer who wrote them, e.g. "my orders".',
+  openToEveryCustomer:
+    'Any customer on your channels can ask the bot for every row in this table. If it has customers\' data (orders, appointments, contacts), turn on "Each customer sees only their own rows", or set access to None.',
   history: 'Keep row history',
   historyHelp: 'Who changed each row and when, for 90 days.',
   toastTableSaved: 'Table saved',
@@ -978,6 +980,8 @@ export const DATA: Catalog<DataCopy> = {
     customerScoped: 'Cada cliente ve solo sus propias filas',
     customerScopedHelp:
       'En los canales, las filas quedan ligadas al cliente que las escribió, p. ej. «mis pedidos».',
+    openToEveryCustomer:
+      'Cualquier cliente en tus canales puede pedirle al bot todas las filas de esta tabla. Si tiene datos de clientes (pedidos, citas, contactos), activa «Cada cliente ve solo sus propias filas» o pon el acceso en Ninguno.',
     history: 'Guardar el historial de filas',
     historyHelp: 'Quién cambió cada fila y cuándo, durante 90 días.',
     toastTableSaved: 'Tabla guardada',

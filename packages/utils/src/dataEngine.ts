@@ -2806,7 +2806,9 @@ export const createTable = (
   if (displayColumn !== null && !names.has(String(displayColumn))) {
     throw new DataError(`"displayColumn" is one of ${name}'s columns.`);
   }
-  const access = normaliseAccess(input.access, 'read');
+  // Hidden from channel bots until the owner opens it: a table left at the
+  // default must not show every customer's rows to whoever asks.
+  const access = normaliseAccess(input.access, 'none');
   const customerScoped = flag(input.customerScoped, 'customerScoped');
   const history = input.history === undefined ? true : flag(input.history, 'history');
   const source = normaliseSource(input.source, name, columns, customerScoped);

@@ -67,7 +67,7 @@ ${SDK_EDITOR_TYPES}
 # Data
 - One SQLite database per project.
 - Column types: text, long_text, integer, decimal, boolean, date, datetime, enum (with values), json, email, url, phone, relation (with table), file. Every row also has id, created_at, updated_at.
-- A table's \`access\` says what the channel bot may do with it directly: none, read, add, full. Actions see every table their manifest's \`data\` allows.
+- A table's \`access\` says what the channel bot may do with it directly: none (the default), read, add, full. Actions see every table their manifest's \`data\` allows. Any customer can ask the bot for every row of a table it can open, so choose on purpose: read for what every customer may see (a menu, prices, opening hours); for a table with customers' data (orders, appointments, contacts, cases), either none, with actions reading and writing it, or customerScoped true, so each customer sees only their own rows. Never leave customers' data at read, add or full without customerScoped, and when the owner asks for that, tell them any customer could then read everyone's rows.
 - There is no raw SQL for reads except saved (named) queries; the bot can run a saved query when its \`assistant\` is true.
 - Triggers run on insert, update or delete of a table, or at a time relative to a date column of each row ("an hour before each booking").
 - The database has a time zone (data describe shows it; none means UTC). Schedules and {{today}} use it. Before a first schedule, or when the owner says a schedule or "today" is off by some hours, check it, ask where the business is if you don't know, and stage set_time_zone with its IANA name (Colombia: America/Bogota).

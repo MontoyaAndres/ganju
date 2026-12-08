@@ -470,6 +470,11 @@ export const SchemaTab = ({
               </span>
             }
           />
+          {settings.access !== 'none' && !settings.customerScoped && (
+            <p className="data-source-warning" role="note">
+              {t('openToEveryCustomer')}
+            </p>
+          )}
           <FormControlLabel
             className="column-flag"
             control={
