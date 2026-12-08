@@ -672,6 +672,393 @@ Left: on or after 2026-12-02 20:21 UTC, test1's trial ends (canceled): the
 trial-ended email, the gate shows Start Pro, bot silent and MCP refused,
 then Start Pro → paid. Delete test2 when done (its subscription goes with it).
 
+## Broadcasts: one message to every customer ("Difusiones")
+
+Planned 2026-12-08. Not started: the owner says when to begin.
+
+An owner or admin sends one message, with an image, a video or a document from
+the project's resources, to everyone who wrote to the bot on WhatsApp,
+Telegram, Discord or Slack. On WhatsApp, a customer who wrote in the last 24
+hours gets a normal message; everyone else gets an approved Marketing template
+with that media in its header. It goes now, once at a set time, or every day
+or week, like Data's programaciones. Before saving, the app shows how many go
+each way and what Meta will roughly charge.
+
+**What exists today:**
+
+- **Templates:**
+  - the editor (text header, body with variables, footer, quick replies);
+  - Meta's review and status sync, with an email when a template in use is
+    paused (`apps/api/src/utils/whatsappTemplates.ts`).
+- **One customer:** `db.channels.sendToParticipant` picks text inside the
+  window and the template outside it. It records what the customer read, and
+  triggers (`queue/dataTrigger.ts`) and `ctx.customers.send` already use it.
+  It sends text only, on every platform.
+- **Media in bot replies:** `send-resource` attachments already reach WhatsApp
+  through the resource-handler container, which uploads to `/media`
+  (`sendWhatsappAttachment` in `controllers/channel/whatsapp.ts`). Telegram,
+  Discord and Slack have their own attachment paths in the runner.
+- **Delivery statuses:** the WhatsApp webhook keeps only `failed` statuses, as
+  errors.
+
+### Broadcast or action?
+
+The docs, the dashboard's help text and the assistant's prompt all use this
+rule:
+
+- **A broadcast** is the same message for a group of customers, at a time
+  you choose or on a repeat. The group is everyone who wrote, or a list in a
+  table. The message is fixed or the next row of a table. Personal touches
+  are only the template variables, such as the customer's name.
+
+  Examples:
+  - the weekly menu;
+  - a promotion;
+  - a phrase every morning;
+  - "we're closed tomorrow".
+- **An action** (a function, or a Data trigger's customer message) is a
+  message that depends on one customer's own data or on something that just
+  happened.
+
+  Examples:
+  - "your order is ready" when a row changes;
+  - a reminder the day before each customer's appointment;
+  - a message whose content is computed per person (their points, their
+    balance);
+  - anything that needs another system (an API, a payment) or rules beyond
+    the table filters.
+
+  Actions get the same media and template support (phase 2).
+- When in doubt, start with a broadcast. Moving to an action is the
+  assistant's job when the rule no longer fits.
+
+### Decisions (owner, 2026-12-08)
+
+1. **Media comes from the project's resources**, picked in the dashboard. No
+   separate upload.
+2. **Owners and admins** can send broadcasts; members can't.
+3. **The estimate shows before sending:**
+   - how many get a normal message, how many a template, how many are
+     skipped (opted out, never wrote privately);
+   - Meta's cost by country.
+
+   Meta bills the WhatsApp account directly, not Ganju, and the screen says so.
+4. **The audience can come from a Data table** (owner, 2026-12-08), as an
+   opt-in list:
+   - "the people in `suscriptores` where `activo` is true";
+   - "everyone who wrote" is the other choice.
+
+   The owner picks the table, the column holding the customer's id
+   (`participant_id` on a customer-scoped table, or a column a function
+   filled with `ctx.customer.participantId`), and optional conditions (the
+   same filters as the Rows tab). Opted-out customers are still skipped. Ids
+   that aren't on the chosen channels are skipped with that reason.
+5. **The content can rotate through a Data table** (owner, 2026-12-08):
+   - Each run sends the next row, in the order of a chosen column (`id` by
+     default).
+   - The owner picks the text column, and optionally a column holding a
+     resource, so each row can bring its own picture.
+   - When the rows run out, it starts again (default) or turns the
+     broadcast off.
+   - The last row sent is kept on the broadcast, so adding rows doesn't
+     skip or repeat any.
+   - On WhatsApp, the template gets the row's text as a variable (for
+     example "Hola {{1}}, tu frase de hoy: {{2}}. Que tengas un lindo
+     día.").
+6. **The assistant creates and edits broadcasts** (owner, 2026-12-08). Asked
+   for "a phrase every morning at 8 to everyone", it sets up a broadcast (and
+   the table of phrases, if there isn't one) instead of writing functions and
+   a programación. Example to measure against: "Hablemos de tetas" (prod,
+   project 01a2566e) does this today with three functions, two tables and a
+   programación on Telegram.
+
+Recommended, to confirm when starting:
+
+7. **One media item per broadcast**, since a template header holds one. A
+   second item would go only to customers inside the window.
+8. **Broadcast messages aren't billed by Ganju** (no model runs). They're
+   tracked, and they don't count toward the bot's per-customer daily limit.
+9. **Paid organizations only.** At most 5 broadcasts per project a day.
+   ABUSE.md gets a line on spam reports and Meta's quality rating.
+10. **Scheduling (owner, 2026-12-08)**, like Data's "programaciones":
+   - **Send now**, **once** at a date and time, or **every** day or week
+     (week days to pick) at "HH:MM".
+   - The time zone is the project database's, or the creator's when the
+     project has no database. It's shown on the form.
+   - Same rules as programaciones:
+     - a due time fires once, in the same step that marks it handled;
+     - one missed by up to 6 hours fires late, once; older ones are skipped;
+     - turned back on, it counts from then.
+   - Recommended:
+     - repeating broadcasts are capped at 5 per project;
+     - the daily broadcast cap counts their runs.
+11. **Every Marketing template gets a "No recibir más" / "Stop promotions"
+   quick reply**, and the app adds it by default. Opted-out customers are
+   always skipped.
+
+### Phase 0: check before building (no code)
+
+Read Meta's docs and try on the dev test number:
+
+- **Template headers:**
+  - an image, video or document header at send time, by media id (from
+    `/media`) and by link;
+  - how long a media id lasts.
+- **Header samples:** creating an image, video or document header needs a
+  sample uploaded through the Resumable Upload API (`/{app-id}/uploads`). The
+  app id must be the one that owns the channel's token:
+  - for Embedded Signup channels, META_APP_ID;
+  - for channels connected with a pasted token, read it with `debug_token`.
+
+  Can it always be uploaded?
+- **Meta's limits:**
+  - the per-day messaging limit (250 / 1K / 10K / 100K): where to read it from
+    the API now that it's per business portfolio;
+  - the error codes for "limit reached" and for Meta's per-user marketing cap
+    (131049).
+- **Opt-out signals:**
+  - the `user_preferences` webhook (a customer stopping marketing messages in
+    WhatsApp itself);
+  - how a quick reply button's payload reaches the webhook.
+- **US numbers:** Marketing templates to US numbers are paused by Meta.
+  Confirm, and count them as skipped.
+- **Template variables:** Meta's rules on where a variable may sit (not at
+  the start or end?) and how much fixed text it needs around it. This decides
+  how a rotating row's text fits a template.
+- **Prices:** Meta's rate card (CSV by country and category):
+  - the currency;
+  - how often it changes;
+  - whether a free-form message inside the window and a Utility template
+    inside the window are free.
+- **Other platforms:**
+  - media size limits: WhatsApp image 5 MB, video 16 MB (H.264 + AAC),
+    document 100 MB; Telegram; Discord; Slack;
+  - when a bot can't start a DM: a Telegram user who blocked the bot, a
+    Discord user who shares no server with it, a Slack user outside the
+    workspace.
+
+Write the results here before phase 1.
+
+### Phase 1: media headers in the template editor
+
+- **The header** becomes `{ format: TEXT | IMAGE | VIDEO | DOCUMENT, text?,
+  resourceId? }`. A plain string still means TEXT, so existing templates don't
+  change (`CHANNEL_WHATSAPP_TEMPLATE_CONTENT` in `packages/utils/src/schema.ts`).
+- **Creating** a media template uploads the picked resource as the sample
+  (Resumable Upload) and sends `header_handle` with it.
+  `checkWhatsappTemplate` checks:
+  - the resource's mime type against the format;
+  - its size against Meta's limit.
+- **The editor (en and es):**
+  - a format picker;
+  - a resource picker filtered by type;
+  - the preview shows the image, the video's first frame or the document's
+    name.
+- **Synced templates** read the header format from Meta's components, so
+  templates made in WhatsApp Manager show it too.
+
+### Phase 2: media in one-customer sends
+
+- **`sendToParticipant`** takes `media: { resourceId }` (optional, with or
+  without text):
+  - **WhatsApp inside the window:** an image, video or document message with
+    the text as caption (1,024 characters; longer text goes as a second
+    message);
+  - **WhatsApp outside it:** the template, with the media as its header
+    parameter. It fails clearly if the template's header format doesn't
+    match the media;
+  - **Telegram, Discord and Slack:** reuse the runner's attachment paths.
+- **Bytes go through the resource-handler container**, as for bot replies.
+  For WhatsApp it returns the media id, so a broadcast uploads a file once
+  and reuses the id for every customer.
+- **Opened to code:**
+  - triggers' customer actions and `ctx.customers.send` accept `media`;
+  - SDK, CLI and docs are updated;
+  - a new SDK version.
+- **The conversation history** records `[image: <title>]` with the text, so
+  the bot knows what the customer received.
+
+### Phase 3: opt-out
+
+- **Storage:** `channel_participant.marketing_opt_out_at` (migration
+  generated, not run).
+- **Set by:**
+  - the stop quick reply;
+  - a message that is only "STOP", "BAJA" or "NO MAS" (case and accents
+    ignored);
+  - the `user_preferences` webhook;
+  - the owner, from the conversation's panel.
+
+  The bot answers it once with a fixed confirmation, in the customer's
+  language.
+- **Cleared** when the customer writes "START" or the owner clears it. Normal
+  bot conversations are never blocked by it; only broadcasts and Marketing
+  templates skip the customer.
+
+### Phase 4: broadcasts, server side
+
+- **Tables** (one migration, generated, not run):
+  - `broadcast`, what to send and when:
+    - project and creator;
+    - channels;
+    - `audience`: everyone who wrote (optionally active in the last N
+      days), or `{ table, idColumn, where }` from Data;
+    - `content`: fixed text and resource id, or
+      `{ table, orderColumn, textColumn, resourceColumn?, whenDone: restart
+      | stop }` with `rotation_last` (the order value last sent);
+    - the template with its variables (one can be the row's text);
+    - `schedule`: null (send now), `{ once: <date-time> }`, or
+      `{ every: day | week, days?, at }`, plus `time_zone`, `enabled`,
+      `next_run_at` and `last_due_at`;
+    - status: draft, scheduled, done or canceled;
+    - timestamps.
+  - `broadcast_run`, one per send (a repeating broadcast has many):
+    - due time, started and finished;
+    - status: sending, done, failed or canceled, and the error;
+    - estimate and counts.
+  - `broadcast_recipient`:
+    - run, participant and channel;
+    - route: message, template or skipped (with the reason);
+    - status: queued, sent, delivered, read or failed;
+    - external message id, error and estimated cost.
+- **Endpoints**, for owners and admins:
+  - `POST /broadcast/estimate` returns:
+    - the counts by route and skip reason;
+    - the cost by country;
+    - the WhatsApp daily limit and whether this broadcast passes it.
+
+    For a scheduled broadcast it's today's estimate, and each run is
+    estimated again.
+  - create, edit, turn on or off, send now, cancel a run, delete;
+  - list, and get with its runs and their recipients.
+- **Data, read at each run** through the project database's object, as
+  `system:broadcast`, metered like any read:
+  - **Audience from a table:** the id column's values where the conditions
+    hold, paged, deduplicated, matched to `channel_participant` on the
+    chosen channels.
+  - **Rotating content:** the first row whose order value is after
+    `rotation_last`, or the first row again when none is left and
+    `whenDone` is restart. `rotation_last` moves only when the run starts
+    sending, so a failed run sends the same row next time.
+  - A table or column the broadcast uses that no longer exists fails the
+    run, with the email. If the object can refuse such a drop cheaply, as
+    it does for a saved query a programación uses, it does that instead,
+    naming the broadcast.
+- **Schedules:**
+  - `nextDue` from `packages/utils/src/dataSchedules.ts` computes
+    `next_run_at` on save, after each run and when turned back on.
+  - The api's cron gets `* * * * *`, so runs start on the minute like
+    programaciones. Each tick is one indexed query
+    (`enabled and next_run_at <= now`). The broadcast's `last_due_at` is
+    claimed with a conditional update, so two ticks never start the same
+    run.
+  - **A run that can't start** fails, and the owners and admins get an
+    email (like a programación turned off). Reasons:
+    - the resource was deleted;
+    - no approved template matches the media;
+    - the channel is disconnected;
+    - the org has no plan.
+
+    A repeating broadcast stays on, so the next run tries again. Three
+    failed runs in a row turn it off, with an email.
+- **Queue:** `BROADCAST_QUEUE` (dev and prod in `wrangler.toml`).
+  - A run fills `broadcast_recipient` and queues batches of 20.
+  - Each batch checks the window and opt-out again at send time, then calls
+    `sendToParticipant` with source `broadcast`.
+  - Meta's throughput and the daily limit pace the batches. A limit error
+    stops the WhatsApp part and marks the rest failed with the reason.
+- **Statuses:** the WhatsApp webhook updates `broadcast_recipient` from
+  `sent`, `delivered`, `read` and `failed`, matched by message id. It keeps
+  the error log as it is.
+- **The cost estimate** uses a rate table in `packages/utils`, from Meta's
+  rate card, with the date it was read. The country comes from the
+  customer's phone prefix. The estimate is only shown, never billed.
+
+### Phase 5: the dashboard (en and es)
+
+- **Where:** a "Broadcasts" / "Difusiones" tab on the Channels page, hidden
+  from members.
+- **Compose:**
+  - **channels:** boxes for the project's channels (one, some or all), each
+    with its platform and how many customers it has. The WhatsApp template
+    fields show only when a WhatsApp channel is picked. Each channel's
+    customers get it on that channel only; a person on two channels gets
+    it on both (they're two customers to Ganju);
+  - **who:** "Everyone who wrote" (optionally active in the last N days), or
+    "People in a table": table, id column and conditions, with a count of
+    how many match;
+  - **what:**
+    - "Fixed message": text, and one resource (picker filtered to images,
+      videos and documents within every chosen platform's limit);
+    - or "Next row of a table": table, order column, text column, an
+      optional resource column, and what happens when the rows run out.
+      Shows the next row that will go out.
+  - the WhatsApp template for customers outside the window, listing only
+    approved Marketing templates whose header matches the media, with
+    variable fields (`{{1}}` can be the customer's name, or the row's text
+    when the content rotates);
+  - a preview per platform;
+  - **when:**
+    - "Send now", "Once" (date and time) or "Repeat" (daily or weekly with
+      day boxes, and a time), the same controls as Data → Schedules;
+    - the time zone is shown;
+    - the next run time is written out ("Next: Friday Dec 12, 9:00 a.m.").
+- **The list:**
+  - each broadcast with its schedule, next run and last run's counts;
+  - on/off, edit, "Send now", delete.
+- **Estimate and confirm:** the counts, skips and cost before a final
+  "Send to N customers" (or "Schedule for N customers"). If WhatsApp has no
+  matching approved template, the
+  screen says so and links to the template editor.
+- **Report:** progress while sending; afterwards sent, delivered, read and
+  failed, with the reasons, and the list of recipients. Replies reach the bot
+  as normal conversations.
+
+### Phase 6: docs and verify
+
+- Docs page in en and es: broadcasts, templates with media, opt-out, Meta's
+  costs and limits. Update the template and channel docs, and DATA_MODEL.
+- **On dev:**
+  - the WhatsApp test number, one customer inside the window and one outside
+    it;
+  - the Telegram dev bot and the nemo Slack channel;
+  - an image, a video and a document;
+  - an opt-out;
+  - a cancel mid-send;
+  - a template paused by Meta;
+  - a broadcast set to fire 3 minutes ahead (fires once, on the minute);
+  - a weekly one turned off, then on (counts from then);
+  - one whose resource was deleted (failed run and email);
+  - an audience from a table with a condition, including an id that isn't
+    on the chosen channels;
+  - rotating content over three rows: in order, a row added mid-way, a
+    failed run that resends the same row, and the restart at the end.
+- **Prod:** the Girardot project with a handful of test customers, with the
+  owner's OK.
+
+### Phase 7: the assistant
+
+- **Builder tools** to list, create, edit, turn on or off and test a
+  broadcast, through the same endpoints. Saved as an undoable change set
+  like the other changes. A test sends to the owner's test chat only.
+- **The prompt:**
+  - It follows "Broadcast or action?" above. Asked to send something to
+    customers at a time or on a repeat, it builds a broadcast rather than a
+    function plus a programación. It uses a trigger or a function only when
+    the message depends on each customer's data or on an event.
+  - An eval case for the other side: "tell each customer when their order
+    is ready" should stay a Data trigger, not a broadcast.
+  - It creates the content table or opt-in list when there isn't one, and
+    the subscribe function only when the owner wants an opt-in list.
+  - On WhatsApp it checks for an approved matching Marketing template, and
+    drafts one for review when there's none.
+  - It says plainly that Meta bills those messages.
+- **Eval:** a new case, "a phrase every morning at 8 to everyone", based on
+  "Hablemos de tetas". It expects a broadcast with rotating content and no
+  functions. A second case with an opt-in list. Compare with the
+  builder-schedules baseline.
+- **Docs:** the Assistant page mentions broadcasts.
+
 ## Work on web widget (compatible with wordpress, drupal, shopify, etc) websites.
 ## Builder: an assistant that builds the project with the owner
 
