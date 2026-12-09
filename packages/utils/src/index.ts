@@ -364,6 +364,7 @@ import {
   withoutSentFilePlaceholders
 } from './leakedToolCalls';
 import type { LeakedToolCall } from './leakedToolCalls';
+import { firstTimeZone, formatPromptNow } from './promptNow';
 import type {
   BufferedChannelFile,
   ChannelFileKind,
@@ -806,6 +807,8 @@ export const utils = {
   channelFileOpensInline,
   CHANNEL_FILE_MAX_READ_PER_TURN,
   takeLeakedToolCalls,
+  firstTimeZone,
+  formatPromptNow,
   withoutSentFilePlaceholders,
   lintTools,
   TOOL_LINT_RULES,

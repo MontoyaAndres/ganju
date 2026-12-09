@@ -326,7 +326,10 @@ const runTurn = async (
       channel: db.schema.channel,
       artifact: db.schema.artifact,
       project: db.schema.project,
-      requireToolConfirmation: db.schema.organization.requireToolConfirmation
+      requireToolConfirmation: db.schema.organization.requireToolConfirmation,
+      // Where the project's creator last signed in: the business's zone when
+      // nothing set one.
+      creatorTimeZone: db.schema.user.timeZone
     })
     .from(db.schema.channel)
     .innerJoin(
@@ -340,6 +343,10 @@ const runTurn = async (
     .innerJoin(
       db.schema.organization,
       eq(db.schema.organization.id, db.schema.project.organizationId)
+    )
+    .leftJoin(
+      db.schema.user,
+      eq(db.schema.user.id, db.schema.project.createdById)
     )
     .where(eq(db.schema.channel.id, options.channelId))
     .limit(1);
@@ -1210,6 +1217,36 @@ const runTurn = async (
     }
   }
 
+  // The database's schema, read once: for its time zone, and when the model
+  // calls data-write, for the hold rule's column minimums. Unreadable, the
+  // rule falls back to ids alone, which holds more, never less.
+  let dataSchemaLoad: Promise<DataSchema | undefined> | null = null;
+  const dataSchema = () =>
+    (dataSchemaLoad ??= (async () => {
+      const opened = await db.data.openArtifactDatabase(
+        dbInstance,
+        c.env.PROJECT_DATABASE,
+        artifactRow.id
+      );
+      if (!opened) return undefined;
+      return db.data.callDataMetered(
+        dbInstance,
+        opened.row,
+        'schemaRead',
+        () => opened.stub.schemaRead(),
+        { retryRead: true, ganju: true }
+      );
+    })().catch(error => {
+      console.error('data-schema-read-failed', error);
+      return undefined;
+    }));
+  // No scheduling tool gave one: the database's zone, which the owner sets
+  // for schedules, then where the project's creator signs in.
+  channelTimeZone ??= utils.firstTimeZone(
+    (await dataSchema())?.timeZone,
+    chain.creatorTimeZone
+  );
+
   const artifactResourceByUri = new Map(artifactResources.map(r => [r.uri, r]));
   const artifactResourceById = new Map(artifactResources.map(r => [r.id, r]));
   const artifactResourceIdByUri = new Map<string, string>(
@@ -1297,29 +1334,6 @@ const runTurn = async (
   const untrustedCarried =
     historyReadFile ||
     utils.conversationReadUntrustedRecently(conversation.metadata);
-  // The database's schema, read once and only when the model calls
-  // data-write: the hold rule needs each column's minimum. Unreadable, the
-  // rule falls back to ids alone, which holds more, never less.
-  let dataSchemaLoad: Promise<DataSchema | undefined> | null = null;
-  const dataSchema = () =>
-    (dataSchemaLoad ??= (async () => {
-      const opened = await db.data.openArtifactDatabase(
-        dbInstance,
-        c.env.PROJECT_DATABASE,
-        artifactRow.id
-      );
-      if (!opened) return undefined;
-      return db.data.callDataMetered(
-        dbInstance,
-        opened.row,
-        'schemaRead',
-        () => opened.stub.schemaRead(),
-        { retryRead: true }
-      );
-    })().catch(error => {
-      console.error('data-schema-read-failed', error);
-      return undefined;
-    }));
   // How the confirmation summary names a tool: its title, else its name.
   const toolTitles = new Map<string, string>();
   // Sensitive calls the model made this turn, held for the participant's yes.
@@ -1647,14 +1661,7 @@ const runTurn = async (
 
     // Anchor the model in real time — channel clients don't inject "now", so
     // without this the model guesses today's date from its training prior.
-    const contextParts = [
-      `Current date and time: ${new Date().toISOString()}.`
-    ];
-    contextParts.push(
-      channelTimeZone
-        ? `The user's time zone is ${channelTimeZone}; resolve relative dates and times ("today", "tomorrow", "9am") in that zone.`
-        : `Resolve relative dates and times in UTC unless the user specifies a zone.`
-    );
+    const contextParts = [utils.formatPromptNow(new Date(), channelTimeZone)];
     // Not "absolute timestamps": asked for those, models wrote the user's
     // local hour with a `Z`, and events landed hours off. Each tool's
     // parameters say which form it takes — event start/end are local times.
