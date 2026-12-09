@@ -49,8 +49,10 @@ const en = {
   statResourcesMeta: '{size} stored · {reads} reads',
   statTools: 'Tools',
   statToolsMeta: '{count} calls',
-  statPrompts: 'Prompts',
-  statPromptsMeta: '{count} uses',
+  statData: 'Data',
+  /** `{count}` queries and writes in the last 30 days. */
+  statDataMeta: '{count} queries in 30 days',
+  statDataNone: 'No database yet',
 
   // Recent activity. The verb agrees with what was run.
   recentTitle: 'Recent activity',
@@ -238,8 +240,9 @@ export const OVERVIEW: Catalog<OverviewCopy> = {
     statResourcesMeta: '{size} almacenados · {reads} lecturas',
     statTools: 'Herramientas',
     statToolsMeta: '{count} llamadas',
-    statPrompts: 'Prompts',
-    statPromptsMeta: '{count} usos',
+    statData: 'Datos',
+    statDataMeta: '{count} consultas en 30 días',
+    statDataNone: 'Todavía no hay base de datos',
 
     recentTitle: 'Actividad reciente',
     recentEmpty:

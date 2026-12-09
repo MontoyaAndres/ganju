@@ -14,7 +14,7 @@ import {
   BarChartOutlined,
   FolderOutlined,
   ExtensionOutlined,
-  ChatOutlined,
+  StorageOutlined,
   ScheduleOutlined,
   AutoAwesomeOutlined
 } from '@mui/icons-material';
@@ -92,6 +92,7 @@ interface Overview {
     resources: { count: number; totalSize: number; usage: number };
     tools: { count: number; usage: number };
     prompts: { count: number; usage: number };
+    data: { exists: boolean; sizeBytes: number; queries: number };
     channels: { count: number };
   };
   channels: ChannelRow[];
@@ -851,24 +852,28 @@ export const Overview = () => {
               <button
                 type="button"
                 className="overview-card overview-stat"
-                onClick={() => goTo('prompts')}
+                onClick={() => goTo('data')}
               >
                 <div className="overview-stat-top">
                   <span className="overview-stat-icon">
-                    <ChatOutlined />
+                    <StorageOutlined />
                   </span>
                   <span className="overview-stat-arrow">
                     <ChevronRight />
                   </span>
                 </div>
                 <p className="overview-stat-count">
-                  {t.n(data.stats.prompts.count)}
+                  {data.stats.data.exists
+                    ? formatBytes(data.stats.data.sizeBytes, t)
+                    : '—'}
                 </p>
-                <p className="overview-stat-label">{t('statPrompts')}</p>
+                <p className="overview-stat-label">{t('statData')}</p>
                 <p className="overview-stat-meta">
-                  {t('statPromptsMeta', {
-                    count: t.n(data.stats.prompts.usage)
-                  })}
+                  {data.stats.data.exists
+                    ? t('statDataMeta', {
+                        count: t.n(data.stats.data.queries)
+                      })
+                    : t('statDataNone')}
                 </p>
               </button>
             </>

@@ -214,7 +214,8 @@ const getOverview = async (c: Context<AppEnv>) => {
   const channelDay = sql<string>`to_char(date_trunc('day', ${db.schema.channelMessage.createdAt}), 'YYYY-MM-DD')`;
   const mcpDay = sql<string>`to_char(date_trunc('day', ${db.schema.mcpRequest.createdAt}), 'YYYY-MM-DD')`;
 
-  const [channels, channelActivity, mcpActivity, recentActivity] =
+  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const [channels, channelActivity, mcpActivity, recentActivity, [data]] =
     await Promise.all([
       dbInstance
         .select({
@@ -315,7 +316,19 @@ const getOverview = async (c: Context<AppEnv>) => {
         )
         .where(eq(db.schema.artifactExecution.artifactId, base.artifactId))
         .orderBy(desc(db.schema.artifactExecution.createdAt))
-        .limit(8)
+        .limit(8),
+
+      // The size last measured and the 30 days of queries the database
+      // reported: the card never wakes or bills the database.
+      dbInstance
+        .select({
+          status: db.schema.artifactDatabase.status,
+          sizeBytes: db.schema.artifactDatabase.sizeBytes,
+          queries: sql<number>`coalesce((select sum(${db.schema.artifactDatabaseQueryStat.queries} + ${db.schema.artifactDatabaseQueryStat.writes}) from ${db.schema.artifactDatabaseQueryStat} where ${db.schema.artifactDatabaseQueryStat.databaseId} = ${db.schema.artifactDatabase.id} and ${db.schema.artifactDatabaseQueryStat.columnName} = '' and ${db.schema.artifactDatabaseQueryStat.day} >= ${monthAgo}), 0)::int`
+        })
+        .from(db.schema.artifactDatabase)
+        .where(eq(db.schema.artifactDatabase.artifactId, base.artifactId))
+        .limit(1)
     ]);
 
   return c.json({
@@ -333,6 +346,13 @@ const getOverview = async (c: Context<AppEnv>) => {
       },
       tools: { count: base.toolCount, usage: base.toolUsageCount },
       prompts: { count: base.promptCount, usage: base.promptUsageCount },
+      data: {
+        exists:
+          !!data &&
+          data.status === utils.constants.ARTIFACT_DATABASE_STATUS_READY,
+        sizeBytes: data?.sizeBytes ?? 0,
+        queries: data?.queries ?? 0
+      },
       channels: { count: base.channelCount }
     },
     channels,

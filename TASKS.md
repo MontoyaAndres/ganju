@@ -1126,6 +1126,27 @@ Indonesia) in `whatsappRates.ts`. Differences from the plan below:
   rate card, with the date it was read. The country comes from the
   customer's phone prefix. The estimate is only shown, never billed.
 
+#### Prod (2026-12-09)
+
+Deployed to prod with npm packages published (SDK 0.0.14, CLI 0.0.32, utils
+0.0.29). The code reached prod before migrations 0108 to 0110: between
+16:09 and 16:10 UTC 15 queries failed (messages and templates read the new
+columns) until they ran; none after. Prod now has 111 migrations, the three
+broadcast tables, `marketing_opt_out_at` and `header_resource_id`, the
+`ganju-broadcasts-production` queue and the minute cron. Then: the Meta app
+"Viva La Marquesita" (1096187966360013, the only prod WhatsApp channel on its
+own app) subscribed to `user_preferences` (the Demo store channel uses the
+Ganju app, already subscribed; perros.com's token is expired). Checked on
+prod in Girardot - demos → "test" (only the owner's test chat): an estimate,
+"Send now" started from the queue and finished as 1 sent, and a second
+"Send now" refused while sending. The broadcast "QA prod" is left off there.
+Then a real WhatsApp broadcast on prod, in Viva La Marquesita with the
+owner's OK: a temporary table qa_difusion_tmp holding only the owner's chat,
+an estimate of exactly 1 (Colombia US$0.0008, the number on TIER_2K), a "now"
+broadcast that went out and came back "delivered" from Meta's receipt (the
+run's counts followed it), then the broadcast deleted and the table dropped.
+The message stays in the owner's own conversation.
+
 #### Review fixes (2026-12-09, deployed to dev)
 
 Checked on dev without a run (nemo's 5 were used): a "once" in the past is
@@ -1240,8 +1261,10 @@ fixed, with a `media` filter on the server. After the deploy (still 2026-12-09):
 160 KB) uploaded to Knowledge and sent by the test send: Telegram got it;
 WhatsApp took the send and then reported 131053 "Media upload error" (a
 Chrome MediaRecorder MP4 is fragmented, which WhatsApp's processing rejects).
-The WhatsApp video path waits for a normal MP4 (from a phone) in nemo's
-Knowledge; the review flags the PDF whose
+Then a normal MP4 (a 15.5 MB macOS screen recording, uploaded by the owner
+to nemo's Knowledge) went out by the test send to the owner's WhatsApp at
+16:28 UTC: Meta took it and no failure receipt came in the next 90 seconds
+and the owner confirmed it plays: WhatsApp video works. The review flags the PDF whose
 stored copy is gone (fileMissing) and previews the rotation's first row;
 table qa_archivos made (PDF, video, image). Left for after 15:25 UTC on
 2026-12-10, when nemo's 5 runs free up, and the deploy: upload a short MP4
