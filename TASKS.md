@@ -1596,15 +1596,80 @@ and out, webhooks), but:
 - **What we couldn't read:** TikTok's docs render in the browser, so the
   endpoints, OAuth scopes, media types and review timelines weren't read.
 
+**TikTok's review, from its docs (read 2026-12-09):**
+
+- **Before applying:** an approved TikTok for Business developer app with
+  an app id. TikTok says to request the "Ad Account Management", "CTX
+  Events Management" and "Measurement" scopes when applying for the app.
+- **Intake form,** linked from "Access to Business Messaging API".
+  - TikTok starts the review within 10 working days.
+  - It then emails the contact person the "TikTok/ByteDance Third-Party
+    Due Diligence Questionnaire" (DSPR DDQ).
+  - The assessment normally takes 2 to 4 weeks. There's no progress
+    tracking, and support tickets can't ask for status.
+- **Leave the US out.** It adds a second review (USDS VAQ, then an
+  addendum). It can be added later.
+- **What they assess:**
+  - **Company:** headquarters, foreign ownership, where the team and the
+    systems are, and subcontractors.
+  - **Privacy:**
+    - a privacy owner;
+    - a privacy notice covering what is collected, why, where it goes and
+      how long it's kept;
+    - access and deletion on request;
+    - deletion when an account stops authorizing;
+    - data minimization.
+  - **Security:** published policies for information security, access
+    control (least privilege, yearly access reviews, kept logs) and
+    incident response (a yearly drill).
+  - **Security, technical:**
+    - network segregation and monitoring;
+    - endpoint protection;
+    - MFA for admins;
+    - AES-256 at rest and TLS 1.2+ in transit;
+    - vulnerability scans or a pentest, with reports kept.
+- **What speeds it up:** detailed answers plus documents (ISO 27001,
+  SOC 2, a recent scan or pentest report).
+- **Accounts:**
+  - Only accounts with Advanced Access or a Verified Business Account (VBA)
+    can use it. Owners on a general account must upgrade first.
+  - TikTok Shop messages are a separate system and aren't included.
+- **Regions:** everywhere except the US (without that review), the EEA,
+  Switzerland and the UK.
+
+**Done 2026-12-09:**
+
+- **Developer registration** submitted: Ganju, hello@ganju.ai, Technology
+  Company, Colombia, LATAM. TikTok reviews it in up to 3 days.
+- **App "Ganju"** submitted with:
+  - the scopes Ad account management, Measurement, CTM event management,
+    and TikTok accounts limited to Account user and Account comment;
+  - both redirect URLs set to `https://api.ganju.ai/tiktok/callback`, a
+    route still to build;
+  - the favicon as its 512x512 logo.
+- **The intake form** (a Lark form) needs:
+  - the app id, which only exists after the registration is approved;
+  - the legal entity name and the headquarters: Ganju S.A.S, Bogotá,
+    Cundinamarca, Colombia;
+  - an individual contact on a company domain (not a shared inbox such as
+    hello@): andres@ganju.ai, created 2026-12-09;
+  - the regions: LATAM, APAC, METAP, North America without the US.
+
 **Next steps (owner):**
 
-1. Create a TikTok for Business developer account and read the Business
-   Messaging docs signed in (or with the browser).
-2. Apply for the security and privacy review early, since it's the long
-   pole.
-3. Build TikTok after Instagram ships: it would reuse phase 1's shape
+1. Create the TikTok for Business developer account and the developer app,
+   and get it approved.
+2. Write what the questionnaire asks for and Ganju doesn't have as
+   documents yet. Ganju has a privacy page and project erasure.
+   - Update the privacy notice for TikTok DMs.
+   - Write the information security, access control and incident response
+     policies.
+   - Get a vulnerability scan.
+3. Send the intake form (non-US), answer the DDQ with those documents, and
+   watch the contact email for follow-ups.
+4. Build TikTok after Instagram ships: it would reuse phase 1's shape
    (OAuth, webhook, window, debounce), with a 48-hour window and no
-   broadcasts outside it.
+   broadcasts outside it. Read the API reference once the app is approved.
 
 ## Work on web widget (compatible with wordpress, drupal, shopify, etc) websites.
 ## Builder: an assistant that builds the project with the owner
