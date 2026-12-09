@@ -1451,8 +1451,10 @@ tried (see the end).
   - `instagram_business_basic`, `instagram_business_manage_messages`,
     `instagram_business_manage_comments`;
   - `pages_messaging`, `pages_show_list`, `pages_manage_metadata`.
-- **Meta's callbacks:** built 2026-12-09, not yet set in Meta's app
-  dashboard:
+- **Meta's callbacks:** built 2026-12-09 and set on the Ganju Meta app
+  (Facebook Login for Business settings) with the dev API's URLs, since only
+  dev has `META_APP_SECRET`. Switch them to `api.ganju.ai` when prod gets the
+  app's keys:
   - `POST /meta/deauthorize` and `POST /meta/data-deletion`, both verified
     by the `signed_request`, with the status page at
     `GET /meta/data-deletion/:code`;
