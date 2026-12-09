@@ -214,7 +214,9 @@ const getOverview = async (c: Context<AppEnv>) => {
   const channelDay = sql<string>`to_char(date_trunc('day', ${db.schema.channelMessage.createdAt}), 'YYYY-MM-DD')`;
   const mcpDay = sql<string>`to_char(date_trunc('day', ${db.schema.mcpRequest.createdAt}), 'YYYY-MM-DD')`;
 
-  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const monthAgo = new Date(
+    Date.now() - 30 * 24 * 60 * 60 * 1000
+  ).toISOString();
   const [channels, channelActivity, mcpActivity, recentActivity, [data]] =
     await Promise.all([
       dbInstance
@@ -324,7 +326,7 @@ const getOverview = async (c: Context<AppEnv>) => {
         .select({
           status: db.schema.artifactDatabase.status,
           sizeBytes: db.schema.artifactDatabase.sizeBytes,
-          queries: sql<number>`coalesce((select sum(${db.schema.artifactDatabaseQueryStat.queries} + ${db.schema.artifactDatabaseQueryStat.writes}) from ${db.schema.artifactDatabaseQueryStat} where ${db.schema.artifactDatabaseQueryStat.databaseId} = ${db.schema.artifactDatabase.id} and ${db.schema.artifactDatabaseQueryStat.columnName} = '' and ${db.schema.artifactDatabaseQueryStat.day} >= ${monthAgo}), 0)::int`
+          queries: sql<number>`coalesce((select sum(${db.schema.artifactDatabaseQueryStat.queries} + ${db.schema.artifactDatabaseQueryStat.writes}) from ${db.schema.artifactDatabaseQueryStat} where ${db.schema.artifactDatabaseQueryStat.databaseId} = "artifact_database"."id" and ${db.schema.artifactDatabaseQueryStat.columnName} = '' and ${db.schema.artifactDatabaseQueryStat.day} >= ${monthAgo}::timestamp), 0)::int`
         })
         .from(db.schema.artifactDatabase)
         .where(eq(db.schema.artifactDatabase.artifactId, base.artifactId))
