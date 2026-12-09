@@ -26,11 +26,39 @@ const KIND_COPY = {
 export const ChannelProblemBox = ({ channelBase, problem, onFixed }: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const f = i18n.useFormat();
+  const wantsToken = problem.kind === 'token' || problem.kind === 'permission';
+  const since = problem.at ? new Date(problem.at) : null;
+
+  return (
+    <div className="channel-problem" role="alert">
+      <p className="channel-problem-title">{t('problemTitle')}</p>
+      <p className="channel-problem-text">{t(KIND_COPY[problem.kind])}</p>
+      <p className="channel-problem-detail">
+        {since && !Number.isNaN(since.getTime())
+          ? `${t('problemSince', { date: f.date(since) })} `
+          : ''}
+        {problem.text}
+      </p>
+      {wantsToken && (
+        <ChannelTokenForm channelBase={channelBase} onSaved={onFixed} />
+      )}
+    </div>
+  );
+};
+
+// Also offered while the channel works: a revoked Telegram token stops the
+// updates, so no reply ever fails and the problem box never shows.
+export const ChannelTokenForm = ({
+  channelBase,
+  onSaved
+}: {
+  channelBase: string;
+  onSaved: () => void;
+}) => {
+  const t = i18n.useT(i18n.copy.CHANNELS);
   const snackbar = UI.Alert.useSnackbar();
   const [token, setToken] = useState('');
   const [saving, setSaving] = useState(false);
-  const wantsToken = problem.kind === 'token' || problem.kind === 'permission';
-  const since = problem.at ? new Date(problem.at) : null;
 
   const save = async () => {
     if (saving || !token.trim()) return;
@@ -53,7 +81,7 @@ export const ChannelProblemBox = ({ channelBase, problem, onFixed }: Props) => {
       }
       setToken('');
       snackbar.success(t('problemSaved'));
-      onFixed();
+      onSaved();
     } catch {
       snackbar.error(t('problemSaveFailed'));
     } finally {
@@ -62,38 +90,26 @@ export const ChannelProblemBox = ({ channelBase, problem, onFixed }: Props) => {
   };
 
   return (
-    <div className="channel-problem" role="alert">
-      <p className="channel-problem-title">{t('problemTitle')}</p>
-      <p className="channel-problem-text">{t(KIND_COPY[problem.kind])}</p>
-      <p className="channel-problem-detail">
-        {since && !Number.isNaN(since.getTime())
-          ? `${t('problemSince', { date: f.date(since) })} `
-          : ''}
-        {problem.text}
-      </p>
-      {wantsToken && (
-        <div className="channel-problem-fix">
-          <UI.Input
-            size="small"
-            type="password"
-            label={t('problemNewToken')}
-            value={token}
-            disabled={saving}
-            helperText={t('problemNewTokenHint')}
-            onChange={e => setToken(e.target.value)}
-          />
-          <UI.Button
-            size="small"
-            variant="contained"
-            disabled={saving || !token.trim()}
-            onClick={save}
-          >
-            <span className="button-text">
-              {saving ? t('problemSaving') : t('problemSave')}
-            </span>
-          </UI.Button>
-        </div>
-      )}
+    <div className="channel-problem-fix">
+      <UI.Input
+        size="small"
+        type="password"
+        label={t('problemNewToken')}
+        value={token}
+        disabled={saving}
+        helperText={t('problemNewTokenHint')}
+        onChange={e => setToken(e.target.value)}
+      />
+      <UI.Button
+        size="small"
+        variant="contained"
+        disabled={saving || !token.trim()}
+        onClick={save}
+      >
+        <span className="button-text">
+          {saving ? t('problemSaving') : t('problemSave')}
+        </span>
+      </UI.Button>
     </div>
   );
 };

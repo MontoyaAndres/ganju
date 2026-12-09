@@ -533,6 +533,30 @@ export const Wrapper = styled.div<IProps>`
           }
         }
 
+        .channel-token {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+
+          .panel-toggle-hint {
+            font-size: ${theme.fonts.xs};
+            color: ${theme.colors.saltBox};
+            margin: 0;
+            line-height: 1.4;
+          }
+
+          .channel-problem-fix {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+
+            .MuiFormControl-root {
+              width: 100%;
+            }
+          }
+        }
+
         .meta-signup-toggle {
           align-self: flex-start;
           background: none;

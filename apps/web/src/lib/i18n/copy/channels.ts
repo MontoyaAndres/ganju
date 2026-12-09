@@ -188,6 +188,11 @@ const en = {
   problemSaving: 'Saving…',
   problemSaved: 'Token saved. The channel is working again.',
   problemSaveFailed: "The token wasn't saved",
+  replaceTokenLabel: 'Token',
+  replaceTokenHint:
+    'If the token leaked or you made a new one, paste the new token of the same bot or number. Conversations stay.',
+  replaceTokenOpen: 'Replace token',
+  replaceTokenClose: 'Cancel',
   statusPausedHint:
     'Webhook still configured but events are dropped until re-enabled.',
   channelLlmHelpEmpty:
@@ -604,6 +609,11 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     problemSaving: 'Guardando…',
     problemSaved: 'Token guardado. El canal volvió a funcionar.',
     problemSaveFailed: 'El token no se guardó',
+    replaceTokenLabel: 'Token',
+    replaceTokenHint:
+      'Si el token se filtró o creaste uno nuevo, pega el token nuevo del mismo bot o número. Las conversaciones se mantienen.',
+    replaceTokenOpen: 'Cambiar el token',
+    replaceTokenClose: 'Cancelar',
     statusPausedHint:
       'El webhook sigue configurado, pero los eventos se descartan hasta que lo vuelvas a activar.',
     channelLlmHelpEmpty:

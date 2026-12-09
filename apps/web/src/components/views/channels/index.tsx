@@ -37,7 +37,7 @@ import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
 import { holderOf, InboxStatusActions, matchesFilter } from './inbox';
 import type { InboxFilter, InboxHolder, InboxMember } from './inbox';
-import { ChannelProblemBox } from './channel-problem';
+import { ChannelProblemBox, ChannelTokenForm } from './channel-problem';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
@@ -594,6 +594,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const [savingHandler, setSavingHandler] = useState(false);
   const [signupAvailable, setSignupAvailable] = useState(false);
   const [tokenOpen, setTokenOpen] = useState(false);
+  const [replaceTokenOpen, setReplaceTokenOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [statusUpdating, setStatusUpdating] = useState(false);
@@ -891,6 +892,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   }, [isSupport, selectedChannel?.id, activeTab]);
 
   const handleSelect = (channel: Channel) => {
+    setReplaceTokenOpen(false);
     setSearchText('');
     searchRef.current = '';
     setSelectedChannel(channel);
@@ -2230,6 +2232,38 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                     />
                   </div>
                 </div>
+
+                {!selectedProblem &&
+                  selectedChannel.platform !==
+                    utils.constants.CHANNEL_PLATFORM_TEST && (
+                    <div className="panel-section">
+                      <p className="panel-section-label">
+                        {t('replaceTokenLabel')}
+                      </p>
+                      <div className="channel-token">
+                        <p className="panel-toggle-hint">
+                          {t('replaceTokenHint')}
+                        </p>
+                        <button
+                          type="button"
+                          className="meta-signup-toggle"
+                          onClick={() => setReplaceTokenOpen(open => !open)}
+                        >
+                          {t(
+                            replaceTokenOpen
+                              ? 'replaceTokenClose'
+                              : 'replaceTokenOpen'
+                          )}
+                        </button>
+                        {replaceTokenOpen && (
+                          <ChannelTokenForm
+                            channelBase={`${apiBase}/${selectedChannel.id}`}
+                            onSaved={() => setReplaceTokenOpen(false)}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
 
                 <div className="panel-section">
                   <p className="panel-section-label">{t('languageModel')}</p>
