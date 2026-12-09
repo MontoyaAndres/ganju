@@ -30,7 +30,7 @@ const en = {
 
   notSendable: "Ganju can't send it",
   notSendableHint:
-    'It has a media header, a header variable or a button that takes a value, and Ganju only fills the message’s variables. Edit it in WhatsApp Manager, or make a version without them.',
+    'It has a header variable or a button that takes a value, and Ganju only fills the message’s variables and a header’s file. Edit it in WhatsApp Manager, or make a version without them.',
   statusApproved: 'Approved',
   statusPending: 'In review',
   statusRejected: 'Rejected',
@@ -85,6 +85,16 @@ const en = {
   categoryMarketingHelp:
     'For offers and promotions. Costs more, and customers can opt out of it.',
   header: 'Header',
+  headerFormat: 'Header type',
+  headerNone: 'Text or none',
+  headerImage: 'Image',
+  headerVideo: 'Video',
+  headerDocument: 'Document',
+  headerFile: 'File from Knowledge',
+  headerFileHelp:
+    'Meta reviews this file as the sample. Images JPEG or PNG up to 5 MB, videos MP4 up to 16 MB, documents PDF up to 100 MB.',
+  headerFileNone: 'No file of this type in Knowledge yet.',
+  headerMediaChip: '{format} header',
   optionalMax: 'Optional, up to {max} characters, no variables.',
   body: 'Message',
   bodyPlaceholder: 'Hi {{1}}, your order #{{2}} is ready for pickup.',
@@ -123,6 +133,11 @@ const en = {
   issue_header_long: 'The header is at most {max} characters.',
   issue_header_variables: "The header can't have variables.",
   issue_header_lines: 'The header is one line.',
+  issue_header_media_missing: 'Pick the file for the header.',
+  issue_header_media_type:
+    "The file doesn't fit the header type: an image is JPEG or PNG, a video MP4, a document PDF.",
+  issue_header_media_large:
+    'The file is too big: images up to 5 MB, videos 16 MB, documents 100 MB.',
   issue_footer_long: 'The footer is at most {max} characters.',
   issue_footer_variables: "The footer can't have variables.",
   issue_button_empty: 'A quick reply is empty.',
@@ -170,7 +185,7 @@ export const WHATSAPP_TEMPLATES: Catalog<WhatsappTemplatesCopy> = {
 
     notSendable: 'Ganju no puede enviarla',
     notSendableHint:
-      'Tiene un encabezado con imagen o archivo, una variable en el encabezado o un botón que lleva un valor, y Ganju solo llena las variables del mensaje. Edítala en WhatsApp Manager, o crea una versión sin ellos.',
+      'Tiene una variable en el encabezado o un botón que lleva un valor, y Ganju solo llena las variables del mensaje y el archivo del encabezado. Edítala en WhatsApp Manager, o crea una versión sin ellos.',
     statusApproved: 'Aprobada',
     statusPending: 'En revisión',
     statusRejected: 'Rechazada',
@@ -225,6 +240,16 @@ export const WHATSAPP_TEMPLATES: Catalog<WhatsappTemplatesCopy> = {
     categoryMarketingHelp:
       'Para ofertas y promociones. Cuesta más, y los clientes pueden darse de baja.',
     header: 'Encabezado',
+    headerFormat: 'Tipo de encabezado',
+    headerNone: 'Texto o ninguno',
+    headerImage: 'Imagen',
+    headerVideo: 'Video',
+    headerDocument: 'Documento',
+    headerFile: 'Archivo de Conocimiento',
+    headerFileHelp:
+      'Meta revisa este archivo como muestra. Imágenes JPEG o PNG hasta 5 MB, videos MP4 hasta 16 MB, documentos PDF hasta 100 MB.',
+    headerFileNone: 'Aún no hay archivos de este tipo en Conocimiento.',
+    headerMediaChip: 'Encabezado: {format}',
     optionalMax: 'Opcional, hasta {max} caracteres, sin variables.',
     body: 'Mensaje',
     bodyPlaceholder: 'Hola {{1}}, tu pedido #{{2}} está listo para recoger.',
@@ -262,6 +287,11 @@ export const WHATSAPP_TEMPLATES: Catalog<WhatsappTemplatesCopy> = {
     issue_header_long: 'El encabezado tiene como máximo {max} caracteres.',
     issue_header_variables: 'El encabezado no puede tener variables.',
     issue_header_lines: 'El encabezado es de una sola línea.',
+    issue_header_media_missing: 'Elige el archivo del encabezado.',
+    issue_header_media_type:
+      'El archivo no corresponde al tipo de encabezado: una imagen es JPEG o PNG, un video MP4, un documento PDF.',
+    issue_header_media_large:
+      'El archivo es muy grande: imágenes hasta 5 MB, videos 16 MB, documentos 100 MB.',
     issue_footer_long: 'El pie tiene como máximo {max} caracteres.',
     issue_footer_variables: 'El pie no puede tener variables.',
     issue_button_empty: 'Hay una respuesta rápida vacía.',

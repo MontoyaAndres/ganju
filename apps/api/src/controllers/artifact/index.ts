@@ -257,7 +257,8 @@ const pickResources = async (c: Context<AppEnv>) => {
     organizationId: c.req.param('organizationId'),
     q: c.req.query('q') || undefined,
     limit: c.req.query('limit') ?? undefined,
-    tabular: c.req.query('tabular') || undefined
+    tabular: c.req.query('tabular') || undefined,
+    media: c.req.query('media') || undefined
   });
   const dbInstance = db.create(c);
   const artifact = await projectArtifact(dbInstance, values.projectId);
@@ -284,6 +285,9 @@ const pickResources = async (c: Context<AppEnv>) => {
           : undefined,
         values.tabular
           ? sql`${resource.mimeType} ~* 'spreadsheetml|ms-excel|opendocument\.spreadsheet|csv|tab-separated'`
+          : undefined,
+        values.media
+          ? sql`${resource.mimeType} ~* '^(image/jpeg|image/png|video/mp4|application/pdf)' and ${resource.fileKey} is not null`
           : undefined
       )
     )

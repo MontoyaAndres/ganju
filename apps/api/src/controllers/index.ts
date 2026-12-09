@@ -10,6 +10,7 @@ import { OAuthController } from './oauth';
 import { CatalogController } from './catalog';
 import { ChannelController } from './channel';
 import { WhatsappTemplateController } from './channel/whatsappTemplates';
+import { BroadcastController } from './broadcast';
 import { WhatsappSignupController } from './channel/whatsappSignup';
 import { GoogleDriveController } from './googleDrive';
 import { GoogleCalendarController } from './googleCalendar';
@@ -52,6 +53,7 @@ export {
   CatalogController,
   ChannelController,
   WhatsappTemplateController,
+  BroadcastController,
   WhatsappSignupController,
   GoogleDriveController,
   GoogleCalendarController,

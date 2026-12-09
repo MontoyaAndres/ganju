@@ -447,6 +447,8 @@ const MIMETYPE_IMAGE_PNG = 'image/png' as 'image/png';
 const MIMETYPE_IMAGE_GIF = 'image/gif' as 'image/gif';
 const MIMETYPE_IMAGE_JPEG = 'image/jpeg' as 'image/jpeg';
 const MIMETYPE_IMAGE_WEBP = 'image/webp' as 'image/webp';
+// Stored, not read: a video a channel sends (a broadcast, a template header).
+const MIMETYPE_VIDEO_MP4 = 'video/mp4' as 'video/mp4';
 const MIMETYPE_IMAGE_SVG_XML = 'image/svg+xml' as 'image/svg+xml';
 const MIMETYPE_APPLICATION_PDF = 'application/pdf' as 'application/pdf';
 const MIMETYPE_APPLICATION_JSON = 'application/json' as 'application/json';
@@ -508,6 +510,7 @@ const MIMETYPES = [
   MIMETYPE_IMAGE_JPEG,
   MIMETYPE_IMAGE_WEBP,
   MIMETYPE_IMAGE_SVG_XML,
+  MIMETYPE_VIDEO_MP4,
   MIMETYPE_APPLICATION_PDF,
   MIMETYPE_APPLICATION_JSON,
   MIMETYPE_APPLICATION_MSWORD,
@@ -2683,6 +2686,8 @@ const RETENTION_EXPIRED_SESSION_DAYS = 30;
 // on these, so the strings must match the config exactly.
 const CRON_HOURLY = '0 * * * *';
 const CRON_ERROR_ALERTS = '*/15 * * * *';
+// Broadcasts start on the minute they are due.
+const CRON_BROADCASTS = '* * * * *';
 
 const ALERT_STATE_KEY_ERROR_LOG = 'error_log';
 // Custom-tool usage alerting, keyed per organization as `tool_calls:<id>`. The
@@ -2872,6 +2877,7 @@ export const constants = {
   RETENTION_BUILDER_DELETE_BATCH,
   CRON_HOURLY,
   CRON_ERROR_ALERTS,
+  CRON_BROADCASTS,
   ALERT_STATE_KEY_ERROR_LOG,
   ALERT_STATE_KEY_TOOL_CALLS,
   ALERT_STATE_KEY_BUILDER_HEALTH,
@@ -3006,6 +3012,7 @@ export const constants = {
   MIMETYPE_IMAGE_JPEG,
   MIMETYPE_IMAGE_WEBP,
   MIMETYPE_IMAGE_SVG_XML,
+  MIMETYPE_VIDEO_MP4,
   MIMETYPE_APPLICATION_PDF,
   MIMETYPE_APPLICATION_JSON,
   MIMETYPE_APPLICATION_MSWORD,

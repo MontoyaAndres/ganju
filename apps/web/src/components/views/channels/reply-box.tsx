@@ -15,6 +15,8 @@ interface Template {
   variableCount: number;
   status: string;
   sendable: boolean;
+  headerFormat: string | null;
+  headerResource: { id: string } | null;
 }
 
 interface Props {
@@ -66,7 +68,13 @@ export const ReplyBox = ({
       .then(data =>
         setTemplates(
           ((data?.templates ?? []) as Template[]).filter(
-            template => template.status === 'APPROVED' && template.sendable
+            template =>
+              template.status === 'APPROVED' &&
+              template.sendable &&
+              // A media header goes with the file it was made with.
+              (!template.headerFormat ||
+                template.headerFormat === 'TEXT' ||
+                !!template.headerResource)
           )
         )
       )

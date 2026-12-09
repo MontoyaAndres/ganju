@@ -289,6 +289,22 @@ export const TemplateDialogContent = styled.div`
       font-weight: 700;
     }
 
+    .template-bubble-media img {
+      display: block;
+      width: 100%;
+      max-height: 180px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+
+    .template-bubble-file {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
     .template-bubble-body {
       white-space: pre-wrap;
     }

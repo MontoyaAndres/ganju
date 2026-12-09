@@ -3,7 +3,12 @@ import { utils } from '@ganju/utils';
 
 import * as schema from './schema';
 import { lastTemplatesRead, syncWhatsappTemplates } from './whatsappTemplates';
-import type { ChannelProblem, ChannelProblemFound } from '@ganju/utils';
+import type {
+  ChannelMediaFile,
+  ChannelMediaSender,
+  ChannelProblem,
+  ChannelProblemFound
+} from '@ganju/utils';
 import type { DbExecutor } from './usage';
 
 const { constants } = utils;
@@ -35,6 +40,9 @@ export class ChannelSendError extends Error {
 // The owner's test of a customer message, sent to themselves: left out of
 // the daily limits and labelled in the bot's history.
 export const CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST = 'trigger-test' as const;
+// A broadcast's message: not the bot answering, so it doesn't use up the
+// daily limit per customer.
+export const CHANNEL_MESSAGE_SOURCE_BROADCAST = 'broadcast' as const;
 
 export interface ChannelMessageSource {
   // A function's own ctx.channels call, a trigger's chat / customer message,
@@ -45,6 +53,7 @@ export interface ChannelMessageSource {
     | 'function'
     | 'trigger'
     | typeof CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST
+    | typeof CHANNEL_MESSAGE_SOURCE_BROADCAST
     | typeof utils.CHANNEL_MESSAGE_SOURCE_TEAM;
   name: string;
   // The member who wrote it, for a reply from the dashboard.
@@ -57,6 +66,12 @@ export interface ChannelTemplate {
   params?: string[];
 }
 
+/** A file of the project's Knowledge sent with a message, by id or uri. */
+export interface ChannelMedia {
+  resourceId?: string;
+  uri?: string;
+}
+
 export interface ChannelSendResult {
   messageId: string;
   conversationId: string;
@@ -64,6 +79,8 @@ export interface ChannelSendResult {
   platform: string;
   // What went out: free text, or the template outside WhatsApp's window.
   sent: 'text' | 'template';
+  // The file that went with it, by title.
+  file?: string;
 }
 
 // Where a message's metadata says it came from: 'function', 'trigger' or
@@ -720,7 +737,7 @@ const checkedTemplate = async (
   }
   if (!utils.whatsappTemplateSendable(row.components)) {
     throw new ChannelSendError(
-      `${label} has a media header, a header variable or a button that takes a value; Ganju only fills the message's variables. Make a version without them.`,
+      `${label} has a header variable or a button that takes a value; Ganju only fills the message's variables and a header's file. Make a version without them.`,
       409
     );
   }
@@ -752,7 +769,7 @@ export const listApprovedTemplates = async (
         )
       )
     );
-  // Only the ones Ganju can fill: media headers and buttons with values
+  // Only the ones Ganju can fill: header variables and buttons with values
   // would be refused by Meta.
   return rows
     .filter(({ template }) =>
@@ -769,6 +786,13 @@ export const listApprovedTemplates = async (
         language: template.language,
         category: template.category,
         text: content.body,
+        // 'image', 'video' or 'document': sent with "media", or with the file
+        // it was made with when `headerFile` is true.
+        header:
+          content.headerFormat && content.headerFormat !== 'TEXT'
+            ? content.headerFormat.toLowerCase()
+            : null,
+        headerFile: !!template.headerResourceId,
         variables: Array.from(
           { length: utils.whatsappTemplateVariableCount(content.body) },
           (_, i) => ({
@@ -781,11 +805,182 @@ export const listApprovedTemplates = async (
     });
 };
 
+/**
+ * A customer stops promotions, or takes them back. Matched on every spelling
+ * of the id the platform gives (a WhatsApp number's variants). Returns the
+ * participants changed: none when it already was so.
+ */
+export const setMarketingOptOut = async (
+  executor: DbExecutor,
+  input: {
+    channelId: string;
+    externalUserIds: string[];
+    optedOut: boolean;
+    now?: Date;
+  }
+): Promise<string[]> => {
+  const table = schema.channelParticipant;
+  const rows = await executor
+    .update(table)
+    .set({
+      marketingOptOutAt: input.optedOut ? (input.now ?? new Date()) : null
+    })
+    .where(
+      and(
+        eq(table.channelId, input.channelId),
+        inArray(table.externalUserId, input.externalUserIds),
+        input.optedOut
+          ? sql`${table.marketingOptOutAt} is null`
+          : sql`${table.marketingOptOutAt} is not null`
+      )
+    )
+    .returning({ id: table.id });
+  return rows.map(row => row.id);
+};
+
+// What a caption holds on each platform; longer text goes as its own
+// message after the file.
+const CAPTION_MAX: Record<string, number> = {
+  [constants.CHANNEL_PLATFORM_WHATSAPP]: 1024,
+  [constants.CHANNEL_PLATFORM_TELEGRAM]: 1024,
+  [constants.CHANNEL_PLATFORM_DISCORD]: constants.DISCORD_MESSAGE_LIMIT,
+  [constants.CHANNEL_PLATFORM_SLACK]: 4000
+};
+
+const mediaFile = async (
+  executor: DbExecutor,
+  artifactId: string,
+  media: ChannelMedia
+): Promise<ChannelMediaFile> => {
+  if (!media.resourceId && !media.uri) {
+    throw new ChannelSendError(
+      '"media" names a file by "resourceId" or "uri".'
+    );
+  }
+  const table = schema.artifactResource;
+  const [row] = await executor
+    .select()
+    .from(table)
+    .where(
+      and(
+        eq(table.artifactId, artifactId),
+        media.resourceId
+          ? eq(table.id, media.resourceId)
+          : eq(table.uri, media.uri!)
+      )
+    )
+    .limit(1);
+  const name = media.uri ?? media.resourceId;
+  if (!row) {
+    throw new ChannelSendError(
+      `There is no file ${name} in this project's Knowledge.`,
+      404
+    );
+  }
+  if (!row.fileKey) {
+    throw new ChannelSendError(
+      `${row.title} isn't an uploaded file, so it can't be sent as one.`,
+      409
+    );
+  }
+  return {
+    id: row.id,
+    title: row.title,
+    mimeType: row.mimeType,
+    fileKey: row.fileKey,
+    fileName: row.fileName,
+    size: row.size
+  };
+};
+
+const mediaError = (error: unknown) =>
+  error instanceof utils.ChannelMediaError
+    ? new ChannelSendError(error.message, error.final ? 409 : 502)
+    : error;
+
+const whatsappMediaObject = async (
+  sender: ChannelMediaSender,
+  credentials: Credentials,
+  file: ChannelMediaFile,
+  caption?: string
+) => {
+  const kind = utils.channelMediaKind(file.mimeType);
+  const id = await sender
+    .whatsappMediaId(
+      {
+        accessToken: credentials.accessToken!,
+        phoneNumberId: credentials.phoneNumberId!
+      },
+      file
+    )
+    .catch(error => {
+      throw mediaError(error);
+    });
+  return {
+    kind,
+    object: {
+      id,
+      ...(kind === 'document' ? { filename: file.fileName || file.title } : {}),
+      ...(caption ? { caption } : {})
+    }
+  };
+};
+
+// The file in the chat, with the text as its caption when it fits and
+// after it when it doesn't. The platform's id of the last message.
+const sendMedia = async (
+  channel: ChannelRow,
+  credentials: Credentials,
+  sender: ChannelMediaSender,
+  chatId: string,
+  file: ChannelMediaFile,
+  text: string | null
+): Promise<string> => {
+  if (channel.platform === constants.CHANNEL_PLATFORM_TEST) return '';
+  const fits = !!text && text.length <= (CAPTION_MAX[channel.platform] ?? 0);
+  const caption = fits ? text! : undefined;
+  let id: string;
+  if (channel.platform === constants.CHANNEL_PLATFORM_WHATSAPP) {
+    const media = await whatsappMediaObject(sender, credentials, file, caption);
+    id = await postWhatsapp(credentials, {
+      messaging_product: 'whatsapp',
+      recipient_type: 'individual',
+      to: chatId,
+      type: media.kind,
+      [media.kind]: media.object
+    });
+  } else if (
+    channel.platform === constants.CHANNEL_PLATFORM_TELEGRAM ||
+    channel.platform === constants.CHANNEL_PLATFORM_DISCORD ||
+    channel.platform === constants.CHANNEL_PLATFORM_SLACK
+  ) {
+    id = await sender
+      .send(
+        {
+          platform: channel.platform,
+          botToken: credentials.botToken ?? '',
+          chatId,
+          caption
+        },
+        file
+      )
+      .catch(error => {
+        throw mediaError(error);
+      });
+  } else {
+    throw new ChannelSendError(
+      `Ganju can't send files on ${channel.platform} channels.`
+    );
+  }
+  if (text && !fits) id = await sendText(channel, credentials, chatId, text);
+  return id;
+};
+
 const notLimitNotice = sql`(${schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`;
 // An owner's test sends go to their own chat, what the team wrote isn't the
 // bot's, and a reply a person got ahead of was never sent: none uses up the
 // limit.
-const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM} and (${schema.channelMessage.metadata}->>'notSent') is null`;
+const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_BROADCAST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM} and (${schema.channelMessage.metadata}->>'notSent') is null`;
 
 /**
  * Messages a customer the bot has spoken with, in their private chat. On
@@ -805,6 +1000,11 @@ export const sendToParticipant = async (
     conversationId?: string;
     text?: string | null;
     template?: ChannelTemplate | null;
+    // A file sent with the text, or as the header of a WhatsApp template.
+    media?: ChannelMedia | null;
+    // How files go out; needed only with `media` or a template whose header
+    // is a file.
+    mediaSender?: ChannelMediaSender;
     prefer?: 'template';
     source: ChannelMessageSource;
     now?: Date;
@@ -841,12 +1041,18 @@ export const sendToParticipant = async (
     found.channel.id,
     byPerson
   );
-  if (!input.text && !input.template) {
+  if (!input.text && !input.template && !input.media) {
     throw new ChannelSendError(
-      'A message needs "text", a "template", or both.'
+      'A message needs "text", a "template" or "media".'
     );
   }
   const text = input.text ? cleanText(input.text) : null;
+  if (input.media && !input.mediaSender) {
+    throw new ChannelSendError("Files can't be sent from here.");
+  }
+  const file = input.media
+    ? await mediaFile(executor, input.artifactId, input.media)
+    : null;
 
   // Their private chat: the latest one they wrote in.
   const [conversation] = await executor
@@ -882,7 +1088,11 @@ export const sendToParticipant = async (
   }
 
   const limit = utils.resolveParticipantDailyLimit(channel.config);
-  if (limit !== null && !byPerson) {
+  if (
+    limit !== null &&
+    !byPerson &&
+    input.source.kind !== CHANNEL_MESSAGE_SOURCE_BROADCAST
+  ) {
     const [usage] = await executor
       .select({ n: sql<number>`count(*)::int` })
       .from(schema.channelMessage)
@@ -930,12 +1140,15 @@ export const sendToParticipant = async (
         );
       }
       useTemplate = true;
-    } else if (!text || (input.prefer === 'template' && input.template)) {
+    } else if (
+      (!text && !file) ||
+      (input.prefer === 'template' && input.template)
+    ) {
       useTemplate = true;
     }
-  } else if (!text) {
+  } else if (!text && !file) {
     throw new ChannelSendError(
-      `Templates are for WhatsApp; ${channel.platform} takes "text".`
+      `Templates are for WhatsApp; ${channel.platform} takes "text" or "media".`
     );
   }
 
@@ -943,6 +1156,7 @@ export const sendToParticipant = async (
   const chatId = conversation.externalConversationId;
   let externalId: string;
   let content: string;
+  let sentFile: ChannelMediaFile | null = null;
   if (useTemplate) {
     const template = input.template!;
     const known = await checkedTemplate(
@@ -952,6 +1166,14 @@ export const sendToParticipant = async (
       template,
       now
     );
+    // Only Marketing: an order update still reaches someone who stopped
+    // promotions.
+    if (participant.marketingOptOutAt && known?.category === 'MARKETING') {
+      throw new ChannelSendError(
+        'This customer asked to stop promotions, so Marketing templates no longer go to them.',
+        409
+      );
+    }
     const body = known
       ? utils.whatsappTemplateContent(known.components).body
       : '';
@@ -965,6 +1187,63 @@ export const sendToParticipant = async (
         `The WhatsApp template ${template.name} has ${expected} ${expected === 1 ? 'variable' : 'variables'}; ${params.length} ${params.length === 1 ? 'value was' : 'values were'} given.`
       );
     }
+    // A media header takes the file given, or the one it was made with.
+    const headerFormat = known
+      ? utils.whatsappTemplateMediaHeader(known.components)
+      : file
+        ? (utils.channelMediaKind(file.mimeType).toUpperCase() as
+            'IMAGE' | 'VIDEO' | 'DOCUMENT')
+        : null;
+    const label = `The WhatsApp template ${template.name}`;
+    if (headerFormat) {
+      sentFile =
+        file ??
+        (known?.headerResourceId
+          ? await mediaFile(executor, input.artifactId, {
+              resourceId: known.headerResourceId
+            }).catch(() => null)
+          : null);
+      if (!sentFile) {
+        throw new ChannelSendError(
+          `${label} takes a file in its header (${headerFormat.toLowerCase()}); send it with "media".`
+        );
+      }
+      if (
+        utils.channelMediaKind(sentFile.mimeType) !== headerFormat.toLowerCase()
+      ) {
+        throw new ChannelSendError(
+          `${label} takes a file in its header (${headerFormat.toLowerCase()}), and ${sentFile.title} isn't of that kind.`
+        );
+      }
+      if (!input.mediaSender) {
+        throw new ChannelSendError("Files can't be sent from here.");
+      }
+    } else if (file) {
+      throw new ChannelSendError(
+        `${label} has no image, video or document header, so the file can't go with it. Make a template with one.`
+      );
+    }
+    const header = sentFile
+      ? await whatsappMediaObject(input.mediaSender!, credentials, sentFile)
+      : null;
+    const components = [
+      ...(header
+        ? [
+            {
+              type: 'header',
+              parameters: [{ type: header.kind, [header.kind]: header.object }]
+            }
+          ]
+        : []),
+      ...(params.length
+        ? [
+            {
+              type: 'body',
+              parameters: params.map(text => ({ type: 'text', text }))
+            }
+          ]
+        : [])
+    ];
     externalId = await watchSend(executor, channel, () =>
       postWhatsapp(credentials, {
         messaging_product: 'whatsapp',
@@ -974,16 +1253,7 @@ export const sendToParticipant = async (
         template: {
           name: template.name,
           language: { code: template.language },
-          ...(params.length
-            ? {
-                components: [
-                  {
-                    type: 'body',
-                    parameters: params.map(text => ({ type: 'text', text }))
-                  }
-                ]
-              }
-            : {})
+          ...(components.length ? { components } : {})
         }
       })
     );
@@ -991,11 +1261,24 @@ export const sendToParticipant = async (
     content = body
       ? utils.fillWhatsappTemplate(body, params)
       : `[template ${template.name}${params.length ? `: ${params.join(' · ')}` : ''}]`;
+  } else if (file) {
+    externalId = await watchSend(executor, channel, () =>
+      sendMedia(channel, credentials, input.mediaSender!, chatId, file, text)
+    );
+    sentFile = file;
+    content = text ?? '';
   } else {
     externalId = await watchSend(executor, channel, () =>
       sendText(channel, credentials, chatId, text!)
     );
     content = text!;
+  }
+  if (sentFile) {
+    const note = utils.channelMediaNote(
+      utils.channelMediaKind(sentFile.mimeType),
+      sentFile.title
+    );
+    content = content ? `${note}\n${content}` : note;
   }
   const messageId = await record(executor, {
     channelId: channel.id,
@@ -1011,7 +1294,8 @@ export const sendToParticipant = async (
     conversationId: conversation.id,
     channelId: channel.id,
     platform: channel.platform,
-    sent: useTemplate ? 'template' : 'text'
+    sent: useTemplate ? 'template' : 'text',
+    ...(sentFile ? { file: sentFile.title } : {})
   };
 };
 
@@ -1031,6 +1315,7 @@ export const replyAsPerson = async (
     member: { id: string; name: string };
     text?: string | null;
     template?: ChannelTemplate | null;
+    mediaSender?: ChannelMediaSender;
     now?: Date;
   }
 ): Promise<ChannelSendResult> => {
@@ -1094,6 +1379,7 @@ export const replyAsPerson = async (
       conversationId: input.conversationId,
       text: input.text,
       template: input.template,
+      mediaSender: input.mediaSender,
       source: {
         kind: utils.CHANNEL_MESSAGE_SOURCE_TEAM,
         name: 'inbox',

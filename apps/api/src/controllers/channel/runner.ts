@@ -790,6 +790,63 @@ const runTurn = async (
     }
   }
 
+  // A private message that is only "STOP" (or "BAJA", or a tap on a
+  // template's stop button) stops promotions; "START" takes them back. Answered
+  // with one fixed line, with no model and no bill, even while a person has
+  // the chat. "START" from someone who never stopped is a normal message.
+  const optOutAsked =
+    !teamMember &&
+    options.conversationScope ===
+      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE &&
+    userMessages.length === 1
+      ? utils.marketingOptOutWord(typedUserText)
+      : null;
+  // A typed "stop" is also an everyday answer to the bot: it stops
+  // promotions only for a customer who was sent some lately. The button's
+  // own text always does.
+  const optOutWord =
+    optOutAsked === 'stop' &&
+    !utils.isMarketingStopButton(typedUserText) &&
+    !(await gotPromotionLately(dbInstance, participant.id))
+      ? null
+      : optOutAsked;
+  if (optOutWord && (optOutWord === 'stop' || participant.marketingOptOutAt)) {
+    await db.channels.setMarketingOptOut(dbInstance, {
+      channelId: channelRow.id,
+      externalUserIds: [participant.externalUserId],
+      optedOut: optOutWord === 'stop'
+    });
+    // "Baja" is Spanish even with nothing else to go on.
+    const notice = utils.marketingOptOutNotice(
+      optOutWord,
+      utils.marketingOptOutLanguage(typedUserText) ?? (await getLocale())
+    );
+    const [noticeRow] = await dbInstance
+      .insert(db.schema.channelMessage)
+      .values({
+        role: utils.constants.ROLE_MESSAGE_ASSISTANT,
+        content: notice,
+        conversationId: conversation.id,
+        participantId: participant.id,
+        metadata: {
+          [utils.MARKETING_OPT_OUT_METADATA_KEY]: optOutWord,
+          ...(bufferBatchId ? { bufferBatchId } : {})
+        }
+      })
+      .returning({ id: db.schema.channelMessage.id });
+    return {
+      assistantText: notice,
+      conversationId: conversation.id,
+      userMessageId: userMessage.id,
+      assistantMessageId: noticeRow.id,
+      attachments: [],
+      sources: [],
+      sourcesFooter: null,
+      sourceButtons: [],
+      confirmation: null
+    };
+  }
+
   if (personHandling) {
     // A question the bot asked before the person stepped in is dropped: the
     // customer's next "yes" is meant for the person.
@@ -2268,6 +2325,30 @@ const readPendingConfirmation = (
  * batch delivered twice, or two messages racing, can't both act on one yes.
  * Other participants' questions are left as they are.
  */
+const PROMOTION_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Whether the customer got a broadcast or a WhatsApp template in the last
+// 30 days: what a "stop" could be about.
+const gotPromotionLately = async (
+  dbInstance: ReturnType<typeof db.create>,
+  participantId: string
+): Promise<boolean> => {
+  const message = db.schema.channelMessage;
+  const [row] = await dbInstance
+    .select({ id: message.id })
+    .from(message)
+    .where(
+      and(
+        eq(message.participantId, participantId),
+        eq(message.role, utils.constants.ROLE_MESSAGE_ASSISTANT),
+        gt(message.createdAt, new Date(Date.now() - PROMOTION_LOOKBACK_MS)),
+        sql`((${message.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) = ${db.channels.CHANNEL_MESSAGE_SOURCE_BROADCAST} or (${message.metadata}->'template') is not null)`
+      )
+    )
+    .limit(1);
+  return !!row;
+};
+
 const claimPendingConfirmation = async (
   dbInstance: ReturnType<typeof db.create>,
   conversation: { id: string; pendingToolConfirmation: unknown },
@@ -2501,6 +2582,7 @@ const readParticipantUsage = async (
         ),
         sql`(${db.schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`,
         sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST}`,
+        sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${db.channels.CHANNEL_MESSAGE_SOURCE_BROADCAST}`,
         // A reply a person got ahead of was never sent.
         sql`(${db.schema.channelMessage.metadata}->>'notSent') is null`,
         // What the team wrote isn't a bot reply.
@@ -2785,6 +2867,9 @@ const sentBy = (metadata: unknown, content: string): string => {
   }
   if (source === utils.CHANNEL_MESSAGE_SOURCE_TEAM) {
     return `(Written by a person on the business's team:) ${content}`;
+  }
+  if (source === db.channels.CHANNEL_MESSAGE_SOURCE_BROADCAST) {
+    return `(Sent by the business to many customers at once, the broadcast ${String(meta?.[source] ?? '')}:) ${content}`;
   }
   if (source !== 'function' && source !== 'trigger') return content;
   return `(Sent automatically by the business's ${source} ${String(meta?.[source] ?? '')}:) ${content}`;

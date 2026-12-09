@@ -39,6 +39,14 @@ Claude about them**, **Book appointments in my Google Calendar**.
   order", [schedules](/docs/data/schedules/) such as "every night
   at 9, email me today's orders", and the database's time zone, which
   schedules run in.
+- **[Broadcasts](/docs/channels/broadcasts/)**: one message to many
+  customers, such as "a different phrase every morning at 8 to everyone" or
+  "Friday's promotion to those who signed up". It builds the broadcast (and
+  the table of phrases or the sign-up list when you need one) instead of
+  actions and a schedule, sends a test to your own chat first, and tells you
+  what Meta will charge on WhatsApp. It never sends one to your customers
+  right away: once you apply it, it goes out on its schedule, or you press
+  **Send now** in **Channels → Broadcasts**.
 - **Knowledge**: notes and websites your bot searches, under **Knowledge →
   [Resources](/docs/resources/)**. Files come from you: when it needs one, it
   asks you to upload it.

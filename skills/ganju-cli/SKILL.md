@@ -277,7 +277,7 @@ For the full field list, read `references/ganju-json.md`.
 | `ctx.data.describe / query / search / insert / update / delete / write / run` | The project's database. Limit it per tool with `"data": { "access": "read", "tables": [...] }` in `ganju.json`. Read https://ganju.ai/docs/data/functions.md first |
 | `ctx.customer` | `{ participantId, origin, platform, userId, name, username, phone }` when a channel bot called the function in a private chat, else `null` (groups are usually staff). Trust it over the input for who the customer is. With it, `ctx.data` sees only that customer's rows in customer-scoped tables and ties new rows to them. `origin` is the ad or `[CODE]` link they came from, or `null`; `platform`, `userId`, `name`, `username` (Telegram, Discord) and `phone` (WhatsApp, `+57…`) say who they are in the chat app, `null` where the platform has none |
 | `ctx.teamMember` | the same person fields, `{ participantId, platform, userId, name, username, phone }`, instead of `ctx.customer` when the person is on the business's team (the WhatsApp channel's team or alert numbers); `ctx.data` isn't scoped to them |
-| `ctx.channels.send / post / templates` | Message a customer, or post to a team chat the bot is in. Needs `"channels": true` on the tool |
+| `ctx.channels.send / post / templates` | Message a customer (text, a WhatsApp template, and a Knowledge file with `media: { uri }`), or post to a team chat the bot is in. Needs `"channels": true` on the tool |
 | `ctx.log(...)` | Lines shown by `ganju test` and `ganju logs` (first 50 per call) |
 
 Connection names: `google-gmail`, `google-calendar`, `google-drive`,

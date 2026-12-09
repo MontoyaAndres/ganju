@@ -1,6 +1,7 @@
 import { Context } from 'hono';
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
+import { createChannelMediaSender } from '@ganju/containers';
 import { db } from '@ganju/db';
 import {
   DataError,
@@ -1064,6 +1065,8 @@ const testSend = async (c: Context<AppEnv>) => {
         participantId: recipient.participantId,
         text: message.text,
         template: message.template,
+        media: message.media,
+        mediaSender: createChannelMediaSender(c.env),
         ...(body.asTemplate ? { prefer: 'template' as const } : {}),
         source: {
           kind: db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST,
@@ -1091,6 +1094,8 @@ const testSend = async (c: Context<AppEnv>) => {
       sent: sent.sent,
       text: sent.sent === 'text' ? message.text : null,
       template: sent.sent === 'template' ? message.template : null,
+      // The title of the file that went with it.
+      file: sent.file ?? null,
       rowId: row.id,
       recipient
     });

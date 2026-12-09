@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { UI } from '@ganju/ui';
 import { utils } from '@ganju/utils';
 
+import Autocomplete from '@mui/material/Autocomplete';
 import IconButton from '@mui/material/IconButton';
+import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import {
   Add,
   Close,
   DeleteOutlined,
   EditOutlined,
+  InsertDriveFileOutlined,
+  MovieOutlined,
   RefreshOutlined
 } from '@mui/icons-material';
 
@@ -18,12 +22,14 @@ import {
   TemplateDialogFooter,
   TemplatesWrapper
 } from './templatesStyles';
+import { FilePreview } from '../data/file-field';
 import { i18n } from '../../../lib';
 
 import type { Translate } from '../../../lib';
 import type {
   WhatsappTemplateCategory,
   WhatsappTemplateDraft,
+  WhatsappTemplateHeaderFormat,
   WhatsappTemplateIssue
 } from '@ganju/utils';
 
@@ -41,6 +47,9 @@ export interface WhatsappTemplate {
   status: string;
   rejectedReason: string | null;
   header: string | null;
+  headerFormat: WhatsappTemplateHeaderFormat | null;
+  // The project file a media header was made with in Ganju.
+  headerResource: HeaderResource | null;
   body: string;
   footer: string | null;
   buttons: string[];
@@ -49,6 +58,12 @@ export interface WhatsappTemplate {
   variableCount: number;
   sendable: boolean;
   syncedAt: string;
+}
+
+interface HeaderResource {
+  id: string;
+  title: string;
+  mimeType: string;
 }
 
 interface TemplateState {
@@ -60,6 +75,20 @@ interface TemplateState {
 }
 
 type T = Translate<(typeof i18n.copy.WHATSAPP_TEMPLATES)['en']>;
+
+const FORMAT_KEYS: Record<WhatsappTemplateHeaderFormat, string> = {
+  TEXT: 'headerNone',
+  IMAGE: 'headerImage',
+  VIDEO: 'headerVideo',
+  DOCUMENT: 'headerDocument'
+};
+
+const formatLabel = (t: T, format: WhatsappTemplateHeaderFormat) =>
+  t(FORMAT_KEYS[format] as 'headerNone');
+
+// Ganju can change a template it can send, and a media one it made.
+const editable = (template: WhatsappTemplate) =>
+  template.sendable || !!template.headerResource;
 
 const statusTone = (status: string): 'ok' | 'wait' | 'bad' | undefined =>
   status === utils.WHATSAPP_TEMPLATE_STATUS_APPROVED
@@ -256,6 +285,14 @@ export const WhatsappTemplates = ({ channelPath }: TemplatesProps) => {
                   <TemplateChip>
                     {languageLabel(template.language)}
                   </TemplateChip>
+                  {template.headerFormat &&
+                    template.headerFormat !== 'TEXT' && (
+                      <TemplateChip>
+                        {t('headerMediaChip', {
+                          format: formatLabel(t, template.headerFormat)
+                        })}
+                      </TemplateChip>
+                    )}
                   {!template.sendable && (
                     <Tooltip title={t('notSendableHint')}>
                       <TemplateChip tone="wait">
@@ -282,7 +319,7 @@ export const WhatsappTemplates = ({ channelPath }: TemplatesProps) => {
                 <span>
                   <IconButton
                     size="small"
-                    disabled={!ready || !template.sendable}
+                    disabled={!ready || !editable(template)}
                     onClick={() => setEditing(template)}
                   >
                     <EditOutlined fontSize="small" />
@@ -476,6 +513,98 @@ interface TemplateDialogProps {
   onSaved: (template: WhatsappTemplate) => void;
 }
 
+// The project's paths, from the channel's WhatsApp base.
+const projectBaseOf = (base: string) =>
+  base.replace(/\/channel\/[^/]+\/whatsapp$/, '');
+
+interface HeaderFilePickerProps {
+  t: T;
+  base: string;
+  format: Exclude<WhatsappTemplateHeaderFormat, 'TEXT'>;
+  value: HeaderResource | null;
+  disabled: boolean;
+  error: boolean;
+  onChange: (value: HeaderResource | null) => void;
+}
+
+// A file from the project's Knowledge for a media header, of the types Meta
+// takes for that format.
+const HeaderFilePicker = ({
+  t,
+  base,
+  format,
+  value,
+  disabled,
+  error,
+  onChange
+}: HeaderFilePickerProps) => {
+  const [search, setSearch] = useState('');
+  const [options, setOptions] = useState<HeaderResource[]>([]);
+  const [loading, setLoading] = useState(false);
+  const resources = `${projectBaseOf(base)}/artifact/resource`;
+  const mimeTypes = utils.WHATSAPP_TEMPLATE_MEDIA[format].mimeTypes;
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      const q = search.trim();
+      utils
+        .fetcher({
+          url: `${resources}/pick?media=1&limit=50${q ? `&q=${encodeURIComponent(q)}` : ''}`,
+          config: { credentials: 'include' }
+        })
+        .then(data => {
+          if (cancelled) return;
+          const items: HeaderResource[] = Array.isArray(data?.items)
+            ? data.items
+            : [];
+          setOptions(
+            items.filter(item =>
+              mimeTypes.includes(
+                item.mimeType.split(';')[0].trim().toLowerCase()
+              )
+            )
+          );
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setLoading(false);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [search, resources, mimeTypes]);
+
+  return (
+    <Autocomplete
+      size="small"
+      options={options}
+      value={value}
+      loading={loading}
+      disabled={disabled}
+      filterOptions={x => x}
+      getOptionLabel={option => option.title}
+      isOptionEqualToValue={(a, b) => a.id === b.id}
+      noOptionsText={t('headerFileNone')}
+      onInputChange={(_, next, reason) => {
+        if (reason === 'input') setSearch(next);
+      }}
+      onChange={(_, next) => onChange(next)}
+      renderInput={params => (
+        <TextField
+          {...params}
+          label={t('headerFile')}
+          error={error}
+          helperText={t('headerFileHelp')}
+        />
+      )}
+    />
+  );
+};
+
 const NAME_PATTERN = /^[a-z0-9_]*$/;
 // Shown when there is nothing to say yet: the form starts empty.
 const QUIET_ISSUES = new Set(['body_empty', 'name_format']);
@@ -495,6 +624,11 @@ const TemplateDialog = ({
     template?.category === 'MARKETING' ? 'MARKETING' : 'UTILITY'
   );
   const [header, setHeader] = useState(template?.header ?? '');
+  const [headerFormat, setHeaderFormat] =
+    useState<WhatsappTemplateHeaderFormat>(template?.headerFormat ?? 'TEXT');
+  const [headerResource, setHeaderResource] = useState<HeaderResource | null>(
+    template?.headerResource ?? null
+  );
   const [body, setBody] = useState(template?.body ?? '');
   const [footer, setFooter] = useState(template?.footer ?? '');
   const [buttons, setButtons] = useState<string[]>(template?.buttons ?? []);
@@ -527,19 +661,26 @@ const TemplateDialog = ({
     (_, i) => variables[i] ?? { label: '', example: '' }
   );
 
+  const headerValue =
+    headerFormat === 'TEXT'
+      ? header.trim() || null
+      : { format: headerFormat, resourceId: headerResource?.id ?? null };
   const draft: WhatsappTemplateDraft = {
     name,
     language,
     category,
-    header,
+    header: headerValue,
     body,
     footer,
     buttons,
     examples: vars.map(v => v.example),
     labels: vars.map(v => v.label)
   };
+  const headerFile = headerResource
+    ? { mimeType: headerResource.mimeType, size: null }
+    : null;
   const issues = utils
-    .checkWhatsappTemplate(draft)
+    .checkWhatsappTemplate(draft, headerFile)
     .filter(issue => tried || !QUIET_ISSUES.has(issue.code));
 
   const issueText = (issue: WhatsappTemplateIssue) =>
@@ -589,12 +730,12 @@ const TemplateDialog = ({
   const save = async () => {
     setTried(true);
     setError(null);
-    const all = utils.checkWhatsappTemplate(draft);
+    const all = utils.checkWhatsappTemplate(draft, headerFile);
     if (all.length > 0 || saving) return;
     setSaving(true);
     const content = {
       category,
-      header: header.trim() || null,
+      header: headerValue,
       body: body.trim(),
       footer: footer.trim() || null,
       buttons: buttons.map(b => b.trim()).filter(Boolean),
@@ -693,20 +834,57 @@ const TemplateDialog = ({
               { label: t('categoryUtilityRecommended'), value: 'UTILITY' },
               { label: t('categoryMarketing'), value: 'MARKETING' }
             ]}
-            onChange={e =>
-              setCategory(e.target.value as WhatsappTemplateCategory)
-            }
+            onChange={e => {
+              const next = e.target.value as WhatsappTemplateCategory;
+              setCategory(next);
+              // A new Marketing template offers a way to stop them.
+              const stop = utils.whatsappStopButtonText(language);
+              if (
+                !template &&
+                next === 'MARKETING' &&
+                !buttons.some(b => b.trim() === stop) &&
+                buttons.length < utils.WHATSAPP_TEMPLATE_BUTTONS_MAX
+              ) {
+                setButtons(prev => [...prev, stop]);
+              }
+            }}
           />
-          <UI.Input
+          <UI.Select
             size="small"
-            label={t('header')}
-            value={header}
+            label={t('headerFormat')}
+            value={headerFormat}
             disabled={saving}
-            helperText={t('optionalMax', {
-              max: utils.WHATSAPP_TEMPLATE_HEADER_MAX
-            })}
-            onChange={e => setHeader(e.target.value.replace(/[\r\n]/g, ''))}
+            options={utils.WHATSAPP_TEMPLATE_HEADER_FORMATS.map(format => ({
+              label: formatLabel(t, format),
+              value: format
+            }))}
+            onChange={e => {
+              setHeaderFormat(e.target.value as WhatsappTemplateHeaderFormat);
+              setHeaderResource(null);
+            }}
           />
+          {headerFormat === 'TEXT' ? (
+            <UI.Input
+              size="small"
+              label={t('header')}
+              value={header}
+              disabled={saving}
+              helperText={t('optionalMax', {
+                max: utils.WHATSAPP_TEMPLATE_HEADER_MAX
+              })}
+              onChange={e => setHeader(e.target.value.replace(/[\r\n]/g, ''))}
+            />
+          ) : (
+            <HeaderFilePicker
+              t={t}
+              base={base}
+              format={headerFormat}
+              value={headerResource}
+              disabled={saving}
+              error={tried && !headerResource}
+              onChange={setHeaderResource}
+            />
+          )}
           <UI.Input
             size="small"
             label={t('body')}
@@ -847,9 +1025,32 @@ const TemplateDialog = ({
         <div className="template-preview" aria-label={t('preview')}>
           <p className="template-section-label">{t('preview')}</p>
           <div className="template-bubble">
-            {header.trim() && (
+            {headerFormat === 'TEXT' && header.trim() && (
               <span className="template-bubble-header">{header.trim()}</span>
             )}
+            {headerFormat === 'IMAGE' && headerResource && (
+              <FilePreview
+                base={`${projectBaseOf(base)}/artifact/data`}
+                value={{
+                  id: headerResource.id,
+                  uri: '',
+                  title: headerResource.title,
+                  mimeType: headerResource.mimeType
+                }}
+                className="template-bubble-media"
+              />
+            )}
+            {(headerFormat === 'VIDEO' || headerFormat === 'DOCUMENT') &&
+              headerResource && (
+                <span className="template-bubble-file">
+                  {headerFormat === 'VIDEO' ? (
+                    <MovieOutlined fontSize="small" />
+                  ) : (
+                    <InsertDriveFileOutlined fontSize="small" />
+                  )}
+                  {headerResource.title}
+                </span>
+              )}
             <span className="template-bubble-body">
               {preview.trim() || t('previewEmpty')}
             </span>

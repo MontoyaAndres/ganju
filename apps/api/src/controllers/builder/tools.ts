@@ -16,6 +16,7 @@ import { generateEmbedding } from '../../utils/embedding';
 import { BUILDER_DOCS } from './docs.generated';
 import { lastSchemaPush, stageData, testEmail } from './dataItems';
 import { stageProject } from './projectItems';
+import { broadcastsTool } from './broadcastItems';
 
 import type { Bindings } from '../../types';
 import type { StagedItem } from './items';
@@ -279,6 +280,28 @@ Stage (each needs label): add {toolKey, config?} (a catalog tool; "http-endpoint
     )
   },
   {
+    name: 'broadcasts',
+    description: `One message to many customers of the project, on its channels: now (the owner's "Send now"), once at a time, or every day or week, in the project's time zone. Use it for the same message to a group (a weekly menu, a promotion, a phrase every morning, "we're closed tomorrow"), not for a message that depends on one customer's data or on something that just happened (that is a customer trigger or an action).
+Read now: list; estimate {broadcast}: who gets a normal message, who a WhatsApp template, who is skipped and why, Meta's cost and warnings.
+Send now: test {broadcast}: the message sent only to the owner's own chats on its channels (the ones they linked), never to customers. Use it so the owner sees the message before applying.
+Stage (each needs label): create {broadcast, enabled?}, edit {id, broadcast} (the whole broadcast again), turn {id, enabled}, remove {id} (the owner types its name). A staged broadcast always has a schedule; sending one now is the owner's button.
+broadcast: {name, channelIds: [the channels' ids, from the overview], audience: {kind: "everyone", activeDays?} | {kind: "table", table, idColumn (participant_id on a customer-scoped table, or a text column holding participant ids), where?: {column: value}}, content: {kind: "fixed", text, resourceId? (a photo, video or PDF of knowledge)} | {kind: "rotate", table, textColumn, orderColumn? ("id" or a unique column), resourceColumn? (a file column), whenDone: "restart" | "stop"}, template?: {name, language, params: one per variable, each fixed text or "{{name}}" (the customer's name) or "{{text}}" (the message's text)}, schedule: {once: ISO date-time} | {every: "day" | "week", at: "08:00", days?: ["mon", ...]}}.
+On WhatsApp only customers who wrote in the last 24 hours get the text; the rest get the template (an approved one, from the channel's templates; with a photo or document, one whose header is that kind of file), or are skipped without one. Discord takes only a table audience. Customers who asked to stop promotions are always skipped. A project sends at most 5 in 24 hours and has at most 5 repeating ones on; paid plans only.`,
+    input_schema: obj(
+      {
+        action: {
+          type: 'string',
+          enum: ['list', 'estimate', 'test', 'create', 'edit', 'turn', 'remove']
+        },
+        label: { type: 'string' },
+        id: { type: 'string' },
+        enabled: { type: 'boolean' },
+        broadcast: anyObject('the broadcast (estimate, test, create, edit)')
+      },
+      ['action']
+    )
+  },
+  {
     name: 'docs',
     description: `Ganju's documentation for developers, as the docs site has it. topic "cli": the ganju command line (install, sign in, deploy actions from a computer, test, logs, versions, secrets, CI tokens). topic "cli_data": its ganju data commands (rows, imports, schema as code, restore). Read it before answering a question about the command line.`,
     input_schema: obj(
@@ -447,6 +470,23 @@ const toolHealth = async (ctx: BuilderToolContext) => {
     .groupBy(db.schema.mcpRequest.toolName);
 };
 
+// The bot's handle or number, as the owner sees the channel.
+const channelName = (metadata: unknown): string | null => {
+  const m = (metadata ?? {}) as Record<
+    string,
+    { bot?: Record<string, unknown> } | undefined
+  >;
+  for (const platform of ['telegram', 'slack', 'discord', 'whatsapp']) {
+    const bot = m[platform]?.bot;
+    const name =
+      bot?.username ?? bot?.displayPhoneNumber ?? bot?.verifiedName ?? null;
+    if (typeof name === 'string' && name) {
+      return platform === 'whatsapp' ? name : `@${name}`;
+    }
+  }
+  return null;
+};
+
 const overview = async (ctx: BuilderToolContext) => {
   const [owner] = await ctx.db
     .select({ name: db.schema.user.name, email: db.schema.user.email })
@@ -461,7 +501,9 @@ const overview = async (ctx: BuilderToolContext) => {
     credentials,
     actions,
     data,
-    health
+    health,
+    channels,
+    broadcasts
   ] = await Promise.all([
     ctx.db
       .select({
@@ -499,7 +541,27 @@ const overview = async (ctx: BuilderToolContext) => {
       .where(eq(db.schema.artifactCredential.artifactId, ctx.artifactId)),
     versionsSummary(ctx),
     describeData(ctx).catch((error: Error) => ({ error: error.message })),
-    toolHealth(ctx)
+    toolHealth(ctx),
+    ctx.db
+      .select({
+        id: db.schema.channel.id,
+        platform: db.schema.channel.platform,
+        metadata: db.schema.channel.metadata,
+        status: db.schema.channel.status,
+        conversations: db.schema.channel.conversationCount
+      })
+      .from(db.schema.channel)
+      .where(eq(db.schema.channel.artifactId, ctx.artifactId)),
+    ctx.db
+      .select({
+        id: db.schema.broadcast.id,
+        name: db.schema.broadcast.name,
+        enabled: db.schema.broadcast.enabled,
+        schedule: db.schema.broadcast.schedule,
+        nextRunAt: db.schema.broadcast.nextRunAt
+      })
+      .from(db.schema.broadcast)
+      .where(eq(db.schema.broadcast.projectId, ctx.projectId))
   ]);
 
   const mcpRoot = utils
@@ -533,7 +595,15 @@ const overview = async (ctx: BuilderToolContext) => {
         connected,
         needsReauth
       })),
-    health: health.filter(row => row.calls > 0)
+    health: health.filter(row => row.calls > 0),
+    channels: channels.map(({ metadata, ...channel }) => ({
+      ...channel,
+      name:
+        channel.platform === utils.constants.CHANNEL_PLATFORM_TEST
+          ? 'Try it as a customer (reaches only the owner)'
+          : channelName(metadata)
+    })),
+    broadcasts
   };
 };
 
@@ -1025,6 +1095,10 @@ const run = async (
         );
       }
       return stageProject(ctx, 'tools', action, input);
+    case 'broadcasts': {
+      const result = await broadcastsTool(ctx, String(action ?? ''), input);
+      return typeof result === 'string' ? result : json(result);
+    }
     case 'docs': {
       const topic = String(input.topic) as keyof typeof BUILDER_DOCS;
       if (!(topic in BUILDER_DOCS)) {

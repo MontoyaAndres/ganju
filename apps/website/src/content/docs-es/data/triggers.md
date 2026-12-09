@@ -222,6 +222,13 @@ mensajes de marketing, Meta limitó la calidad del número), explicados en la
 lista de ejecuciones. Meta le cobra los mensajes de plantilla a tu propia
 cuenta de WhatsApp. Un mensaje de chat no puede ir a WhatsApp.
 
+Un archivo puede ir con el mensaje: `"media": { "uri": "resource://menu.jpeg" }`
+para un elemento de Conocimiento, o `"media": { "uri": "{{foto}}" }` para la
+columna de archivo de la fila (una fila con esa columna vacía envía solo el
+texto). Fuera de la ventana de WhatsApp el archivo va como encabezado de la
+plantilla, así que la plantilla necesita un encabezado de imagen, video o
+documento del mismo tipo.
+
 Los mensajes que envía un disparador quedan en la conversación, así que el
 siguiente turno del bot sabe qué se le dijo al cliente. No se cobran como
 respuestas del asistente.

@@ -151,7 +151,7 @@ const websiteBody = (site: {
  */
 export const stageProject = async (
   ctx: BuilderToolContext,
-  area: Exclude<ItemArea, 'functions' | 'data'>,
+  area: Exclude<ItemArea, 'functions' | 'data' | 'broadcasts'>,
   action: string,
   input: Input
 ): Promise<string> => {

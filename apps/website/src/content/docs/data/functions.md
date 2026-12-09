@@ -264,10 +264,19 @@ await ctx.channels.post({
   throws with Meta's reason when it is in review, rejected, paused or
   disabled. Meta bills template messages to your own WhatsApp account.
   Telegram, Slack and Discord have no window and take the text.
+- **`media`** sends a file from the project's Knowledge with the message:
+  `media: { uri: 'resource://menu.jpeg' }` (or `{ resourceId }`). The text
+  goes as its caption when it fits. Outside WhatsApp's window the file goes as
+  the template's header, so the template needs an image, video or document
+  header of the same kind; a template made in Ganju with a header file uses
+  that file when `media` is left out. WhatsApp takes JPEG or PNG images up to
+  5 MB, MP4 videos up to 16 MB and documents up to 100 MB. The receipt's
+  `file` is the title of the file sent.
 - **`templates()`** lists the templates Meta approved on the project's
   WhatsApp channels that Ganju can send, each with its `channelId`, `name`,
-  `language`, `category`, `text` and `variables` (`{ n, label, example }`), so
-  a function can choose one. Templates are created in the channel's
+  `language`, `category`, `text`, `variables` (`{ n, label, example }`),
+  `header` (`image`, `video`, `document` or `null`) and `headerFile` (whether
+  it has a file to use without `media`), so a function can choose one. Templates are created in the channel's
   [Message templates](/docs/channels/whatsapp/#5-message-templates).
 - **`post`** takes the channel's id from the dashboard and the platform's chat
   id, such as a Telegram group's `-1001234567890`. It doesn't post to

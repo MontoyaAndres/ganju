@@ -1,6 +1,7 @@
 import { Context } from 'hono';
 import { and, eq } from 'drizzle-orm';
 import { db } from '@ganju/db';
+import { createChannelMediaSender } from '@ganju/containers';
 import { utils } from '@ganju/utils';
 import { DataError } from '@ganju/utils/data';
 
@@ -657,7 +658,7 @@ const channelsSend = async (c: Context<AppEnv>) => {
     return c.json(
       {
         error:
-          'ctx.channels.send needs a participantId and text, a template, or both.'
+          'ctx.channels.send needs a participantId and text, a template or media.'
       },
       400
     );
@@ -672,6 +673,8 @@ const channelsSend = async (c: Context<AppEnv>) => {
       participantId: parsed.data.participantId,
       text: parsed.data.text ?? null,
       template: parsed.data.template ?? null,
+      media: parsed.data.media ?? null,
+      mediaSender: createChannelMediaSender(c.env),
       source: { kind: 'function', name: signed.tool }
     });
     return c.json({ result });

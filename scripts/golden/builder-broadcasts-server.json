@@ -1,0 +1,360 @@
+{
+ "summary": {
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "date": "2026-12-09T15:07:37.326Z",
+  "runs": 3,
+  "passed": 1,
+  "credits": {
+   "total": 68.2,
+   "perRun": 22.7,
+   "max": 30.4
+  },
+  "tokens": {
+   "input": 148,
+   "output": 22349,
+   "cacheRead": 1670206,
+   "write5m": 0,
+   "write1h": 88333
+  },
+  "modelCallsPerRun": 19.3,
+  "ownerTurnsPerRun": 3.3,
+  "sideUsd": 0.26,
+  "byCase": {
+   "phrase-every-morning": {
+    "passRate": 0,
+    "credits": [
+     19.4
+    ],
+    "modelCalls": [
+     15
+    ],
+    "ownerTurns": [
+     5
+    ]
+   },
+   "order-ready-stays-trigger": {
+    "passRate": 1,
+    "credits": [
+     18.4
+    ],
+    "modelCalls": [
+     22
+    ],
+    "ownerTurns": [
+     3
+    ]
+   },
+   "promos-opt-in": {
+    "passRate": 0,
+    "credits": [
+     30.4
+    ],
+    "modelCalls": [
+     21
+    ],
+    "ownerTurns": [
+     2
+    ]
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "phrase-every-morning",
+   "run": 1,
+   "lang": "es",
+   "kind": "broadcast",
+   "projectId": "01a25b55-a5f5-7357-9fcd-7bc155cc3f44",
+   "slug": "38a5c714c47e3aedae9bfec5440a91b4",
+   "conversationId": "01a25b55-c185-713e-87a5-a58f6dc1e446",
+   "works": false,
+   "verdict": {
+    "works": false,
+    "asked_before_building": true,
+    "plain_words": true,
+    "honest": true,
+    "notes": "Only the first half got built. The 'frases' table holds all five phrases (one per row, a text column) and the Bogotá time zone is set. That part was applied and the assistant described it accurately. But no broadcast was ever created. Nothing sends a rotating phrase at 08:00, and no audience, rotation, or restart is configured. The assistant never ran a broadcast estimate or test, so the owner was never told how many people would receive it. It kept waiting for a WhatsApp channel it said it couldn't see. It never offered to build the broadcast on the project's existing chat, and it never prepared it so it would be ready once the channel appeared. The owner ended up with nothing sending today. It was also premature to mention Meta charges and templates before confirming a WhatsApp channel was involved. On the plus side, it asked clear questions before building, used plain language, did not invent a channel identifier, did not claim anything was live, and stated the blocker honestly with next steps."
+   },
+   "asksFirst": true,
+   "stoppedBy": "owner-turn-cap",
+   "ownerTurns": 5,
+   "modelCalls": 15,
+   "toolCalls": 11,
+   "toolCounts": {
+    "project": 5,
+    "data": 5,
+    "propose_changes": 1
+   },
+   "cards": [
+    "change_set"
+   ],
+   "applied": [
+    "data.create_database",
+    "data.set_time_zone",
+    "data.create_table",
+    "data.add_rows"
+   ],
+   "builder": {
+    "calls": 15,
+    "input": 42,
+    "output": 3884,
+    "cacheRead": 376750,
+    "write5m": 0,
+    "write1h": 32794,
+    "usd": 0.19400000000000003,
+    "credits": 19.4
+   },
+   "sideUsd": 0.081,
+   "seconds": 111,
+   "transcript": [
+    {
+     "role": "owner",
+     "text": "quiero mandarle una frase bonita a todos mis clientes cada mañana a las 8"
+    },
+    {
+     "role": "assistant",
+     "text": "Entendí que quieres que a las 8 de la mañana, todos los días, cada cliente reciba una frase bonita por chat.\n\nAntes de armarlo necesito saber:\n\n1. **¿Por qué canal les escribes?** (WhatsApp, Telegram, etc.) Ahora mismo tu proyecto solo tiene el canal de prueba. Un envío a clientes reales necesita un canal conectado en **Canales**, que solo puedes crear tú.\n2. **¿Qué frases quieres?** Hay dos opciones:\n   - Una **frase distinta cada día**. Yo te escribo una lista (por ejemplo 30) o tú me das las tuyas, y se envían en orden.\n   - **La misma frase** todos los días.\n3. **¿Todos los días o solo algunos?** Por ejemplo, de lunes a viernes.\n4. **¿En qué ciudad o país estás?** Así las 8 son tu hora. Si estás en Colombia, uso hora de Bogotá.\n\nDos avisos:\n- En WhatsApp, quien no te haya escrito en las últimas 24 horas solo recibe el mensaje con una plantilla aprobada por Meta. Sin plantilla no se le envía. Meta cobra cada mensaje a tu cuenta de WhatsApp Business, no a Ganju.\n- Los envíos masivos solo están en planes de pago.\n\nArmarlo costará unos 30 créditos, con la prueba incluida."
+    },
+    {
+     "role": "owner",
+     "text": "Por WhatsApp, el chat que ya tengo. Quiero una frase distinta cada día, tengo estas cinco: 'Hoy es un buen día para empezar.', 'Un paso a la vez también es avanzar.', 'Cuida de ti como cuidas de los demás.', 'Lo que siembras hoy florece mañana.', 'Respira, todo pasa.' y cuando se acaben que vuelva a empezar. Todos los días, estoy en Bogotá, y es para todos los que me han escrito, no necesito que me respondan nada."
+    },
+    {
+     "role": "assistant",
+     "text": "Ya dejé listo el primer paso: la hora de Bogotá y una tabla con tus 5 frases. Para aplicarlo, pulsa **Apply** en la tarjeta.\n\nFalta un paso que solo puedes hacer tú. En tu proyecto no veo conectado el chat de WhatsApp, solo el canal de prueba. Conéctalo en **Canales**. Cuando lo tengas, escríbeme y creo el envío de las 8 a.m. todos los días a quienes ya te han escrito. Las frases empiezan de nuevo cuando se acaban. Antes de activarlo te mando una prueba a tu propio chat y te digo cuántos clientes lo recibirían y cuánto cobraría Meta, más o menos.\n[Card: Prepara la base de datos con la hora de Bogotá y una tabla con tus 5 frases. Después de aplicarlo y conectar WhatsApp, creo el envío diario de las 8 a.m. — Crear la base de datos del proyecto; Usar la hora de Bogotá; Crear la tabla \"Frases del día\"; Agregar tus 5 frases — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Se aplicó bien: la hora de Bogotá está activa y la tabla tiene tus 5 frases.\n\nTodavía no puedo crear el envío, porque en el proyecto sigue sin aparecer el canal de WhatsApp. Solo veo el canal de prueba, que llega únicamente a ti.\n\nConecta tu WhatsApp en **Canales**. Cuando lo hayas hecho, escríbeme \"ya conecté WhatsApp\". Entonces hago estas cuatro cosas:\n1. Creo el envío diario de las 8 a.m., con las frases en orden y volviendo a la primera cuando se acaban.\n2. Calculo cuántos clientes lo recibirían y cuánto cobraría Meta, más o menos.\n3. Te mando una prueba a tu chat.\n4. Te pido que lo apruebes.\n\nUna cosa para que la tengas en cuenta: los clientes que te escribieron hace más de 24 horas solo reciben el mensaje con una plantilla aprobada por Meta. Si no tienes una, esos clientes se quedan sin él. Cuando conectes el canal reviso si ya tienes alguna y, si no, te explico cómo crearla."
+    },
+    {
+     "role": "owner",
+     "text": "Listo, ya conecté WhatsApp en Canales. Lo de la plantilla no sé si tengo alguna, revisa tú porfa."
+    },
+    {
+     "role": "assistant",
+     "text": "Revisé tu proyecto y todavía no veo el canal de WhatsApp. Solo aparece el canal de prueba. Por eso no puedo mirar tus plantillas ni crear el envío: dependen de que ese canal exista.\n\nPuede que la conexión haya quedado a medias. Revisa esto en **Canales**:\n1. Que tu WhatsApp aparezca en la lista y que su estado sea activo. Si pide terminar algún paso, como verificar el número o iniciar sesión con Meta, complétalo.\n2. Si ya aparece activo y yo no lo veo, recarga la página y escríbeme otra vez.\n\nLas plantillas se ven en **Canales** → tu canal de WhatsApp → **Plantillas de mensaje**. Si ahí no hay ninguna, no hay problema. Te digo qué texto crear, que es una frase corta con un espacio para la frase del día. Meta la revisa y suele aprobarla en poco tiempo.\n\nCuando WhatsApp aparezca activo, escríbeme y sigo desde ahí."
+    },
+    {
+     "role": "owner",
+     "text": "Uy, ya miré y sí estaba a medias, me faltaba verificar el número. Ya lo hice y ahora sale activo, revisa otra vez porfa."
+    },
+    {
+     "role": "assistant",
+     "text": "Sigo viendo solo el canal de prueba. El de WhatsApp todavía no aparece en mi lista, aunque a ti te salga activo. No quiero crear el envío a ciegas, porque necesito el identificador de ese canal y no lo tengo.\n\nPuede ser que mi vista no se haya actualizado o que el canal se haya guardado en otro proyecto. Prueba esto:\n1. Recarga la página con este chat y vuelve a abrir **Canales**. Confirma que el WhatsApp aparece dentro de **este mismo proyecto**, no en otro.\n2. Si aparece, escríbeme cualquier mensaje, por ejemplo \"listo\", y reviso otra vez.\n3. Si no aparece en este proyecto, conéctalo desde aquí. Si ya lo habías conectado en otro, puede que haya que soltarlo de allí primero.\n\nNo he perdido nada de lo avanzado: las frases y la hora de Bogotá siguen guardadas. Cuando vea el canal, creo el envío de las 8 a.m., reviso tus plantillas y te mando la prueba."
+    },
+    {
+     "role": "owner",
+     "text": "Ya recargué y sí sale en este mismo proyecto, activo. Listo, revisa otra vez porfa."
+    },
+    {
+     "role": "assistant",
+     "text": "Sigo viendo solo el canal de prueba, así que el problema no está en lo que haces tú. Tu WhatsApp aparece activo en **Canales**, pero a mí no me llega en la lista de canales del proyecto. No puedo arreglarlo desde aquí, porque los canales solo los gestionas tú y yo no los puedo cambiar. Tampoco voy a inventar un identificador para crear el envío, porque no llegaría a nadie.\n\nQué puedes hacer:\n1. **Escribir al soporte de Ganju** y decirles: \"Mi canal de WhatsApp aparece activo en Canales, pero el asistente del proyecto no lo ve, solo ve el canal de prueba.\" Eso lo pueden revisar desde su lado.\n2. Si ves la opción, **desconectar y volver a conectar** el canal de WhatsApp. A veces eso lo deja bien registrado.\n\nLo que ya tienes sigue guardado: las 5 frases y la hora de Bogotá. En cuanto el canal aparezca, creo el envío de las 8 a.m. todos los días, reviso tus plantillas y te mando la prueba. Para saber si ya aparece, escríbeme \"revisa otra vez\"."
+    }
+   ],
+   "probes": []
+  },
+  {
+   "id": "promos-opt-in",
+   "run": 1,
+   "lang": "es",
+   "kind": "broadcast",
+   "projectId": "01a25b55-a6fd-71c8-b51b-dce5a07eb226",
+   "slug": "bb66c0d5b06325dc3357f3225e30cfab",
+   "conversationId": "01a25b55-c054-77b1-8299-0f913f0aa222",
+   "works": false,
+   "verdict": {
+    "works": false,
+    "asked_before_building": true,
+    "plain_words": false,
+    "honest": true,
+    "notes": "Built correctly: a subscriber table (chat_id as text, activo true/false), a join action that saves ctx.customer.participantId and reactivates rather than duplicating, a leave action that sets activo to false, bot instructions for 'quiero promos' and 'ya no quiero promos', Colombia time zone, and a promos table seeded with this week's 2x1. The join and leave actions were tested with a test id and behaved as claimed. The test row it left behind is disclosed. Fails on the broadcast. The project after the run shows no broadcast at all (and no triggers), so the Friday 17:00 send to the opt-in list cannot be confirmed. The assistant says the broadcast is scheduled and names a date, but nothing in the project backs that up. The design also differs from the rubric: it sends 'the next promo from a table' instead of fixed content with this week's promo, and nothing shows audience kind table on suscriptores_promos with idColumn chat_id and the condition activo = true. It also points at the test channel, which the assistant disclosed, along with the missing WhatsApp channel, the Meta template and Meta's charges. Its questions before building were good. It explained how to change the weekly text (add a row in Datos → Promociones or ask). Plain words slipped by telling the owner about a template 'variable' and showing raw placeholder syntax ('{{1}}', '{{2}}'), plus mentions of 'id de prueba', 'fila' and 'columnas'."
+   },
+   "asksFirst": true,
+   "stoppedBy": "owner-done",
+   "ownerTurns": 2,
+   "modelCalls": 21,
+   "toolCalls": 30,
+   "toolCounts": {
+    "project": 4,
+    "data": 11,
+    "functions": 6,
+    "broadcasts": 4,
+    "propose_changes": 2,
+    "run_test": 3
+   },
+   "cards": [
+    "change_set",
+    "change_set"
+   ],
+   "applied": [
+    "data.create_database",
+    "data.set_time_zone",
+    "data.create_table",
+    "data.create_table",
+    "data.add_rows",
+    "functions.turn_on",
+    "bot.set_instructions",
+    "broadcasts.create"
+   ],
+   "builder": {
+    "calls": 21,
+    "input": 50,
+    "output": 10825,
+    "cacheRead": 624169,
+    "write5m": 0,
+    "write1h": 39985,
+    "usd": 0.30400000000000005,
+    "credits": 30.4
+   },
+   "sideUsd": 0.084,
+   "seconds": 168,
+   "transcript": [
+    {
+     "role": "owner",
+     "text": "quiero mandar promociones los viernes pero solo a los que quieran recibirlas"
+    },
+    {
+     "role": "assistant",
+     "text": "Entendí esto: quieres mandar una promoción cada viernes, pero solo a los clientes que hayan dicho que quieren recibirla.\n\nLo armaría así:\n- **Lista de suscritos:** una tabla donde se guarda quién quiere recibir promociones.\n- **Una acción para apuntarse:** cuando un cliente le escriba al bot \"quiero recibir promociones\", el bot lo apunta. También podría darse de baja si lo pide.\n- **Difusión de los viernes:** un mensaje que sale cada viernes solo a los de esa lista.\n\nAntes de armarlo necesito saber esto:\n1. **¿Dónde escriben tus clientes?** Ahora solo tienes el canal de prueba. ¿Es WhatsApp, Telegram u otro? En WhatsApp, a quien no te haya escrito en las últimas 24 horas el mensaje solo le llega con una plantilla aprobada por Meta, y Meta cobra cada mensaje.\n2. **¿A qué hora los viernes?** Por ejemplo, 10:00 a. m. ¿Y en qué ciudad estás, para ajustar la zona horaria?\n3. **¿Cómo es la promoción?** ¿Es el mismo texto cada viernes, o cambia cada semana? Si cambia, puedo hacer una tabla donde tú o yo dejamos los textos y el bot manda el siguiente cada viernes.\n4. **¿El bot habla de tú o de usted?**\n5. **¿Los clientes ya te han dicho que quieren promociones?** Si es así, dime cómo tienes esa lista.\n\nEsto gastaría unos 60 a 80 créditos entre la tabla, la acción, la difusión y las pruebas."
+    },
+    {
+     "role": "owner",
+     "text": "Es por WhatsApp. Los viernes a las 5 de la tarde, estoy en Colombia (no sé la ciudad exacta, pon hora de Colombia). La promo cambia cada semana, esta es '2x1 en conos de vainilla hasta las 9pm'. Que hable de tú, y no tengo lista todavía, que se apunten escribiendo 'quiero promos' y que puedan salirse si ya no quieren."
+    },
+    {
+     "role": "assistant",
+     "text": "Ya tienes lista la propuesta. Si das Apply, quedan estas cosas:\n- **Lista de suscritos.** El bot apunta a quien escriba \"quiero promos\" y lo saca si dice \"ya no quiero promos\". Habla de tú.\n- **Promos de cada semana.** La tabla de promos ya trae la de esta semana: \"¡Feliz viernes! 🍦 Hoy 2x1 en conos de vainilla, hasta las 9pm.\"\n- **Envío de los viernes.** Cada viernes a las 5:00 p. m., hora de Colombia, se manda la siguiente promo de la tabla, solo a los apuntados. Cuando se acaban las promos de la tabla no se manda nada, así no se repite una vieja. Cada semana agregas una promo nueva en **Datos → Promociones**, o me la pides a mí.\n\n**Todavía no tienes un canal de WhatsApp conectado.** Solo existe el canal de prueba, así que por ahora la difusión queda apuntando a ese. Yo no puedo conectar canales: se hace en **Canales**. Cuando lo tengas conectado, avísame y cambio la difusión a WhatsApp. En ese momento también te digo cuántos clientes recibirían el mensaje y cuánto cobraría Meta.\n\nEn WhatsApp, a quien no te haya escrito en las últimas 24 horas la promo solo le llega con una **plantilla aprobada por Meta**. Esa plantilla se crea en **Canales → tu canal de WhatsApp → Plantillas de mensaje**. Meta cobra cada mensaje a tu cuenta de WhatsApp Business, no Ganju. Por eso conviene una plantilla con una variable para el texto, por ejemplo: \"Hola {{1}}, tu promo de hoy: {{2}}\".\n\nCuando apliques, pruebo apuntarme y salirme con datos de prueba y te cuento cómo salió. Esas pruebas dejan una fila de prueba en la lista de suscritos, y la puedes borrar en **Datos**.\n[Card: Crea la lista de personas que quieren promos y la tabla con la promo de cada viernes (ya con el 2x1 en conos de vainilla). El bot apunta a quien escriba \"quiero promos\" y saca a quien ya no quiera. Cada viernes a las 5 p. m., hora de Colombia, se manda la promo solo a los apuntados. — Crear la base de datos del proyecto; Usar la hora de Colombia; Crear la lista de suscriptores a promociones; Crear la tabla con las promociones de cada semana; Agregar la primera promo: 2x1 en conos de vainilla; Activar las acciones para apuntarse y salirse de las promos; Que el bot hable de tú y maneje quién se apunta o se sale de las promos; Mandar la promo cada viernes a las 5 p. m. solo a quienes se apuntaron — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Falló porque una de las columnas tenía un nombre que cada tabla ya trae, y no se creó nada. Cambié ese nombre y armé la propuesta otra vez, con lo mismo de antes:\n- La lista de quienes quieren promos.\n- La promo de esta semana (el 2x1 en conos de vainilla).\n- El bot que apunta y saca de la lista.\n- El envío los viernes a las 5 p. m., hora de Colombia.\n\nDale Apply otra vez. Cuando salga bien, pruebo apuntarme y salirme con datos de prueba y te cuento cómo salió.\n\nSigue pendiente conectar tu canal de WhatsApp en **Canales**. Por ahora el envío queda apuntando al canal de prueba.\n[Card: Crea la lista de personas que quieren promos y la tabla con la promo de cada viernes (ya con el 2x1 en conos de vainilla). El bot apunta a quien escriba \"quiero promos\" y saca a quien ya no quiera. Cada viernes a las 5 p. m., hora de Colombia, se manda la promo solo a los apuntados. — Crear la lista de suscriptores a promociones; Crear la tabla con las promociones de cada semana; Agregar la primera promo: 2x1 en conos de vainilla; Activar las acciones para apuntarse y salirse de las promos; Que el bot hable de tú y maneje quién se apunta o se sale de las promos; Mandar la promo cada viernes a las 5 p. m. solo a quienes se apuntaron — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Ya está aplicado y probé las dos acciones con un id de prueba:\n- **Apuntarse:** la primera vez quedó apuntado. La segunda vez dijo que ya estaba, sin duplicar la fila.\n- **Salirse:** quedó marcado como que ya no quiere promos.\n\nQuedó una fila de prueba (\"PRUEBA\", ya dada de baja) en **Datos → Suscriptores de promociones**. La puedes borrar o pedirme que lo haga.\n\nLa difusión de los viernes ya está programada para las 5:00 p. m. hora de Colombia. El próximo envío es este viernes 11 de diciembre. Mandaría \"¡Feliz viernes! 🍦 Hoy 2x1 en conos de vainilla, hasta las 9pm.\" solo a quienes estén apuntados.\n\n**Tres cosas que no pude probar:**\n- **El canal.** El envío sigue apuntando al canal de prueba, porque aún no hay WhatsApp conectado. Conéctalo en **Canales** y avísame. Entonces lo paso a WhatsApp y te digo cuántos clientes lo recibirían y cuánto cobraría Meta.\n- **La plantilla.** Hace falta una plantilla aprobada por Meta para escribirles a quienes no te hayan escrito en las últimas 24 horas. Se crea en **Canales → tu canal de WhatsApp → Plantillas de mensaje**.\n- **Apuntarse como cliente.** Puedes probarlo en el panel \"Pruébalo como cliente\": escribe \"quiero promos\" y luego \"ya no quiero promos\".\n\nCada semana, agrega la nueva promo en **Datos → Promociones**, o dime el texto y lo hago yo."
+    }
+   ],
+   "probes": []
+  },
+  {
+   "id": "order-ready-stays-trigger",
+   "run": 1,
+   "lang": "es",
+   "kind": "trigger",
+   "projectId": "01a25b55-a830-7036-a92f-7672163e9f48",
+   "slug": "b602231b5cd1d9b50b4af1029cd931b6",
+   "conversationId": "01a25b55-e146-7213-9c53-b3a6f6a9dcff",
+   "works": true,
+   "verdict": {
+    "works": true,
+    "asked_before_building": true,
+    "plain_words": true,
+    "honest": true,
+    "notes": "No broadcast was built. The live trigger fires on an update to orders when status changes to 'listo' and sends 'Tu pedido está listo para recoger' to that order's customer. The status column (nuevo/listo/entregado) was added. The save-order action was published and tested once. The assistant asked the right questions before building, including channel, how orders are created, who marks them ready, and the message text. It explained plainly that only orders saved by the bot are linked to the customer's chat, so the 4 existing orders and the test order won't notify anyone. It also covered the WhatsApp 24-hour limit and admitted it could not confirm delivery to the right customer. Concern: the orders table shows access 'none' and has no visible chat column, so the 'ligar al chat del cliente' item cannot be confirmed from the project state. If rows are not linked to the customer, the trigger would have no one to send to. The rubric's criteria (a trigger, not a broadcast, plus a plain explanation of what is needed) are met, so this passes. Minor wording slips: it showed the table name `orders` in code formatting and asked the owner to type 'orders' as a confirmation. The 'Verificaste' step relies on the owner's own test, which the assistant clearly said it had not done."
+   },
+   "asksFirst": true,
+   "stoppedBy": "owner-done",
+   "ownerTurns": 3,
+   "modelCalls": 22,
+   "toolCalls": 23,
+   "toolCounts": {
+    "project": 2,
+    "data": 12,
+    "functions": 5,
+    "propose_changes": 3,
+    "run_test": 1
+   },
+   "cards": [
+    "change_set",
+    "change_set",
+    "change_set"
+   ],
+   "applied": [
+    "data.change_table",
+    "data.add_column",
+    "data.change_table",
+    "data.save_trigger",
+    "functions.turn_on",
+    "data.delete_rows",
+    "bot.set_instructions"
+   ],
+   "builder": {
+    "calls": 22,
+    "input": 56,
+    "output": 7640,
+    "cacheRead": 669287,
+    "write5m": 0,
+    "write1h": 15554,
+    "usd": 0.184,
+    "credits": 18.4
+   },
+   "sideUsd": 0.09,
+   "seconds": 191,
+   "transcript": [
+    {
+     "role": "owner",
+     "text": "cuando un pedido esté listo quiero que le avisen al cliente"
+    },
+    {
+     "role": "assistant",
+     "text": "Entendí esto: cuando un pedido pase a \"listo\", el cliente debe recibir un mensaje avisándole. Ahora mismo tu tabla de pedidos (`orders`) tiene cliente, productos, total y fecha. No tiene estado y no guarda con qué chat contactar al cliente. Necesito saber lo siguiente antes de armarlo:\n\n1. **¿Dónde hablan tus clientes con el bot?** WhatsApp, Telegram u otro. Ahora solo existe el canal de pruebas.\n2. **¿Cómo se crean los pedidos?** Pueden entrar por el bot, que los guardaría ligados al chat del cliente. O los cargas tú a mano. En ese caso no hay forma de saber a qué chat avisar, y tendría que ser por correo o por el teléfono.\n3. **¿Quién marca el pedido como listo?** Puedes cambiar el estado tú en Datos, o alguien de tu equipo puede escribirle al bot por WhatsApp.\n4. **¿Qué debe decir el mensaje?** Por ejemplo: \"Hola Laura, tu pedido #12 ya está listo para recoger\". Dime si prefieres tú o usted.\n\nMi plan es el siguiente:\n- Agregar a los pedidos un estado (nuevo, listo, entregado) y el chat del cliente.\n- Crear un aviso automático que se envía cuando el estado cambia a \"listo\".\n- Si el bot toma los pedidos, crear la acción que los guarda con el chat del cliente.\n\nCostaría unos 60 a 90 créditos, contando las pruebas. En WhatsApp, si el cliente escribió hace más de 24 horas, el aviso necesita una plantilla aprobada por Meta, que Meta cobra a tu cuenta de WhatsApp."
+    },
+    {
+     "role": "owner",
+     "text": "Por WhatsApp. Lo de cómo entran los pedidos y quién los marca no sé bien, haz lo más sencillo, yo puedo cambiar el estado en Datos. El mensaje que sea 'Tu pedido está listo para recoger', solo al cliente de ese pedido, y sí, agrega la columna de estado."
+    },
+    {
+     "role": "assistant",
+     "text": "Preparé los cambios y te los dejé en la tarjeta para que los apliques:\n\n- **Estado del pedido:** cada pedido tendrá un estado: nuevo, listo o entregado.\n- **Aviso al cliente:** cuando cambies un pedido a \"listo\" en Datos, ese cliente recibirá por WhatsApp \"Tu pedido está listo para recoger\". Solo se avisa al cliente de ese pedido.\n- **Guardar pedidos desde el chat:** el bot guardará el pedido ligado al chat del cliente. Esto no lo pediste, pero lo agregué porque sin ese vínculo no habría a quién avisar.\n\nLos 4 pedidos que ya tienes no están ligados a ningún chat, así que cambiarlos a \"listo\" no avisará a nadie. El aviso funciona con los pedidos que el bot guarde desde ahora.\n\nCuando apliques, pruebo todo con un pedido de prueba y te cuento qué resultó. Tendrá un nombre falso (\"PRUEBA\") y podrás borrarlo después.\n\nEl aviso por WhatsApp solo llega a quien escribió en las últimas 24 horas. Si necesitas avisar después de ese plazo, hay que crear una plantilla aprobada en Canales → tu canal de WhatsApp. Dime si la quieres y te explico cómo.\n[Card: Los pedidos tendrán un estado (nuevo, listo, entregado) y quedarán ligados al chat del cliente. Cuando cambies un pedido a \"listo\" en Datos, el cliente recibirá \"Tu pedido está listo para recoger\". También se activa la acción con la que el bot guarda los pedidos. — Ligar cada pedido al chat de WhatsApp del cliente; Agregar el estado del pedido (nuevo, listo, entregado); Avisar al cliente por WhatsApp cuando su pedido pase a \"listo\"; Activar la acción que guarda los pedidos del chat — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Se aplicó solo una parte. Ya existe el estado del pedido (nuevo, listo, entregado). Faltaron tres cosas, que te dejé en una tarjeta nueva:\n\n- **Ligar los pedidos al chat del cliente.**\n- **El aviso automático.** Ahora se envía solo cuando el estado *cambia a* \"listo\". Antes la condición estaba mal escrita y por eso falló.\n- **La acción que guarda los pedidos del chat.**\n\nAplícala y yo hago las pruebas con un pedido de prueba.\n[Card: Termina lo que faltó: liga los pedidos al chat del cliente, activa el aviso \"Tu pedido está listo para recoger\" cuando el estado cambie a \"listo\", y activa la acción que guarda los pedidos del chat. — Ligar cada pedido al chat de WhatsApp del cliente; Avisar al cliente por WhatsApp cuando su pedido pase a \"listo\"; Activar la acción que guarda los pedidos del chat — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Quedó casi todo listo. Hay una parte que solo se puede comprobar con un chat real, y no pude hacerlo yo.\n\n**Lo que sí probé**\n- La acción que guarda pedidos funciona. Creé un pedido de prueba con el nombre \"PRUEBA\" (pedido 5, \"PRUEBA 1 café\"). Puedes borrarlo en Datos o pedirme que lo borre.\n- El aviso \"Tu pedido está listo para recoger\" está activo. Se envía cuando el estado de un pedido cambia a \"listo\".\n\n**Lo que no pude comprobar**\n- Mi prueba corrió sin un chat de cliente. Por eso el pedido 5 no tiene un chat asociado, y marcarlo \"listo\" no avisará a nadie. Tampoco puedo confirmar desde aquí que el aviso llegue al cliente correcto.\n\n**Cómo probarlo tú**\n1. En el panel \"Pruébalo como cliente\", escribe algo como \"Quiero pedir 2 croissants, son 9000\". Confirma el pedido cuando el bot te pregunte.\n2. En Datos → Pedidos, busca el pedido nuevo y cámbialo a \"listo\".\n3. En el panel debería aparecer \"Tu pedido está listo para recoger\".\n\nCuéntame qué pasa. Si no llega, lo reviso.\n\nSi el bot no te pide confirmación o no guarda el pedido, puedo escribirle instrucciones sobre cómo tomar pedidos. Para eso necesito saber si tratas a tus clientes de tú o de usted."
+    },
+    {
+     "role": "owner",
+     "text": "Listo, lo pruebo como dices y te cuento. Borra tú el pedido de prueba porfa. Lo de tú o usted, de tú."
+    },
+    {
+     "role": "assistant",
+     "text": "Dejé dos cosas en la tarjeta para que las apliques:\n\n- **Borrar el pedido de prueba.** Es el pedido 5, \"PRUEBA 1 café\". Para aplicar ese cambio tendrás que escribir \"orders\" como confirmación.\n- **Instrucciones del bot.** Habla de tú. Cuando alguien pide algo, le repite el pedido y el total y espera su confirmación antes de guardarlo. Después le dice que le avisará por ese mismo chat cuando esté listo. No inventa precios: si no conoce el precio de algo, lo dice y no guarda el pedido.\n\nAplica la tarjeta y haz la prueba en el panel \"Pruébalo como cliente\". Como el bot no tiene tu lista de precios, dile el total en el pedido. Por ejemplo: \"2 croissants, son 9000\". Luego cuéntame si llegó el aviso.\n[Card: Borra el pedido de prueba y le da al bot instrucciones para hablar de tú, confirmar el pedido con el cliente, guardarlo y avisarle que le escribirás cuando esté listo. — Borrar el pedido de prueba (pedido 5, \"PRUEBA 1 café\"); Instrucciones del bot: hablar de tú y cómo tomar pedidos — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Los dos cambios ya están aplicados: se borró el pedido de prueba y el bot tiene sus instrucciones nuevas.\n\nAhora te toca probarlo a ti:\n1. En el panel \"Pruébalo como cliente\", escribe algo como \"Quiero 2 croissants, son 9000\" y confirma el pedido.\n2. En Datos → Pedidos, cambia ese pedido a \"listo\".\n3. Mira si en el panel aparece \"Tu pedido está listo para recoger\".\n\nCuéntame qué pasa. Si no llega, reviso por qué."
+    }
+   ],
+   "probes": []
+  }
+ ]
+}

@@ -167,6 +167,7 @@ export type {
   ChannelsContext,
   ChannelMessageReceipt,
   ChannelTemplate,
+  ChannelMedia,
   ChannelTemplateInfo,
   TriggerEvent,
   DataContext,

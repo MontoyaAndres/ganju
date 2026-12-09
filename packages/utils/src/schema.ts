@@ -37,6 +37,7 @@ import {
   WHATSAPP_TEMPLATE_CATEGORIES,
   WHATSAPP_TEMPLATE_EXAMPLE_MAX,
   WHATSAPP_TEMPLATE_FOOTER_MAX,
+  WHATSAPP_TEMPLATE_HEADER_FORMATS,
   WHATSAPP_TEMPLATE_HEADER_MAX,
   WHATSAPP_TEMPLATE_LABEL_MAX,
   WHATSAPP_TEMPLATE_NAME_MAX,
@@ -564,6 +565,11 @@ const ARTIFACT_PICK_RESOURCE = z.object({
   organizationId: z.uuid(),
   q: z.string().trim().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
+  // Only files a channel can send as a photo, video or document.
+  media: z
+    .enum(['1', 'true'])
+    .optional()
+    .transform(v => v !== undefined),
   // Only spreadsheets and CSV, for a table's sheet source.
   tabular: z
     .enum(['1', 'true'])
@@ -897,7 +903,9 @@ const DATA_TRIGGER_INPUT = z.strictObject({
   customer: z
     .strictObject({
       text: z.string().min(1).max(2000),
-      template: DATA_TRIGGER_TEMPLATE.optional()
+      template: DATA_TRIGGER_TEMPLATE.optional(),
+      // A Knowledge item's uri, or "{{column}}" for the row's file column.
+      media: z.strictObject({ uri: z.string().min(1).max(2048) }).optional()
     })
     .optional()
 });
@@ -1985,11 +1993,19 @@ const CUSTOM_CODE_BROKER_DATA = z.object({
 
 // ctx.channels: a message to a customer the bot has spoken with, or a post
 // to a chat the bot is in. `call` names the function, as for ctx.data.
+// A file of the project's Knowledge, by id or uri.
+const CHANNEL_MEDIA = z
+  .strictObject({
+    resourceId: z.uuid().optional(),
+    uri: z.string().min(1).max(2000).optional()
+  })
+  .refine(v => !!v.resourceId !== !!v.uri, 'Give "resourceId" or "uri"');
 const CUSTOM_CODE_BROKER_CHANNELS_SEND = z.object({
   call: z.string().min(1).max(4000),
   participantId: z.string().min(1).max(100),
   text: z.string().min(1).max(4000).optional(),
-  template: DATA_TRIGGER_TEMPLATE.optional()
+  template: DATA_TRIGGER_TEMPLATE.optional(),
+  media: CHANNEL_MEDIA.optional()
 });
 // ctx.channels.templates: the approved WhatsApp templates of the project's
 // channels.
@@ -2301,7 +2317,18 @@ const CHANNEL_WHATSAPP_ACCOUNT = z
 // are checked with checkWhatsappTemplate before it is sent for review.
 const CHANNEL_WHATSAPP_TEMPLATE_CONTENT = z.strictObject({
   category: z.enum(WHATSAPP_TEMPLATE_CATEGORIES),
-  header: z.string().max(WHATSAPP_TEMPLATE_HEADER_MAX).nullish(),
+  // A text, or a media header naming the project resource used as Meta's
+  // sample.
+  header: z
+    .union([
+      z.string().max(WHATSAPP_TEMPLATE_HEADER_MAX),
+      z.strictObject({
+        format: z.enum(WHATSAPP_TEMPLATE_HEADER_FORMATS),
+        text: z.string().max(WHATSAPP_TEMPLATE_HEADER_MAX).nullish(),
+        resourceId: z.uuid().nullish()
+      })
+    ])
+    .nullish(),
   body: z.string().trim().min(1).max(WHATSAPP_TEMPLATE_BODY_MAX),
   footer: z.string().max(WHATSAPP_TEMPLATE_FOOTER_MAX).nullish(),
   buttons: z

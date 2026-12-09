@@ -4,6 +4,7 @@ import { db } from '@ganju/db';
 
 import * as customCodeActions from '../artifact/customCodeActions';
 import { resolveCustomCodeToolReadOnly } from '../artifact/customCode';
+import { broadcastHandler } from './broadcastItems';
 import { dataHandler } from './dataItems';
 import { projectHandler } from './projectItems';
 
@@ -131,6 +132,7 @@ const handlerFor = (item: StagedItem): ItemHandler => {
     return turnOn;
   }
   if (item.area === 'data') return dataHandler(item.op);
+  if (item.area === 'broadcasts') return broadcastHandler(item.op);
   return projectHandler(item.area, item.op);
 };
 

@@ -16,7 +16,7 @@ routes = [
   { pattern = "development-api.vocesqueabrazan.com", custom_domain = true }
 ]
 [env.development.triggers]
-crons = ["0 * * * *", "*/15 * * * *"]
+crons = ["0 * * * *", "*/15 * * * *", "* * * * *"]
 [env.development.observability]
 enabled = true
 [env.development.observability.logs]
@@ -117,6 +117,15 @@ queue = "ganju-onedrive-file-development"
 [[env.development.queues.producers]]
 binding = "DATA_TRIGGER_QUEUE"
 queue = "ganju-data-triggers-development"
+[[env.development.queues.producers]]
+binding = "BROADCAST_QUEUE"
+queue = "ganju-broadcasts-development"
+[[env.development.queues.consumers]]
+queue = "ganju-broadcasts-development"
+max_batch_size = 1
+max_batch_timeout = 1
+max_concurrency = 5
+max_retries = 3
 [[env.development.queues.consumers]]
 queue = "ganju-data-triggers-development"
 max_batch_size = 10
@@ -214,7 +223,7 @@ routes = [
   { pattern = "api.ganju.ai", custom_domain = true }
 ]
 [env.production.triggers]
-crons = ["0 * * * *", "*/15 * * * *"]
+crons = ["0 * * * *", "*/15 * * * *", "* * * * *"]
 [env.production.observability]
 enabled = true
 [env.production.observability.logs]
@@ -314,6 +323,15 @@ queue = "ganju-onedrive-file-production"
 [[env.production.queues.producers]]
 binding = "DATA_TRIGGER_QUEUE"
 queue = "ganju-data-triggers-production"
+[[env.production.queues.producers]]
+binding = "BROADCAST_QUEUE"
+queue = "ganju-broadcasts-production"
+[[env.production.queues.consumers]]
+queue = "ganju-broadcasts-production"
+max_batch_size = 1
+max_batch_timeout = 1
+max_concurrency = 5
+max_retries = 3
 [[env.production.queues.consumers]]
 queue = "ganju-data-triggers-production"
 max_batch_size = 10

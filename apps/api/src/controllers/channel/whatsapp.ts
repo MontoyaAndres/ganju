@@ -8,6 +8,7 @@ import type {
   WhatsappSendRemoteResourceRequest
 } from '@ganju/utils';
 import { getResourceHandler } from '@ganju/containers';
+import { applyBroadcastStatuses } from '../../utils/broadcasts';
 
 import { runChannelTurn } from './runner';
 import { replyLanguage } from './language';
@@ -84,6 +85,8 @@ interface WhatsappInboundMessage {
   };
   // Set when the customer came from a click-to-WhatsApp ad or post.
   referral?: WhatsappReferral;
+  // A tap on a template's quick reply, such as its stop button.
+  button?: { payload?: string; text?: string };
 }
 
 // What an inbound message says, as text: a typed message's body, or the answer
@@ -91,6 +94,8 @@ interface WhatsappInboundMessage {
 // was put to. Anything else — media, other interactive types — is null.
 const inboundText = (message: WhatsappInboundMessage): string | null => {
   if (message.type === 'text') return message.text?.body || null;
+  // Read as if typed: the stop button's text opts out like "STOP".
+  if (message.type === 'button') return message.button?.text || null;
   if (
     message.type === 'interactive' &&
     message.interactive?.type === 'button_reply'
@@ -144,6 +149,12 @@ interface WhatsappWebhookValue {
   contacts?: Array<{ profile?: { name?: string }; wa_id?: string }>;
   messages?: WhatsappInboundMessage[];
   statuses?: WhatsappStatus[];
+  // A customer stopping or resuming marketing messages in WhatsApp itself.
+  user_preferences?: Array<{
+    wa_id?: string;
+    category?: string;
+    value?: string;
+  }>;
 }
 
 interface WhatsappStatus {
@@ -280,6 +291,42 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
     );
   }
 
+  // A customer stopped (or resumed) marketing messages from WhatsApp's own
+  // menu: kept like a "STOP" in the chat, with nothing answered.
+  const preferences = (payload.entry ?? [])
+    .flatMap(entry => entry.changes ?? [])
+    .filter(
+      change =>
+        change.field === 'user_preferences' &&
+        change.value?.metadata?.phone_number_id === credentials.phoneNumberId
+    )
+    .flatMap(change => change.value?.user_preferences ?? [])
+    .filter(
+      pref =>
+        pref.category === 'marketing_messages' &&
+        !!pref.wa_id &&
+        (pref.value === 'stop' || pref.value === 'resume')
+    );
+  for (const pref of preferences) {
+    c.executionCtx.waitUntil(
+      db.channels
+        .setMarketingOptOut(db.create(c), {
+          channelId: channelRow.id,
+          externalUserIds: utils.whatsappIdVariants(pref.wa_id!),
+          optedOut: pref.value === 'stop'
+        })
+        .catch(err =>
+          dbUtils.handleError(c, err, {
+            service: utils.constants.SERVICE_NAME_API,
+            metadata: {
+              source: 'whatsapp-user-preferences',
+              channelId: channelRow.id
+            }
+          })
+        )
+    );
+  }
+
   // Meta can accept a send and fail to deliver it later (a marketing limit, a
   // blocked number): the only trace is this receipt.
   const failed = (payload.entry ?? [])
@@ -309,6 +356,36 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
           }
         }
       )
+    );
+  }
+
+  // A broadcast's recipients follow Meta's receipts: delivered, read, failed.
+  const receipts = (payload.entry ?? [])
+    .flatMap(entry => entry.changes ?? [])
+    .filter(change => {
+      const to = change.value?.metadata?.phone_number_id;
+      return !to || to === credentials.phoneNumberId;
+    })
+    .flatMap(change => change.value?.statuses ?? [])
+    .filter(status => !!status.id && !!status.status);
+  if (receipts.length > 0) {
+    c.executionCtx.waitUntil(
+      applyBroadcastStatuses(
+        db.create(c),
+        receipts.map(status => {
+          const error = status.errors?.[0];
+          return {
+            id: status.id!,
+            status: status.status!,
+            error: error
+              ? utils.whatsappSendError(
+                  error.code,
+                  error.error_data?.details ?? error.message
+                ).text
+              : null
+          };
+        })
+      ).catch(err => console.error('broadcast-status-failed', err))
     );
   }
 

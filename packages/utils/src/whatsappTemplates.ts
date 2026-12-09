@@ -26,6 +26,55 @@ export const WHATSAPP_TEMPLATE_BUTTONS_MAX = 10;
 export const WHATSAPP_TEMPLATE_VARIABLES_MAX = 20;
 export const WHATSAPP_TEMPLATE_LABEL_MAX = 40;
 export const WHATSAPP_TEMPLATE_EXAMPLE_MAX = 200;
+
+export const WHATSAPP_TEMPLATE_HEADER_FORMATS = [
+  'TEXT',
+  'IMAGE',
+  'VIDEO',
+  'DOCUMENT'
+] as const;
+export type WhatsappTemplateHeaderFormat =
+  (typeof WHATSAPP_TEMPLATE_HEADER_FORMATS)[number];
+export type WhatsappTemplateMediaFormat = Exclude<
+  WhatsappTemplateHeaderFormat,
+  'TEXT'
+>;
+
+// What a media header's file can be. Meta's sample upload takes only these
+// types, and a send refuses a file over these sizes.
+export const WHATSAPP_TEMPLATE_MEDIA: Record<
+  WhatsappTemplateMediaFormat,
+  { mimeTypes: string[]; maxBytes: number }
+> = {
+  IMAGE: { mimeTypes: ['image/jpeg', 'image/png'], maxBytes: 5 * 1024 * 1024 },
+  VIDEO: { mimeTypes: ['video/mp4'], maxBytes: 16 * 1024 * 1024 },
+  DOCUMENT: {
+    mimeTypes: ['application/pdf'],
+    maxBytes: 100 * 1024 * 1024
+  }
+};
+
+/** The media header format a file fits, or null. */
+export const whatsappTemplateMediaFormatOf = (
+  mimeType: string
+): WhatsappTemplateMediaFormat | null => {
+  const type = mimeType.split(';')[0].trim().toLowerCase();
+  const found = (
+    Object.keys(WHATSAPP_TEMPLATE_MEDIA) as WhatsappTemplateMediaFormat[]
+  ).find(format => WHATSAPP_TEMPLATE_MEDIA[format].mimeTypes.includes(type));
+  return found ?? null;
+};
+
+// The quick reply a Marketing template gets by default, so a customer can
+// stop them with one tap.
+const STOP_BUTTON: Record<string, string> = {
+  es: 'No recibir más',
+  pt: 'Não receber mais',
+  en: 'Stop promotions'
+};
+
+export const whatsappStopButtonText = (language: string): string =>
+  STOP_BUTTON[language.split('_')[0]] ?? STOP_BUTTON.en;
 const NAME_PATTERN = /^[a-z0-9_]+$/;
 
 // Meta's template languages. The first ones are the ones most owners use.
@@ -103,12 +152,50 @@ export const WHATSAPP_TEMPLATE_LANGUAGES: { code: string; name: string }[] = [
   { code: 'zu', name: 'Zulu' }
 ];
 
+/**
+ * A template's header. A plain string is a text header; a media header names
+ * the project resource whose file is Meta's sample.
+ */
+export type WhatsappTemplateHeader =
+  | string
+  | {
+      format: WhatsappTemplateHeaderFormat;
+      text?: string | null;
+      resourceId?: string | null;
+    };
+
+/** A header in one shape: its format, and its text or resource. */
+export const whatsappTemplateHeaderOf = (
+  header: WhatsappTemplateHeader | null | undefined
+): {
+  format: WhatsappTemplateHeaderFormat;
+  text: string;
+  resourceId: string | null;
+} => {
+  if (header == null || typeof header === 'string') {
+    return { format: 'TEXT', text: header?.trim() ?? '', resourceId: null };
+  }
+  return header.format === 'TEXT'
+    ? { format: 'TEXT', text: header.text?.trim() ?? '', resourceId: null }
+    : {
+        format: header.format,
+        text: '',
+        resourceId: header.resourceId ?? null
+      };
+};
+
+/** The file a media header uses, as far as the checks need it. */
+export interface WhatsappTemplateHeaderFile {
+  mimeType: string;
+  size: number | null;
+}
+
 /** A template as the owner writes it. `examples[i]` and `labels[i]` are {{i+1}}'s. */
 export interface WhatsappTemplateDraft {
   name: string;
   language: string;
   category: WhatsappTemplateCategory;
-  header?: string | null;
+  header?: WhatsappTemplateHeader | null;
   body: string;
   footer?: string | null;
   buttons?: string[];
@@ -119,6 +206,8 @@ export interface WhatsappTemplateDraft {
 /** A template's text, read back from Meta's components. */
 export interface WhatsappTemplateContent {
   header: string | null;
+  // null when there is no header.
+  headerFormat: WhatsappTemplateHeaderFormat | null;
   body: string;
   footer: string | null;
   buttons: string[];
@@ -135,6 +224,9 @@ export type WhatsappTemplateIssueCode =
   | 'header_long'
   | 'header_variables'
   | 'header_lines'
+  | 'header_media_missing'
+  | 'header_media_type'
+  | 'header_media_large'
   | 'footer_long'
   | 'footer_variables'
   | 'button_empty'
@@ -178,7 +270,9 @@ const words = (text: string) =>
  * common mistakes early.
  */
 export const checkWhatsappTemplate = (
-  draft: WhatsappTemplateDraft
+  draft: WhatsappTemplateDraft,
+  // A media header's file, when the caller has it.
+  headerFile?: WhatsappTemplateHeaderFile | null
 ): WhatsappTemplateIssue[] => {
   const issues: WhatsappTemplateIssue[] = [];
   const add = (code: WhatsappTemplateIssueCode, n?: number) =>
@@ -191,10 +285,24 @@ export const checkWhatsappTemplate = (
   }
   if (!WHATSAPP_TEMPLATE_CATEGORIES.includes(draft.category)) add('category');
 
-  const header = draft.header?.trim() ?? '';
+  const headerOf = whatsappTemplateHeaderOf(draft.header);
+  const header = headerOf.text;
   if (header.length > WHATSAPP_TEMPLATE_HEADER_MAX) add('header_long');
   if (whatsappTemplateVariables(header).length > 0) add('header_variables');
   if (/[\n\r]/.test(header)) add('header_lines');
+  if (headerOf.format !== 'TEXT') {
+    const media = WHATSAPP_TEMPLATE_MEDIA[headerOf.format];
+    if (!headerOf.resourceId) add('header_media_missing');
+    else if (headerFile) {
+      if (
+        whatsappTemplateMediaFormatOf(headerFile.mimeType) !== headerOf.format
+      ) {
+        add('header_media_type');
+      } else if (headerFile.size !== null && headerFile.size > media.maxBytes) {
+        add('header_media_large');
+      }
+    }
+  }
   const footer = draft.footer?.trim() ?? '';
   if (footer.length > WHATSAPP_TEMPLATE_FOOTER_MAX) add('footer_long');
   if (whatsappTemplateVariables(footer).length > 0) add('footer_variables');
@@ -249,6 +357,11 @@ const ISSUE_TEXT: Record<WhatsappTemplateIssueCode, string> = {
   header_long: `The header is at most ${WHATSAPP_TEMPLATE_HEADER_MAX} characters.`,
   header_variables: "The header can't have variables.",
   header_lines: 'The header is one line.',
+  header_media_missing: 'Pick the file for the header.',
+  header_media_type:
+    "The header's file doesn't fit its format: an image is JPEG or PNG, a video MP4, a document PDF.",
+  header_media_large:
+    "The header's file is too big: images up to 5 MB, videos 16 MB, documents 100 MB.",
   footer_long: `The footer is at most ${WHATSAPP_TEMPLATE_FOOTER_MAX} characters.`,
   footer_variables: "The footer can't have variables.",
   button_empty: 'A quick reply needs a text.',
@@ -273,13 +386,27 @@ export const whatsappTemplateIssueText = (issue: WhatsappTemplateIssue) =>
     ? ISSUE_TEXT[issue.code]
     : `{{${issue.n}}}: ${ISSUE_TEXT[issue.code]}`;
 
-/** The components Meta's create and edit calls take. */
+/**
+ * The components Meta's create and edit calls take. A media header needs the
+ * handle of its sample, from Meta's resumable upload.
+ */
 export const whatsappTemplateComponents = (
-  draft: WhatsappTemplateDraft
+  draft: WhatsappTemplateDraft,
+  headerHandle?: string
 ): Record<string, unknown>[] => {
   const components: Record<string, unknown>[] = [];
-  const header = draft.header?.trim();
-  if (header) components.push({ type: 'HEADER', format: 'TEXT', text: header });
+  const headerOf = whatsappTemplateHeaderOf(draft.header);
+  if (headerOf.format === 'TEXT') {
+    if (headerOf.text) {
+      components.push({ type: 'HEADER', format: 'TEXT', text: headerOf.text });
+    }
+  } else {
+    components.push({
+      type: 'HEADER',
+      format: headerOf.format,
+      ...(headerHandle ? { example: { header_handle: [headerHandle] } } : {})
+    });
+  }
   const body = draft.body.trim();
   const count = whatsappTemplateVariableCount(body);
   components.push({
@@ -309,12 +436,21 @@ export const whatsappTemplateComponents = (
   return components;
 };
 
+/** A template's media header format, or null for none or a text one. */
+export const whatsappTemplateMediaHeader = (
+  components: unknown
+): WhatsappTemplateMediaFormat | null => {
+  const format = whatsappTemplateContent(components).headerFormat;
+  return format && format !== 'TEXT' ? format : null;
+};
+
 /** A template's text, from the components Meta returns. */
 export const whatsappTemplateContent = (
   components: unknown
 ): WhatsappTemplateContent => {
   const content: WhatsappTemplateContent = {
     header: null,
+    headerFormat: null,
     body: '',
     footer: null,
     buttons: [],
@@ -324,7 +460,15 @@ export const whatsappTemplateContent = (
   for (const component of components as Record<string, unknown>[]) {
     const type = String(component?.type ?? '').toUpperCase();
     const text = typeof component?.text === 'string' ? component.text : null;
-    if (type === 'HEADER' && component.format === 'TEXT') content.header = text;
+    if (type === 'HEADER') {
+      const format = String(component.format ?? '').toUpperCase();
+      if (
+        (WHATSAPP_TEMPLATE_HEADER_FORMATS as readonly string[]).includes(format)
+      ) {
+        content.headerFormat = format as WhatsappTemplateHeaderFormat;
+        if (format === 'TEXT') content.header = text;
+      }
+    }
     if (type === 'BODY') {
       content.body = text ?? '';
       const example = component.example as
@@ -344,9 +488,9 @@ export const whatsappTemplateContent = (
 };
 
 /**
- * Whether Ganju can send it: it fills the body's variables only. A media
- * header, a header variable, or a button that takes a value (a URL with a
- * variable, a code, a flow) needs more, and Meta refuses the send.
+ * Whether Ganju can send it: it fills the body's variables and a media
+ * header's file. A header variable, or a button that takes a value (a URL
+ * with a variable, a code, a flow) needs more, and Meta refuses the send.
  */
 export const whatsappTemplateSendable = (components: unknown): boolean => {
   if (!Array.isArray(components)) return false;
@@ -354,6 +498,9 @@ export const whatsappTemplateSendable = (components: unknown): boolean => {
     const type = String(component?.type ?? '').toUpperCase();
     if (type === 'BODY' || type === 'FOOTER') return true;
     if (type === 'HEADER') {
+      if (['IMAGE', 'VIDEO', 'DOCUMENT'].includes(String(component.format))) {
+        return true;
+      }
       return (
         component.format === 'TEXT' &&
         whatsappTemplateVariables(String(component.text ?? '')).length === 0

@@ -165,3 +165,75 @@ export const handleWhatsappSend = async (
   );
   serverUtils.sendJson(res, result.status, result.body);
 };
+
+/**
+ * Uploads a file to the number's media store only and answers its id, for a
+ * message or a template header sent to many customers with one upload.
+ * Multipart: `metadata` is { accessToken, phoneNumberId }, `file` the bytes.
+ */
+export const handleWhatsappUpload = async (
+  req: http.IncomingMessage,
+  res: http.ServerResponse
+): Promise<void> => {
+  let form: FormData;
+  try {
+    form = await serverUtils.parseMultipartRequest(req);
+  } catch (err) {
+    serverUtils.sendJson(res, 400, {
+      error: `failed to parse multipart body: ${(err as Error).message}`
+    });
+    return;
+  }
+  let metadata: { accessToken?: string; phoneNumberId?: string };
+  try {
+    metadata = JSON.parse(String(form.get('metadata') ?? ''));
+  } catch {
+    serverUtils.sendJson(res, 400, { error: 'metadata field is not JSON' });
+    return;
+  }
+  if (!metadata.accessToken || !metadata.phoneNumberId) {
+    serverUtils.sendJson(res, 401, {
+      error: 'missing accessToken or phoneNumberId in metadata'
+    });
+    return;
+  }
+  const file = form.get('file');
+  if (!file || typeof file === 'string') {
+    serverUtils.sendJson(res, 400, { error: 'missing file field' });
+    return;
+  }
+  const fileObj = file as File;
+  const mimeType =
+    fileObj.type || utils.constants.MIMETYPE_APPLICATION_OCTET_STREAM;
+  const { type, cap } = pickType(mimeType);
+  if (fileObj.size > cap) {
+    serverUtils.sendJson(res, 413, {
+      error: `file exceeds WhatsApp ${type} ${Math.round(cap / (1024 * 1024))}MB limit`
+    });
+    return;
+  }
+  const mediaForm = new FormData();
+  mediaForm.append('messaging_product', 'whatsapp');
+  mediaForm.append('type', mimeType);
+  mediaForm.append(
+    'file',
+    new Blob([await fileObj.arrayBuffer()], { type: mimeType }),
+    fileObj.name || 'file'
+  );
+  const response = await fetch(
+    `${WHATSAPP_BASE}/${metadata.phoneNumberId}/media`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${metadata.accessToken}` },
+      body: mediaForm
+    }
+  );
+  const body = (await response.json().catch(() => ({}))) as {
+    id?: string;
+  };
+  serverUtils.sendJson(
+    res,
+    response.ok && body.id ? 200 : response.ok ? 502 : response.status,
+    body
+  );
+};

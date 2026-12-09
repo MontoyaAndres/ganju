@@ -18,6 +18,7 @@ import {
   CatalogController,
   ChannelController,
   WhatsappTemplateController,
+  BroadcastController,
   WhatsappSignupController,
   GoogleDriveController,
   GoogleCalendarController,
@@ -61,6 +62,53 @@ import {
 } from './utils';
 import { runBuilderHealthAlerts } from './controllers/builder/health';
 import { runChannelProblemAlerts } from './utils/channelProblems';
+import {
+  abandonBatch,
+  abandonRun,
+  runBroadcastTick,
+  sendBatch,
+  startRun,
+  type BroadcastJob
+} from './utils/broadcasts';
+
+// The queue drops a message after its retries: before that, on this
+// attempt, what it carried is marked failed so its run can end.
+const BROADCAST_LAST_ATTEMPT = 3;
+const BROADCAST_GAVE_UP =
+  'It could not be sent after several tries. Send it again.';
+
+// A broadcast's start, or one batch of its recipients, per message. A
+// failure retries it; only recipients still waiting are sent.
+const handleBroadcastBatch = async (
+  batch: MessageBatch<BroadcastJob>,
+  env: Bindings
+) => {
+  for (const message of batch.messages) {
+    const job = message.body;
+    try {
+      if (job.kind === 'start') await startRun({ env }, job.runId);
+      else await sendBatch({ env }, job, message.attempts);
+      message.ack();
+    } catch (error) {
+      console.error('broadcast-job-failed', job.runId, error);
+      if (message.attempts < BROADCAST_LAST_ATTEMPT) {
+        message.retry({ delaySeconds: 30 });
+        continue;
+      }
+      try {
+        if (job.kind === 'start') {
+          await abandonRun({ env }, job.runId, BROADCAST_GAVE_UP);
+        } else {
+          await abandonBatch({ env }, job, BROADCAST_GAVE_UP);
+        }
+        message.ack();
+      } catch {
+        // Still failing: the minute's sweep ends the run later.
+        message.retry({ delaySeconds: 60 });
+      }
+    }
+  }
+};
 import { runFreePlanNotices } from './utils/noPlanNotice';
 import {
   handleIndexBatch,
@@ -842,6 +890,61 @@ app
     UserMiddleware.verify,
     ChannelController.setConversationHandler
   )
+  .put(
+    '/organization/:organizationId/project/:projectId/channel/:channelId/participant/:participantId/marketing',
+    UserMiddleware.verify,
+    ChannelController.setParticipantMarketing
+  )
+  .get(
+    '/organization/:organizationId/project/:projectId/broadcast',
+    UserMiddleware.verify,
+    BroadcastController.list
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/broadcast',
+    UserMiddleware.verify,
+    BroadcastController.create
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/broadcast/estimate',
+    UserMiddleware.verify,
+    BroadcastController.estimate
+  )
+  .get(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId',
+    UserMiddleware.verify,
+    BroadcastController.get
+  )
+  .put(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId',
+    UserMiddleware.verify,
+    BroadcastController.update
+  )
+  .patch(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId',
+    UserMiddleware.verify,
+    BroadcastController.setEnabled
+  )
+  .delete(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId',
+    UserMiddleware.verify,
+    BroadcastController.remove
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId/send',
+    UserMiddleware.verify,
+    BroadcastController.sendNow
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId/run/:runId/cancel',
+    UserMiddleware.verify,
+    BroadcastController.cancelRun
+  )
+  .get(
+    '/organization/:organizationId/project/:projectId/broadcast/:broadcastId/run/:runId/recipient',
+    UserMiddleware.verify,
+    BroadcastController.recipients
+  )
   .delete(
     '/organization/:organizationId/project/:projectId/channel/:channelId/participant/:participantId/memory',
     UserMiddleware.verify,
@@ -960,6 +1063,10 @@ export default {
     env: Bindings,
     ctx: ExecutionContext
   ) => {
+    if (controller.cron === utils.constants.CRON_BROADCASTS) {
+      ctx.waitUntil(runBroadcastTick({ env }));
+      return;
+    }
     // Both crons hit this handler, so branch on which one fired. The error
     // digest runs every 15 minutes; the heavier hourly work does not.
     if (controller.cron === utils.constants.CRON_ERROR_ALERTS) {
@@ -1027,10 +1134,14 @@ export default {
       | OnedriveDiscoverJob
       | OnedriveFileJob
       | DataTriggerJob
+      | BroadcastJob
     >,
     env: Bindings,
     ctx: ExecutionContext
   ) => {
+    if (batch.queue.startsWith('ganju-broadcasts')) {
+      return handleBroadcastBatch(batch as MessageBatch<BroadcastJob>, env);
+    }
     if (batch.queue.startsWith('ganju-data-triggers')) {
       return handleDataTriggerBatch(
         batch as MessageBatch<DataTriggerJob>,

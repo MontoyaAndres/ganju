@@ -67,6 +67,7 @@ export type Bindings = {
   MESSAGE_BUFFER: DurableObjectNamespace<MessageBufferDO>;
   BUILDER_CONVERSATION: DurableObjectNamespace<BuilderConversationDO>;
   PROJECT_DATABASE: DurableObjectNamespace;
+  BROADCAST_QUEUE: Queue;
   API: Fetcher;
   SEND_EMAIL?: SendEmail;
   MCP: Fetcher;

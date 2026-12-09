@@ -207,6 +207,12 @@ refusals (the customer turned off marketing messages, the number's quality was
 limited), in words on the run list. Meta bills template messages to your own
 WhatsApp account. A chat message can't go to WhatsApp.
 
+A file can go with the message: `"media": { "uri": "resource://menu.jpeg" }`
+for an item of Knowledge, or `"media": { "uri": "{{photo}}" }` for the row's
+file column (a row with that column empty sends the text alone). Outside
+WhatsApp's window the file goes as the template's header, so the template
+needs an image, video or document header of the same kind.
+
 Messages sent by a trigger are recorded on the conversation, so the bot's next
 turn knows what the customer was told. They aren't billed as assistant replies.
 

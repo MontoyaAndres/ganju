@@ -24,9 +24,16 @@ const SOURCES = [
   new URL('apps/api/src/utils/dataDatabase.ts', root),
   new URL('apps/api/src/utils/dataTriggers.ts', root),
   new URL('apps/api/src/utils/dataSheetSync.ts', root),
-  new URL('packages/db/src/lib/channels.ts', root)
+  new URL('packages/db/src/lib/channels.ts', root),
+  new URL('packages/utils/src/broadcasts.ts', root),
+  new URL('apps/api/src/utils/broadcasts.ts', root),
+  new URL('apps/api/src/controllers/broadcast/index.ts', root)
 ];
-const ERROR_CLASSES = new Set(['DataError', 'ChannelSendError']);
+const ERROR_CLASSES = new Set([
+  'DataError',
+  'ChannelSendError',
+  'BroadcastError'
+]);
 
 const unwrap = (node: ts.Node): ts.Node =>
   ts.isParenthesizedExpression(node) ? unwrap(node.expression) : node;

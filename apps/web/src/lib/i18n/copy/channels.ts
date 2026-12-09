@@ -137,6 +137,8 @@ const en = {
     ' field. Use the same Verify token you entered here.',
   whatsappTemplateWebhookHint:
     ": optional. With it, a message template's review shows as soon as Meta decides; without it, Ganju checks pending templates every hour.",
+  whatsappPreferencesWebhookHint:
+    ': optional. With it, a customer who stops marketing messages from WhatsApp’s own menu stops getting your Marketing templates and broadcasts here too.',
   whatsappTemplatesPermissionBefore:
     'For message templates, the token also needs ',
   whatsappTemplatesPermissionAfter:
@@ -214,6 +216,10 @@ const en = {
     'The bot keeps what each customer tells it about themselves (name, address, allergies, important dates) and uses it next time ("same address as always?"). Private chats only. Customers can ask it to forget; you can clear it from a conversation.',
   memoryRemembered: 'Remembered about this customer',
   memoryForget: 'Forget',
+  marketingOn: 'Gets promotions',
+  marketingStopped: 'Stopped promotions on {date}',
+  marketingStop: 'Stop promotions',
+  marketingResume: 'Allow promotions',
 
   handbackLabel: 'When a person steps in',
   handbackHelp:
@@ -405,6 +411,7 @@ const en = {
   toastFilesOff:
     'The bot will no longer read photos and documents on this channel',
   toastMemoryCleared: 'Forgotten',
+  toastMarketingFailed: "Couldn't change it. Try again.",
   toastMemoryClearFailed: 'Failed to clear what the bot remembers',
   toastHandbackUpdated: 'Saved',
   toastHandoffOn: 'The bot can hand chats to a person',
@@ -547,6 +554,8 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
       '. Usa el mismo Verify token que escribiste aquí.',
     whatsappTemplateWebhookHint:
       ': opcional. Con él, la revisión de una plantilla se ve apenas Meta decide; sin él, Ganju revisa las plantillas pendientes cada hora.',
+    whatsappPreferencesWebhookHint:
+      ': opcional. Con él, un cliente que deja de recibir mensajes de marketing desde el menú de WhatsApp tampoco recibe tus plantillas de Marketing ni difusiones desde aquí.',
     whatsappTemplatesPermissionBefore:
       'Para las plantillas de mensaje, el token también necesita ',
     whatsappTemplatesPermissionAfter:
@@ -623,6 +632,10 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
       'El bot guarda lo que cada cliente le cuenta de sí mismo (nombre, dirección, alergias, fechas importantes) y lo usa la próxima vez («¿a la misma dirección de siempre?»). Solo en chats privados. El cliente puede pedirle que olvide; tú puedes borrarlo desde una conversación.',
     memoryRemembered: 'Lo que recuerda de este cliente',
     memoryForget: 'Olvidar',
+    marketingOn: 'Recibe promociones',
+    marketingStopped: 'Dejó de recibir promociones el {date}',
+    marketingStop: 'No enviar promociones',
+    marketingResume: 'Permitir promociones',
 
     handbackLabel: 'Cuando una persona interviene',
     handbackHelp:
@@ -806,6 +819,7 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     toastFilesOn: 'El bot leerá fotos y documentos en este canal',
     toastFilesOff: 'El bot ya no leerá fotos y documentos en este canal',
     toastMemoryCleared: 'Olvidado',
+    toastMarketingFailed: 'No se pudo cambiar. Inténtalo de nuevo.',
     toastMemoryClearFailed: 'No pudimos borrar lo que recuerda el bot',
     toastHandbackUpdated: 'Guardado',
     toastHandoffOn: 'El bot puede pasar chats a una persona',

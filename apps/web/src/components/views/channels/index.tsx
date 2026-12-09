@@ -23,12 +23,14 @@ import {
   VideocamOutlined,
   OpenInNew,
   MicNoneOutlined,
-  TuneOutlined
+  TuneOutlined,
+  CampaignOutlined
 } from '@mui/icons-material';
 
 import { Wrapper, UsageModalOverlay } from './styles';
 import { WhatsappTemplates } from './templates';
 import { BotInstructions } from './bot-instructions';
+import { Broadcasts } from './broadcasts';
 import { CustomerFile } from './customer-file';
 import { WhatsappSignup } from './whatsapp-signup';
 import { ReplyBox } from './reply-box';
@@ -179,6 +181,8 @@ interface Message {
     displayName: string | null;
     externalUserId: string;
     memory: { facts?: Record<string, string> } | null;
+    // When they asked to stop promotions.
+    marketingOptOutAt?: string | null;
     linkedUser: { id: string; name: string; image: string | null } | null;
   } | null;
   usages: MessageUsage[];
@@ -461,6 +465,7 @@ const WhatsappRequirements = ({ t }: { t: ChannelsT }) => (
       <div className="slack-scope-chips">
         <code className="slack-scope-chip">messages</code>
         <code className="slack-scope-chip">message_template_status_update</code>
+        <code className="slack-scope-chip">user_preferences</code>
       </div>
       <p className="slack-requirements-hint">
         {t('whatsappWebhookHintBefore')}
@@ -470,6 +475,10 @@ const WhatsappRequirements = ({ t }: { t: ChannelsT }) => (
       <p className="slack-requirements-hint">
         <code>message_template_status_update</code>
         {t('whatsappTemplateWebhookHint')}
+      </p>
+      <p className="slack-requirements-hint">
+        <code>user_preferences</code>
+        {t('whatsappPreferencesWebhookHint')}
       </p>
     </div>
     <div className="slack-requirements-group">
@@ -516,6 +525,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const router = useRouter();
   const snackbar = UI.Alert.useSnackbar();
   const t = i18n.useT(i18n.copy.CHANNELS);
+  const tBroadcasts = i18n.useT(i18n.copy.BROADCASTS);
   const c = i18n.useT(i18n.copy.COMMON);
 
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -580,6 +590,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const [savingDebounce, setSavingDebounce] = useState(false);
   const [savingConfig, setSavingConfig] = useState(false);
   const [clearingMemory, setClearingMemory] = useState(false);
+  const [savingMarketing, setSavingMarketing] = useState(false);
   const [savingHandler, setSavingHandler] = useState(false);
   const [signupAvailable, setSignupAvailable] = useState(false);
   const [tokenOpen, setTokenOpen] = useState(false);
@@ -613,6 +624,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const isSupport =
     roleKnown && projectRole?.role === utils.constants.USER_ROLE_SUPPORT;
   const [instructionsOpen, setInstructionsOpen] = useState(false);
+  const [broadcastsOpen, setBroadcastsOpen] = useState(false);
 
   const fetchChannels = async (signal?: AbortSignal) => {
     if (!organizationId || !projectId) return;
@@ -1186,6 +1198,46 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
     }
   };
 
+  const handleMarketing = async (
+    channelId: string,
+    participantId: string,
+    optedOut: boolean
+  ) => {
+    if (savingMarketing) return;
+    setSavingMarketing(true);
+    try {
+      const data = await utils.fetcher({
+        url: `${apiBase}/${channelId}/participant/${participantId}/marketing`,
+        config: {
+          method: 'PUT',
+          credentials: 'include',
+          body: JSON.stringify({ optedOut })
+        }
+      });
+      if (data && !data.error) {
+        setMessages(prev =>
+          prev.map(m =>
+            m.participant?.id === participantId
+              ? {
+                  ...m,
+                  participant: {
+                    ...m.participant,
+                    marketingOptOutAt: data.marketingOptOutAt ?? null
+                  }
+                }
+              : m
+          )
+        );
+      } else {
+        snackbar.error(t('toastMarketingFailed'));
+      }
+    } catch {
+      snackbar.error(t('toastMarketingFailed'));
+    } finally {
+      setSavingMarketing(false);
+    }
+  };
+
   const handleCreateSubmit = async () => {
     if (submitting) return;
     setErrors({});
@@ -1407,6 +1459,12 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 <TuneOutlined />
                 <span className="button-text">{t('botInstructions')}</span>
               </UI.Button>
+              {channels.length > 0 && (
+                <UI.Button size="small" onClick={() => setBroadcastsOpen(true)}>
+                  <CampaignOutlined />
+                  <span className="button-text">{tBroadcasts('open')}</span>
+                </UI.Button>
+              )}
               <UI.Button
                 variant="contained"
                 size="small"
@@ -1424,6 +1482,20 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
           open={instructionsOpen}
           onClose={() => setInstructionsOpen(false)}
         />
+        {!isSupport && (
+          <Broadcasts
+            organizationId={organizationId}
+            projectId={projectId}
+            channels={channels.map(channel => ({
+              id: channel.id,
+              platform: channel.platform,
+              label: channelLabel(channel),
+              conversationCount: channel.conversationCount
+            }))}
+            open={broadcastsOpen}
+            onClose={() => setBroadcastsOpen(false)}
+          />
+        )}
 
         {((status === 'pending' && channels.length === 0) || !roleKnown) && (
           <div className="channels-items">
@@ -2762,6 +2834,56 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                           </div>
                         </dl>
                       )}
+                    </div>
+                  );
+                })()}
+                {(() => {
+                  // Whether the customer gets promotions (broadcasts and
+                  // Marketing templates), and the owner's switch for it.
+                  const participant = messages.find(
+                    m =>
+                      m.role === utils.constants.ROLE_MESSAGE_USER &&
+                      m.participant
+                  )?.participant;
+                  if (
+                    !participant ||
+                    activeConversation.scope !==
+                      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+                  ) {
+                    return null;
+                  }
+                  const stoppedAt = participant.marketingOptOutAt;
+                  return (
+                    <div className="panel-memory">
+                      <div className="panel-memory-header">
+                        <p className="panel-section-label">
+                          {stoppedAt
+                            ? t('marketingStopped', {
+                                date: new Date(stoppedAt).toLocaleDateString()
+                              })
+                            : t('marketingOn')}
+                        </p>
+                        {!isSupport && (
+                          <UI.Button
+                            size="small"
+                            variant="outlined"
+                            disabled={savingMarketing}
+                            onClick={() =>
+                              handleMarketing(
+                                selectedChannel.id,
+                                participant.id,
+                                !stoppedAt
+                              )
+                            }
+                          >
+                            <span className="button-text">
+                              {stoppedAt
+                                ? t('marketingResume')
+                                : t('marketingStop')}
+                            </span>
+                          </UI.Button>
+                        )}
+                      </div>
                     </div>
                   );
                 })()}

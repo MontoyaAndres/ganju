@@ -365,6 +365,23 @@ import {
 } from './leakedToolCalls';
 import type { LeakedToolCall } from './leakedToolCalls';
 import { firstTimeZone, formatPromptNow } from './promptNow';
+import {
+  MARKETING_OPT_OUT_METADATA_KEY,
+  isMarketingStopButton,
+  marketingOptOutLanguage,
+  marketingOptOutNotice,
+  marketingOptOutWord
+} from './marketingOptOut';
+import {
+  ChannelMediaError,
+  channelMediaKind,
+  channelMediaNote
+} from './channelMedia';
+import type {
+  ChannelMediaFile,
+  ChannelMediaKind,
+  ChannelMediaSender
+} from './channelMedia';
 import type {
   BufferedChannelFile,
   ChannelFileKind,
@@ -432,6 +449,11 @@ import {
   WHATSAPP_TEMPLATE_LABEL_MAX,
   WHATSAPP_TEMPLATE_EXAMPLE_MAX,
   WHATSAPP_TEMPLATE_LANGUAGES,
+  WHATSAPP_TEMPLATE_HEADER_FORMATS,
+  WHATSAPP_TEMPLATE_MEDIA,
+  whatsappTemplateMediaFormatOf,
+  whatsappTemplateHeaderOf,
+  whatsappStopButtonText,
   whatsappTemplateVariables,
   whatsappTemplateVariableCount,
   checkWhatsappTemplate,
@@ -440,6 +462,7 @@ import {
   whatsappTemplateContent,
   fillWhatsappTemplate,
   whatsappTemplateSendable,
+  whatsappTemplateMediaHeader,
   cleanWhatsappTemplateParam,
   whatsappSendError
 } from './whatsappTemplates';
@@ -510,7 +533,11 @@ import type {
   WhatsappTemplateDraft,
   WhatsappTemplateContent,
   WhatsappTemplateIssue,
-  WhatsappTemplateIssueCode
+  WhatsappTemplateIssueCode,
+  WhatsappTemplateHeader,
+  WhatsappTemplateHeaderFile,
+  WhatsappTemplateHeaderFormat,
+  WhatsappTemplateMediaFormat
 } from './whatsappTemplates';
 import { PlanLimitError, isPlanLimitError } from './planLimitError';
 import type { PlanLimitDetails } from './planLimitError';
@@ -532,6 +559,11 @@ export const utils = {
   WHATSAPP_TEMPLATE_LABEL_MAX,
   WHATSAPP_TEMPLATE_EXAMPLE_MAX,
   WHATSAPP_TEMPLATE_LANGUAGES,
+  WHATSAPP_TEMPLATE_HEADER_FORMATS,
+  WHATSAPP_TEMPLATE_MEDIA,
+  whatsappTemplateMediaFormatOf,
+  whatsappTemplateHeaderOf,
+  whatsappStopButtonText,
   whatsappTemplateVariables,
   whatsappTemplateVariableCount,
   checkWhatsappTemplate,
@@ -540,6 +572,7 @@ export const utils = {
   whatsappTemplateContent,
   fillWhatsappTemplate,
   whatsappTemplateSendable,
+  whatsappTemplateMediaHeader,
   cleanWhatsappTemplateParam,
   whatsappSendError,
   whatsappMessageChange,
@@ -806,6 +839,14 @@ export const utils = {
   cleanChannelFileName,
   channelFileOpensInline,
   CHANNEL_FILE_MAX_READ_PER_TURN,
+  MARKETING_OPT_OUT_METADATA_KEY,
+  isMarketingStopButton,
+  marketingOptOutLanguage,
+  marketingOptOutNotice,
+  marketingOptOutWord,
+  ChannelMediaError,
+  channelMediaKind,
+  channelMediaNote,
   takeLeakedToolCalls,
   firstTimeZone,
   formatPromptNow,
@@ -919,6 +960,9 @@ export type {
   ChannelFileReading,
   ChannelFileRecord,
   LeakedToolCall,
+  ChannelMediaFile,
+  ChannelMediaKind,
+  ChannelMediaSender,
   ChannelBufferEnvelope,
   ChannelBufferFlush,
   Source,
@@ -954,5 +998,9 @@ export type {
   WhatsappTemplateDraft,
   WhatsappTemplateContent,
   WhatsappTemplateIssue,
-  WhatsappTemplateIssueCode
+  WhatsappTemplateIssueCode,
+  WhatsappTemplateHeader,
+  WhatsappTemplateHeaderFile,
+  WhatsappTemplateHeaderFormat,
+  WhatsappTemplateMediaFormat
 };

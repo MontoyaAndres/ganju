@@ -98,7 +98,8 @@ copy button.
 2. Paste Ganju's **Callback URL** and the **Verify token** you chose above, and
    verify.
 3. Subscribe the webhook to the **`messages`** field, and to
-   **`message_template_status_update`** if you'll use message templates.
+   **`message_template_status_update`** and **`user_preferences`** if you'll
+   use message templates.
 
 Once verified, messages sent to your WhatsApp number reach your assistant.
 For a real number, the Meta app must be **published**: an unpublished app
@@ -157,6 +158,13 @@ Open the channel and the **Message templates** tab. There you can:
   WhatsApp message, and the rules Meta rejects most for are checked before it's
   sent: a variable at the very start or end, two variables side by side, too
   many variables for the text. Select **Send for review**.
+- **A header with a file.** **Header type** picks **Image**, **Video** or
+  **Document** instead of text, and a file from Knowledge: a JPEG or PNG image
+  up to 5 MB, an MP4 video up to 16 MB or a PDF up to 100 MB. Meta reviews
+  that file as the sample, and Ganju sends it with the template unless a
+  trigger or function gives another file of the same kind.
+- **Marketing templates get a "Stop promotions" quick reply** when you pick
+  the category, so a customer can stop them with one tap. You can remove it.
 - **Edit or delete** one. Meta reviews an edit again and limits how often an
   approved template can be edited; when it refuses, its message is shown as is.
   Deleting removes it in Meta too, triggers and functions that send it start
@@ -188,16 +196,28 @@ promotional. Keep Utility for updates the customer expects: "Your order
 webhook field, Ganju still checks templates in review every hour, and the
 others once a day.
 
-**Cost.** Meta bills template messages to your WhatsApp Business account at
-its own rates, and Marketing costs more than Utility. Ganju doesn't charge for
-them.
+**Customers who stop promotions.** A customer who taps a template's "Stop
+promotions" reply, or writes only **STOP** or **BAJA** after getting a
+template or a broadcast in the last 30 days, gets one fixed confirmation, and
+Marketing templates no longer go to them; **START** or **ALTA** takes them
+back. Stopping marketing messages from WhatsApp's own menu
+does the same (it needs the `user_preferences` webhook field). You can also
+switch it in the conversation's panel. Their conversations with the bot go on
+as before, and Utility templates (an order update) still reach them.
 
-**What Ganju can send.** Ganju fills the variables of the message itself. A
-template made in WhatsApp Manager with an image, video or document header, a
-variable in the header, or a button that takes a value (a link with a
-variable, a code) is listed as **Ganju can't send it**, and is left out of
-triggers and `ctx.channels.templates()`. Static links, phone buttons and quick
-replies are fine.
+**Cost.** Meta bills template messages to your WhatsApp Business account at
+its own rates, and Marketing costs more than Utility. Since October 2026 Meta
+also charges normal messages (the bot's replies too) after each number's 1,000
+free a month. Ganju doesn't charge for them. To send one message to many
+customers, see [Broadcasts](/docs/channels/broadcasts/).
+
+**What Ganju can send.** Ganju fills the variables of the message itself and
+a header's file. A template made in WhatsApp Manager with an image, video or
+document header is sent with the file a trigger or function gives (`media`).
+One with a variable in the header, or a button that takes a value (a link
+with a variable, a code), is listed as **Ganju can't send it**, and is left
+out of triggers and `ctx.channels.templates()`. Static links, phone buttons
+and quick replies are fine.
 
 **When Ganju can't read your templates** (a token without
 `whatsapp_business_management`), it still sends the template you name: Meta

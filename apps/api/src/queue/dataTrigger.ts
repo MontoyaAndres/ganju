@@ -4,6 +4,7 @@ import type {
   MessageBatch
 } from '@cloudflare/workers-types';
 import { and, desc, eq, gt, inArray, ne, sql } from 'drizzle-orm';
+import { createChannelMediaSender } from '@ganju/containers';
 import { db } from '@ganju/db';
 import { utils } from '@ganju/utils';
 import {
@@ -319,6 +320,8 @@ const runAction = async (
           participantId,
           text: message.text,
           template: message.template,
+          media: message.media,
+          mediaSender: createChannelMediaSender(env),
           source: { kind: 'trigger', name: trigger.name }
         })
       );

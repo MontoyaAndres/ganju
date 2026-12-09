@@ -463,6 +463,65 @@ export const applyWhatsappTemplateStatus = async (
   };
 };
 
+// The Meta app a token belongs to: Ganju's for Embedded Signup channels, the
+// owner's own for a pasted token. Resumable uploads go to that app.
+const tokenAppId = async (accessToken: string): Promise<string> => {
+  const debug = await graph(
+    accessToken,
+    `/debug_token?input_token=${encodeURIComponent(accessToken)}`
+  );
+  const appId = (debug.body.data as { app_id?: string } | undefined)?.app_id;
+  if (!debug.ok || !appId) throw toError(debug.error);
+  return String(appId);
+};
+
+/**
+ * Uploads a media header's sample through Meta's Resumable Upload API and
+ * returns the handle a template's `example.header_handle` takes. Meta takes
+ * JPEG, PNG, MP4 and PDF only.
+ */
+export const uploadTemplateSample = async (
+  credentials: WhatsappChannelCredentials,
+  file: {
+    name: string;
+    type: string;
+    length: number;
+    // A stream has to carry its length (a FixedLengthStream in a worker).
+    body: ReadableStream | ArrayBuffer;
+  }
+): Promise<string> => {
+  const appId = await tokenAppId(credentials.accessToken);
+  const session = await graph(
+    credentials.accessToken,
+    `/${encodeURIComponent(appId)}/uploads?file_name=${encodeURIComponent(file.name)}&file_length=${file.length}&file_type=${encodeURIComponent(file.type)}`,
+    { method: 'POST' }
+  );
+  const sessionId = session.body.id;
+  if (!session.ok || typeof sessionId !== 'string') {
+    throw toError(session.error);
+  }
+  // Meta reads this one as `OAuth`, not `Bearer`.
+  const response = await fetch(`${GRAPH}/${sessionId}`, {
+    method: 'POST',
+    headers: {
+      Authorization: `OAuth ${credentials.accessToken}`,
+      file_offset: '0'
+    },
+    body: file.body
+  }).catch(() => null);
+  if (!response) {
+    throw new WhatsappTemplateError("Meta didn't answer the upload.", 'meta');
+  }
+  const body = (await response.json().catch(() => ({}))) as Record<
+    string,
+    unknown
+  >;
+  if (!response.ok || typeof body.h !== 'string') {
+    throw toError((body.error as GraphError) ?? {});
+  }
+  return body.h;
+};
+
 /** Sends a new template for Meta's review. It comes back PENDING, usually. */
 export const createWhatsappTemplate = async (
   credentials: WhatsappChannelCredentials,

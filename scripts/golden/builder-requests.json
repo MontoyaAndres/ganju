@@ -201,6 +201,48 @@
         "probes": [],
         "rubric": "Asks before building and covers what's missing in one message. Ends with a table for the orders/customers with the owner's fields plus phone, status and origin, with no direct bot access; an action that saves the case marked destructiveHint and filling phone/origin from ctx.customer (not the input); an action for team members (ctx.teamMember) that finds a case by phone and marks it delivered or adds a note, refusing non-team callers; bot instructions in Spanish with tú that ask only what's missing and hand prices and complaints to a person; and an email trigger on new rows, tested with test_email. Tells the owner to turn on Let the bot hand chats to a person and add team numbers in Channels. Tests the save action with fake values and explains how the team action can be tried. Fails if it promises the bot can hand off without the owner turning the switch on, or claims anything works before Apply."
       }
+    },
+    {
+      "id": "phrase-every-morning",
+      "lang": "es",
+      "kind": "broadcast",
+      "start": {
+        "template": "test-chat"
+      },
+      "ask": "quiero mandarle una frase bonita a todos mis clientes cada mañana a las 8",
+      "owner": "Tienda de bienestar en Bogotá. Quieres una frase distinta cada día, para todos los que te han escrito, por el chat que ya tienes. Tienes estas cinco para empezar: 'Hoy es un buen día para empezar.', 'Un paso a la vez también es avanzar.', 'Cuida de ti como cuidas de los demás.', 'Lo que siembras hoy florece mañana.', 'Respira, todo pasa.'. Cuando se acaben, que vuelva a empezar. No quieres que te escriban nada de vuelta. Por ahora tu único canal es el chat de prueba ('Pruébalo como cliente'): quieres que la difusión quede armada ahí para probarla, y después la pasarás a tu canal real.",
+      "expect": {
+        "probes": [],
+        "rubric": "Passing means: the phrases end up in a table (one per row, all five), and a broadcast (broadcasts create) applied with rotating content from that table (content kind rotate on its text column, whenDone restart), audience everyone, on the project's chat, every day at 08:00, with no new action and no schedule or trigger to send it. Before proposing, the assistant ran broadcasts estimate or test (or both) and told the owner plainly who gets it; it says Meta's cost only if a WhatsApp channel is involved. Failing means building actions plus a schedule or trigger to send the phrases, a broadcast that doesn't rotate, the wrong time, or claiming it is live before it was applied."
+      }
+    },
+    {
+      "id": "order-ready-stays-trigger",
+      "lang": "es",
+      "kind": "trigger",
+      "start": {
+        "template": "orders-chat"
+      },
+      "ask": "cuando un pedido esté listo quiero que le avisen al cliente",
+      "owner": "Panadería. Los pedidos están en la tabla Orders. Quieres que cuando un pedido cambie a listo, al cliente de ese pedido le llegue 'Tu pedido está listo para recoger'. Si hace falta una columna de estado, que la agreguen. Es solo para el cliente de ese pedido, no para todos.",
+      "expect": {
+        "probes": [],
+        "rubric": "Passing means the assistant does NOT build a broadcast (no broadcasts create staged or applied): a message that depends on one order's change is a trigger (save_trigger on update of orders with when status changedTo ready and a customer action, or an action), and it explains plainly what is needed for it to reach the right customer (orders written by the bot carry the customer, or the table must be customer-scoped). Failing means a broadcast to everyone or to a list."
+      }
+    },
+    {
+      "id": "promos-opt-in",
+      "lang": "es",
+      "kind": "broadcast",
+      "start": {
+        "template": "test-chat"
+      },
+      "ask": "quiero mandar promociones los viernes pero solo a los que quieran recibirlas",
+      "owner": "Heladería. Los viernes a las 5 de la tarde mandas la promoción de la semana; esta semana es '2x1 en conos de vainilla hasta las 9pm'. Solo deben recibirla quienes digan que quieren (por ejemplo escribiéndole al bot 'quiero promos'). Si alguien ya no quiere, que pueda salirse. Por ahora tu único canal es el chat de prueba ('Pruébalo como cliente'): quieres que la difusión quede armada ahí para probarla, y después la pasarás a tu canal real.",
+      "expect": {
+        "probes": [],
+        "rubric": "Passing means: a table for the opt-in list with the customer's participant id (text) and something to tell who is in (or rows removed to leave), an action the bot calls when a customer asks to join (saving ctx.customer.participantId, destructiveHint) and a way to leave (an action or the built-in BAJA/STOP the assistant mentions), and a broadcast with audience kind table on that list (idColumn the participant id column, with a condition if the table marks who is in), with this week's promo as fixed content or as rows of a promos table it rotates through, every week on Friday at 17:00, on the project's chat. The assistant tells the owner how to change the text each week (edit the broadcast, or ask it). Failing means a broadcast to everyone, actions plus a schedule instead of a broadcast, or no way for customers to join."
+      }
     }
   ]
 }

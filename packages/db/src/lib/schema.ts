@@ -9,6 +9,7 @@ import {
   bigint,
   primaryKey,
   boolean,
+  doublePrecision,
   halfvec,
   customType,
   type AnyPgColumn
@@ -1034,6 +1035,9 @@ export const channelParticipant = pgTable(
     linkedUserId: text('linked_user_id').references(() => user.id, {
       onDelete: 'set null'
     }),
+    // When the customer asked to stop promotions: broadcasts and Marketing
+    // templates skip them. Their conversations with the bot go on.
+    marketingOptOutAt: timestamp('marketing_opt_out_at', { mode: 'date' }),
     channelId: text('channel_id')
       .notNull()
       .references(() => channel.id, { onDelete: 'cascade' }),
@@ -2018,6 +2022,110 @@ export const dataEmailRecipient = pgTable(
 // A WhatsApp channel's message templates, as Meta last reported them. Meta
 // is the source of truth: a sync overwrites status and components, and
 // removes the ones deleted there. Only the variables' labels are Ganju's.
+// One message to many customers of a project: now, once at a time, or every
+// day or week. Its shape is utils' BroadcastInput.
+export const broadcast = pgTable(
+  'broadcast',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => uuid()),
+    projectId: text('project_id')
+      .notNull()
+      .references(() => project.id, { onDelete: 'cascade' }),
+    createdById: text('created_by_id').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    name: text('name').notNull(),
+    channelIds: json('channel_ids').notNull(),
+    audience: json('audience').notNull(),
+    content: json('content').notNull(),
+    template: json('template'),
+    // null: sent once, when it was saved with "now".
+    schedule: json('schedule'),
+    timeZone: text('time_zone').notNull().default('UTC'),
+    enabled: boolean('enabled').notNull().default(true),
+    // draft, scheduled, done or canceled.
+    status: text('status').notNull(),
+    // The next due time; null when nothing is due (done, off, a past "once").
+    nextRunAt: timestamp('next_run_at', { mode: 'date' }),
+    lastDueAt: timestamp('last_due_at', { mode: 'date' }),
+    // Rotating content: the order value of the last row sent.
+    rotationLast: json('rotation_last'),
+    failedRuns: integer('failed_runs').notNull().default(0),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { mode: 'date' })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date())
+  },
+  table => [
+    index('broadcast_project_idx').on(table.projectId),
+    index('broadcast_due_idx').on(table.enabled, table.nextRunAt)
+  ]
+);
+
+// One sending of a broadcast; a repeating one has many.
+export const broadcastRun = pgTable(
+  'broadcast_run',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => uuid()),
+    broadcastId: text('broadcast_id')
+      .notNull()
+      .references(() => broadcast.id, { onDelete: 'cascade' }),
+    dueAt: timestamp('due_at', { mode: 'date' }).notNull(),
+    startedAt: timestamp('started_at', { mode: 'date' }),
+    finishedAt: timestamp('finished_at', { mode: 'date' }),
+    // sending, done, failed or canceled.
+    status: text('status').notNull(),
+    error: text('error'),
+    // What went out: { text, resourceId, rowId }.
+    sent: json('sent'),
+    estimate: json('estimate'),
+    counts: json('counts'),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow()
+  },
+  table => [index('broadcast_run_broadcast_idx').on(table.broadcastId)]
+);
+
+// One customer of a run: how they were reached and what Meta said.
+export const broadcastRecipient = pgTable(
+  'broadcast_recipient',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => uuid()),
+    runId: text('run_id')
+      .notNull()
+      .references(() => broadcastRun.id, { onDelete: 'cascade' }),
+    participantId: text('participant_id').references(
+      () => channelParticipant.id,
+      { onDelete: 'set null' }
+    ),
+    channelId: text('channel_id').notNull(),
+    // message, template or skipped.
+    route: text('route').notNull(),
+    skipReason: text('skip_reason'),
+    // queued, sent, delivered, read or failed; skipped ones stay null.
+    status: text('status'),
+    externalMessageId: text('external_message_id'),
+    error: text('error'),
+    market: text('market'),
+    estimatedUsd: doublePrecision('estimated_usd'),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { mode: 'date' })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date())
+  },
+  table => [
+    index('broadcast_recipient_run_idx').on(table.runId, table.status),
+    index('broadcast_recipient_external_idx').on(table.externalMessageId)
+  ]
+);
+
 export const channelWhatsappTemplate = pgTable(
   'channel_whatsapp_template',
   {
@@ -2038,6 +2146,12 @@ export const channelWhatsappTemplate = pgTable(
     components: json('components').notNull(),
     // {{n}}'s label at n - 1, such as "order number".
     variableLabels: json('variable_labels'),
+    // The project file a media header was made with. Meta keeps only a
+    // sample, so sends use this file; null for templates made in Meta.
+    headerResourceId: text('header_resource_id').references(
+      () => artifactResource.id,
+      { onDelete: 'set null' }
+    ),
     syncedAt: timestamp('synced_at', { mode: 'date' }).notNull().defaultNow(),
     createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp('updated_at', { mode: 'date' })

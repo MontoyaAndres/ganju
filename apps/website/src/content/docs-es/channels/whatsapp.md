@@ -102,7 +102,8 @@ luego el **Resumen** del canal muestra **Configuración de WhatsApp** con una
 2. Pega la **Callback URL** de Ganju y el **Verify token** que elegiste arriba, y
    verifica.
 3. Suscribe el webhook al campo **`messages`**, y a
-   **`message_template_status_update`** si vas a usar plantillas de mensaje.
+   **`message_template_status_update`** y **`user_preferences`** si vas a usar
+   plantillas de mensaje.
 
 Una vez verificado, los mensajes enviados a tu número de WhatsApp llegan a tu
 asistente. Para un número real, la app de Meta debe estar **publicada**: una
@@ -164,6 +165,15 @@ Abre el canal y la pestaña **Plantillas de mensaje**. Ahí puedes:
   WhatsApp, y antes de enviarla se revisan las reglas por las que Meta más
   rechaza: una variable al principio o al final, dos variables seguidas,
   demasiadas variables para el texto. Selecciona **Enviar a revisión**.
+- **Un encabezado con archivo.** **Tipo de encabezado** elige **Imagen**,
+  **Video** o **Documento** en vez de texto, y un archivo de Conocimiento: una
+  imagen JPEG o PNG de hasta 5 MB, un video MP4 de hasta 16 MB o un PDF de
+  hasta 100 MB. Meta revisa ese archivo como muestra, y Ganju lo envía con la
+  plantilla a menos que un disparador o una función den otro archivo del mismo
+  tipo.
+- **Las plantillas de Marketing traen la respuesta rápida "No recibir más"**
+  al elegir la categoría, para que el cliente pueda dejar de recibirlas con un
+  toque. Puedes quitarla.
 - **Editar o eliminar** una. Meta vuelve a revisar una edición y limita cada
   cuánto se puede editar una plantilla aprobada; cuando la rechaza, su mensaje se
   muestra tal cual. Eliminarla también la borra en Meta, los disparadores y
@@ -197,15 +207,31 @@ está listo para recoger". Sin el campo `message_template_status_update` del
 webhook, Ganju igual revisa cada hora las plantillas en revisión, y las demás una
 vez al día.
 
-**Costo.** Meta cobra los mensajes de plantilla a tu cuenta de WhatsApp Business
-con sus propias tarifas, y Marketing cuesta más que Utilidad. Ganju no los cobra.
+**Clientes que dejan de recibir promociones.** Un cliente que toca la
+respuesta "No recibir más" de una plantilla, o que escribe solo **BAJA** o
+**STOP** después de recibir una plantilla o una difusión en los últimos 30
+días, recibe una confirmación fija, y ya no le llegan plantillas de
+Marketing; **ALTA** o **START** lo vuelven a activar. Dejar de recibir
+mensajes de marketing desde el menú de WhatsApp hace lo mismo (necesita el
+campo `user_preferences` del webhook). También puedes cambiarlo en el panel de
+la conversación. Sus conversaciones con el bot siguen igual, y las plantillas
+de Utilidad (un aviso de su pedido) le siguen llegando.
 
-**Qué puede enviar Ganju.** Ganju llena las variables del mensaje en sí. Una
-plantilla hecha en WhatsApp Manager con un encabezado de imagen, video o
-documento, una variable en el encabezado, o un botón que lleva un valor (un
-enlace con variable, un código) aparece como **Ganju no puede enviarla**, y queda
-fuera de los disparadores y de `ctx.channels.templates()`. Los enlaces fijos, los
-botones de llamada y las respuestas rápidas no tienen problema.
+**Costo.** Meta cobra los mensajes de plantilla a tu cuenta de WhatsApp Business
+con sus propias tarifas, y Marketing cuesta más que Utilidad. Desde octubre de
+2026 Meta también cobra los mensajes normales (las respuestas del bot
+incluidas) después de los 1.000 gratis al mes de cada número. Ganju no los
+cobra. Para enviar un mensaje a muchos clientes, ve
+[Difusiones](/es/docs/channels/broadcasts/).
+
+**Qué puede enviar Ganju.** Ganju llena las variables del mensaje en sí y el
+archivo del encabezado. Una plantilla hecha en WhatsApp Manager con un
+encabezado de imagen, video o documento se envía con el archivo que dé un
+disparador o una función (`media`). Una con una variable en el encabezado, o
+un botón que lleva un valor (un enlace con variable, un código), aparece como
+**Ganju no puede enviarla**, y queda fuera de los disparadores y de
+`ctx.channels.templates()`. Los enlaces fijos, los botones de llamada y las
+respuestas rápidas no tienen problema.
 
 **Cuando Ganju no puede leer tus plantillas** (un token sin
 `whatsapp_business_management`), igual envía la plantilla que nombres: Meta la

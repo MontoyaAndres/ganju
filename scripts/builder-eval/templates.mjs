@@ -117,8 +117,26 @@ const publishEditorVersion = async (session, files, manifest, config) => {
   );
 };
 
+// The project's test chat ("Try it as a customer"), opened with one message:
+// a channel with one customer (the owner), for broadcasts.
+const openTestChat = async p => {
+  await p.post('/builder/try', {
+    session: `eval-${Date.now().toString(36)}`,
+    text: 'Hola'
+  });
+};
+
 export const TEMPLATES = {
   empty: async () => {},
+
+  'test-chat': async ({ p }) => {
+    await openTestChat(p);
+  },
+
+  'orders-chat': async args => {
+    await TEMPLATES['orders-table'](args);
+    await openTestChat(args.p);
+  },
 
   'orders-table': async ({ p }) => {
     await createDatabase(p);

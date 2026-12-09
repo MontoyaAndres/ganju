@@ -185,6 +185,37 @@ export {
   scheduleRowsText,
   localDate
 } from './dataSchedules';
+export {
+  BROADCAST_ACTIVE_DAYS_MAX,
+  BROADCAST_BATCH,
+  BROADCAST_FAILS_TO_STOP,
+  BROADCAST_MAX_REPEATING,
+  BROADCAST_MAX_RUNS_PER_DAY,
+  BROADCAST_TEXT_MAX,
+  broadcastDueStep,
+  broadcastNextRun,
+  broadcastPreviousDue,
+  broadcastRoute,
+  broadcastTemplateParams,
+  isRepeating,
+  isUsWhatsappNumber,
+  normaliseBroadcast,
+  normaliseSchedule
+} from './broadcasts';
+export {
+  WHATSAPP_RATE_CARD_DATE,
+  whatsappMarket,
+  whatsappMessageRate
+} from './whatsappRates';
+export type {
+  BroadcastAudience,
+  BroadcastContent,
+  BroadcastInput,
+  BroadcastRoute,
+  BroadcastSchedule,
+  BroadcastSkipReason,
+  BroadcastTemplate
+} from './broadcasts';
 export type {
   DataScheduleClock,
   DataScheduleDay,
@@ -202,6 +233,7 @@ export type {
   DataTriggerInput,
   DataTriggerSchedule,
   DataTriggerTemplate,
+  DataTriggerMedia,
   DataTriggerTest,
   DataTriggerWithSecret,
   SavedTrigger,

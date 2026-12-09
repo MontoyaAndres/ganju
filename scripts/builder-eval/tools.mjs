@@ -244,7 +244,8 @@ export const createSession = ({ p, slug, ownerFiles = [], owner, log }) => {
       resources,
       credentials,
       connections,
-      health
+      health,
+      broadcasts
     ] = await Promise.all([
       p.get(''),
       p.get('/artifact'),
@@ -255,7 +256,8 @@ export const createSession = ({ p, slug, ownerFiles = [], owner, log }) => {
       p.get('/artifact/resource'),
       p.get('/artifact/credential').catch(() => []),
       p.get('/artifact/connections').catch(() => null),
-      p.get('/observability/tools', { query: { days: 7 } }).catch(() => null)
+      p.get('/observability/tools', { query: { days: 7 } }).catch(() => null),
+      p.get('/broadcast').catch(() => null)
     ]);
     let queries = [];
     let triggers = [];
@@ -347,6 +349,16 @@ export const createSession = ({ p, slug, ownerFiles = [], owner, log }) => {
       prompts: prompts.map(x => ({ id: x.id, title: x.title })),
       secretLabels: (credentials ?? []).map(c => c.label).filter(Boolean),
       accounts: connections?.connections ?? connections,
+      broadcasts: (broadcasts?.broadcasts ?? []).map(b => ({
+        name: b.name,
+        enabled: b.enabled,
+        channelIds: b.channelIds,
+        audience: b.audience,
+        content: b.content,
+        template: b.template,
+        schedule: b.schedule,
+        nextRunAt: b.nextRunAt
+      })),
       health: health
         ? {
             tools: health.tools

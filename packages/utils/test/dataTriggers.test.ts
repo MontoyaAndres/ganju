@@ -540,14 +540,32 @@ test('a customer message fills its text and each template value from the row', (
     ),
     {
       text: 'Order #7 is ready',
-      template: { name: 'pedido_listo', language: 'es', params: ['7', 'Calle ', 'fixed'] }
+      template: { name: 'pedido_listo', language: 'es', params: ['7', 'Calle ', 'fixed'] },
+      media: null
     }
   );
   // No template, or one without params.
   assert.deepEqual(renderCustomerMessage({ text: 'Hi {{id}}' }, row), {
     text: 'Hi 7',
-    template: null
+    template: null,
+    media: null
   });
+  // A fixed file, or the row's file column; an empty column sends none.
+  assert.deepEqual(
+    renderCustomerMessage({ text: 'Hi', media: { uri: 'resource://menu' } }, row).media,
+    { uri: 'resource://menu' }
+  );
+  assert.deepEqual(
+    renderCustomerMessage(
+      { text: 'Hi', media: { uri: '{{photo}}' } },
+      { ...row, photo: { uri: 'resource://data/orders/p-1' } }
+    ).media,
+    { uri: 'resource://data/orders/p-1' }
+  );
+  assert.equal(
+    renderCustomerMessage({ text: 'Hi', media: { uri: '{{photo}}' } }, { ...row, photo: null }).media,
+    null
+  );
   assert.deepEqual(
     renderCustomerMessage({ text: 'Hi', template: { name: 'hello', language: 'en' } }, null).template,
     { name: 'hello', language: 'en', params: [] }

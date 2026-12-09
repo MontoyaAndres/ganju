@@ -3,6 +3,7 @@ import { and, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import type { AnyColumn } from 'drizzle-orm';
 import { v7 as uuid } from 'uuid';
 import { z } from 'zod';
+import { createChannelMediaSender } from '@ganju/containers';
 import { db, utils as dbUtils } from '@ganju/db';
 import { utils } from '@ganju/utils';
 import type { DbExecutor } from '@ganju/db';
@@ -1159,7 +1160,9 @@ const replyToConversation = async (c: Context<AppEnv>) => {
       conversationId: currentValues.conversationId,
       member: { id: user.id, name: user.name || user.email },
       text: currentValues.text ?? null,
-      template: currentValues.template ?? null
+      template: currentValues.template ?? null,
+      // A template's header file goes with it.
+      mediaSender: createChannelMediaSender(c.env)
     });
     return c.json(sent);
   } catch (error) {
@@ -1181,6 +1184,39 @@ const replyToConversation = async (c: Context<AppEnv>) => {
     }
     throw error;
   }
+};
+
+// The owner stops a customer's promotions (they asked another way), or
+// gives them back. Broadcasts and Marketing templates follow it.
+const setParticipantMarketing = async (c: Context<AppEnv>) => {
+  const dbInstance = db.create(c);
+  const channelRow = await loadProjectChannel(
+    dbInstance,
+    c.req.param('projectId') || '',
+    c.req.param('channelId') || ''
+  );
+  if (!channelRow) return c.json({ error: 'Channel not found' }, 404);
+  const body = (await c.req.json().catch(() => ({}))) as {
+    optedOut?: unknown;
+  };
+  if (typeof body.optedOut !== 'boolean') {
+    return c.json({ error: '"optedOut" is true or false.' }, 400);
+  }
+  const [row] = await dbInstance
+    .update(db.schema.channelParticipant)
+    .set({ marketingOptOutAt: body.optedOut ? new Date() : null })
+    .where(
+      and(
+        eq(db.schema.channelParticipant.id, c.req.param('participantId') || ''),
+        eq(db.schema.channelParticipant.channelId, channelRow.id)
+      )
+    )
+    .returning({
+      id: db.schema.channelParticipant.id,
+      marketingOptOutAt: db.schema.channelParticipant.marketingOptOutAt
+    });
+  if (!row) return c.json({ error: 'Participant not found' }, 404);
+  return c.json(row);
 };
 
 // Forget everything the bot remembers about one customer.
@@ -1469,6 +1505,7 @@ export const ChannelController = {
   listMessages,
   getMessageFile,
   clearParticipantMemory,
+  setParticipantMarketing,
   setConversationHandler,
   replyToConversation,
   webhook,

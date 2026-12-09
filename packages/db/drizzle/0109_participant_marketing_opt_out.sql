@@ -1,0 +1,1 @@
+ALTER TABLE "channel_participant" ADD COLUMN "marketing_opt_out_at" timestamp;

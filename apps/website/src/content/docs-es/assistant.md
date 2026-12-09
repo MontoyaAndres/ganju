@@ -42,6 +42,14 @@ Google Calendar**.
   [programaciones](/es/docs/data/schedules/), como "cada noche a
   las 9, envíame los pedidos de hoy", y la zona horaria de la base de datos, en
   la que corren las programaciones.
+- **[Difusiones](/es/docs/channels/broadcasts/)**: un mensaje para muchos
+  clientes, como "una frase distinta cada mañana a las 8 a todos" o "la
+  promoción del viernes a quienes se inscribieron". Arma la difusión (y la
+  tabla de frases o la lista de inscritos cuando hace falta) en vez de acciones
+  y una programación, primero te envía una prueba a tu propio chat y te dice
+  cuánto cobrará Meta en WhatsApp. Nunca la envía a tus clientes de inmediato:
+  cuando la aplicas sale según su programación, o tú presionas **Enviar ahora**
+  en **Canales → Difusiones**.
 - **Conocimiento**: notas y sitios web que tu bot consulta, en **Conocimiento →
   [Recursos](/es/docs/resources/)**. Los archivos los pones tú: cuando necesita
   uno, te pide que lo subas.

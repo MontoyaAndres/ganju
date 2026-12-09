@@ -274,10 +274,20 @@ await ctx.channels.post({
   error con el motivo de Meta cuando está en revisión, rechazada, pausada o
   desactivada. Meta le cobra los mensajes de plantilla a tu propia cuenta de
   WhatsApp. Telegram, Slack y Discord no tienen ventana y aceptan el texto.
+- **`media`** envía un archivo del Conocimiento del proyecto con el mensaje:
+  `media: { uri: 'resource://menu.jpeg' }` (o `{ resourceId }`). El texto va
+  como su descripción cuando cabe. Fuera de la ventana de WhatsApp el archivo
+  va como encabezado de la plantilla, así que la plantilla necesita un
+  encabezado de imagen, video o documento del mismo tipo; una plantilla creada
+  en Ganju con archivo en el encabezado usa ese archivo cuando no das `media`.
+  WhatsApp acepta imágenes JPEG o PNG de hasta 5 MB, videos MP4 de hasta 16 MB
+  y documentos de hasta 100 MB. El `file` del recibo es el título del archivo
+  enviado.
 - **`templates()`** lista las plantillas aprobadas por Meta en los canales de
   WhatsApp del proyecto que Ganju puede enviar, cada una con su `channelId`,
-  `name`, `language`, `category`, `text` y `variables` (`{ n, label, example }`),
-  para que una función elija una. Las plantillas se crean en
+  `name`, `language`, `category`, `text`, `variables` (`{ n, label, example }`),
+  `header` (`image`, `video`, `document` o `null`) y `headerFile` (si tiene un
+  archivo para usar sin `media`), para que una función elija una. Las plantillas se crean en
   [Plantillas de mensaje](/es/docs/channels/whatsapp/#5-plantillas-de-mensaje)
   del canal.
 - **`post`** recibe el id del canal que muestra el panel y el id del chat en la

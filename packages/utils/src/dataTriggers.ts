@@ -129,7 +129,18 @@ export type DataTriggerAction =
   | { type: 'webhook'; url: string }
   | { type: 'chat'; channelId: string; chatId: string; text: string }
   | { type: 'email'; to: string[]; subject: string; text: string }
-  | { type: 'customer'; text: string; template?: DataTriggerTemplate };
+  | {
+      type: 'customer';
+      text: string;
+      template?: DataTriggerTemplate;
+      media?: DataTriggerMedia;
+    };
+
+// A file sent with a customer message: a Knowledge item's uri, or
+// "{{column}}", the row's file column.
+export interface DataTriggerMedia {
+  uri: string;
+}
 
 // When a time trigger fires: `minutes` after the row's `column` (before it
 // when negative). A date column counts from midnight in the database's zone.
@@ -156,7 +167,11 @@ export interface DataTriggerInput {
   webhook?: string;
   chat?: { channelId: string; chatId: string; text: string };
   email?: { to: string[] | string; subject?: string; text: string };
-  customer?: { text: string; template?: DataTriggerTemplate };
+  customer?: {
+    text: string;
+    template?: DataTriggerTemplate;
+    media?: DataTriggerMedia;
+  };
   // With "schedule" only, which has no "table": when it runs, and the saved
   // query whose rows it carries.
   every?: 'day' | 'week';
@@ -422,15 +437,41 @@ export const renderTriggerText = (
 export interface DataTriggerCustomerMessage {
   text: string;
   template: { name: string; language: string; params: string[] } | null;
+  // The file's uri; null when none, or the row's file column is empty.
+  media: { uri: string } | null;
 }
+
+const FIELD_ONLY = /^\{\{\s*([a-z][a-z0-9_]*)\s*\}\}$/;
+
+const renderMediaUri = (
+  media: DataTriggerMedia | undefined,
+  row: Record<string, unknown> | null
+): { uri: string } | null => {
+  if (!media) return null;
+  const field = FIELD_ONLY.exec(media.uri.trim())?.[1];
+  if (!field) return { uri: media.uri };
+  const value = row?.[field];
+  const uri =
+    typeof value === 'string'
+      ? value
+      : value && typeof value === 'object'
+        ? (value as { uri?: unknown }).uri
+        : null;
+  return typeof uri === 'string' && uri ? { uri } : null;
+};
 
 // What a "customer" action sends for a row: its text, and the template with
 // each value filled in. A test send builds it the same way as a real run.
 export const renderCustomerMessage = (
-  action: { text: string; template?: DataTriggerTemplate },
+  action: {
+    text: string;
+    template?: DataTriggerTemplate;
+    media?: DataTriggerMedia;
+  },
   row: Record<string, unknown> | null
 ): DataTriggerCustomerMessage => ({
   text: renderTriggerText(action.text, row),
+  media: renderMediaUri(action.media, row),
   template: action.template
     ? {
         name: action.template.name,
@@ -552,11 +593,34 @@ const normaliseAction = (
         );
       }
       if (!isPlainObject(value))
-        throw new DataError('"customer" is { "text", "template"? }.');
+        throw new DataError('"customer" is { "text", "template"?, "media"? }.');
       const text = cleanText(value.text, '"customer.text"');
       assertFields(table, text, '"customer.text"');
+      let media: DataTriggerMedia | undefined;
+      if (value.media !== undefined && value.media !== null) {
+        const m = value.media;
+        if (!isPlainObject(m) || typeof m.uri !== 'string' || !m.uri.trim()) {
+          throw new DataError(
+            '"customer.media" is { "uri" }: a Knowledge item\'s uri, or "{{column}}" for a file column.'
+          );
+        }
+        const uri = m.uri.trim();
+        const field = FIELD_ONLY.exec(uri)?.[1];
+        if (field) {
+          if (!table.columns.some(c => c.name === field && c.type === 'file')) {
+            throw new DataError(
+              `"customer.media" uses {{${field}}}, which isn't a file column of ${table.name}.`
+            );
+          }
+        } else if (templateFields(uri).length > 0 || uri.length > 2048) {
+          throw new DataError(
+            '"customer.media.uri" is one uri, or "{{column}}" alone.'
+          );
+        }
+        media = { uri };
+      }
       if (value.template === undefined || value.template === null)
-        return { type, text };
+        return { type, text, ...(media ? { media } : {}) };
       const t = value.template;
       if (!isPlainObject(t)) {
         throw new DataError(
@@ -580,7 +644,8 @@ const normaliseAction = (
           name: cleanText(t.name, '"customer.template.name"', 512),
           language: cleanText(t.language, '"customer.template.language"', 20),
           params: params as string[]
-        }
+        },
+        ...(media ? { media } : {})
       };
     }
   }

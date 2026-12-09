@@ -369,7 +369,15 @@ export interface ChannelMessageReceipt {
   platform: string;
   /** What went out: the text, or the template outside WhatsApp's window. */
   sent: 'text' | 'template';
+  /** The title of the file that went with it, when one did. */
+  file?: string;
 }
+
+/**
+ * A file of the project's Knowledge, by its `uri` (such as
+ * `resource://menu-1.jpeg`) or its id.
+ */
+export type ChannelMedia = { uri: string } | { resourceId: string };
 
 /** An approved WhatsApp template, as `ctx.channels.templates()` lists it. */
 export interface ChannelTemplateInfo {
@@ -381,6 +389,13 @@ export interface ChannelTemplateInfo {
   category: string;
   /** The body, with its `{{1}}`, `{{2}}`… */
   text: string;
+  /**
+   * `image`, `video` or `document` when its header is a file: send it with
+   * `media`, or without it when `headerFile` is true to use the file it was
+   * made with.
+   */
+  header: 'image' | 'video' | 'document' | null;
+  headerFile: boolean;
   /** One per `{{n}}`, in order: what the owner called it, and Meta's example. */
   variables: { n: number; label: string | null; example: string | null }[];
 }
@@ -401,11 +416,18 @@ export interface ChannelsContext {
    * ("outside WhatsApp's 24-hour window; use an approved template"). Give
    * both and Ganju picks per customer. Telegram, Slack and Discord have no
    * window and take the text. The channel's daily limit per customer applies.
+   *
+   * `media` sends a file of the project's Knowledge with the text (as its
+   * caption when it fits). Outside WhatsApp's window it goes as the
+   * template's header, so the template needs an image, video or document
+   * header of the same kind. WhatsApp takes JPEG or PNG images up to 5 MB,
+   * MP4 videos up to 16 MB and documents up to 100 MB.
    */
   send(message: {
     participantId: string;
     text?: string;
     template?: ChannelTemplate;
+    media?: ChannelMedia;
   }): Promise<ChannelMessageReceipt>;
   /**
    * A chat the bot is in, such as the staff's Telegram group or a Slack or

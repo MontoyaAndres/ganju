@@ -757,6 +757,27 @@
       "when": 1796666151114,
       "tag": "0107_drop_project_read_files",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796820800997,
+      "tag": "0108_whatsapp_template_header_resource",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796822982662,
+      "tag": "0109_participant_marketing_opt_out",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796825619668,
+      "tag": "0110_broadcasts",
+      "breakpoints": true
     }
   ]
 }

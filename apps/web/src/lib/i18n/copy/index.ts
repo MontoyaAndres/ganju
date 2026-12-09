@@ -13,6 +13,7 @@ import { DATA } from './data';
 import { TOOLS } from './tools';
 import { TOOL_APPROVAL } from './toolApproval';
 import { WHATSAPP_TEMPLATES } from './whatsappTemplates';
+import { BROADCASTS } from './broadcasts';
 import { ASSISTANT } from './assistant';
 
 export const copy = {
@@ -31,5 +32,6 @@ export const copy = {
   TOOLS,
   TOOL_APPROVAL,
   WHATSAPP_TEMPLATES,
+  BROADCASTS,
   ASSISTANT
 };

@@ -51,6 +51,9 @@ const TEMPLATE_STATUS_ES: Record<string, string> = {
 };
 
 // "The WhatsApp template x (es)", as a channel's refusal names it.
+const mediaKindEs = (kind: string): string =>
+  ({ image: 'imagen', video: 'video', document: 'documento' })[kind] ?? kind;
+
 const templateLabel = (label: string): string =>
   label.replace(/^The WhatsApp template /, 'La plantilla de WhatsApp ');
 
@@ -416,8 +419,14 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     '"email.to" son de 1 a {0} correos electrónicos.',
   '"customer" messages the row\'s customer, so {0} must be customer-scoped.':
     '"customer" le escribe al cliente de la fila, así que {0} debe estar limitada al cliente.',
-  '"customer" is { "text", "template"? }.':
-    '"customer" es { "text", "template"? }.',
+  '"customer" is { "text", "template"?, "media"? }.':
+    '"customer" es { "text", "template"?, "media"? }.',
+  '"customer.media" is { "uri" }: a Knowledge item\'s uri, or "{{column}}" for a file column.':
+    '"customer.media" es { "uri" }: el uri de un elemento de Conocimiento, o "{{column}}" para una columna de archivo.',
+  '"customer.media" uses {{{0}}}, which isn\'t a file column of {1}.':
+    '"customer.media" usa {{{0}}}, que no es una columna de archivo de {1}.',
+  '"customer.media.uri" is one uri, or "{{column}}" alone.':
+    '"customer.media.uri" es un uri, o "{{column}}" solo.',
   '"customer.template" is { "name", "language", "params"? }.':
     '"customer.template" es { "name", "language", "params"? }.',
   '"customer.template.params" is a list of texts.':
@@ -639,13 +648,79 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
         : `está ${TEMPLATE_STATUS_ES[m[3]] ?? `en el estado ${m[3]}`} por Meta`;
     return `${templateLabel(m[1])} ${why}${m[4] ?? ''}; solo se pueden enviar plantillas aprobadas.`;
   },
-  "{0} has a media header, a header variable or a button that takes a value; Ganju only fills the message's variables. Make a version without them.":
+  "{0} has a header variable or a button that takes a value; Ganju only fills the message's variables and a header's file. Make a version without them.":
     a =>
-      `${templateLabel(a[0])} tiene un encabezado con archivo, una variable en el encabezado o un botón que recibe un valor; Ganju solo llena las variables del mensaje. Haz una versión sin ellos.`,
+      `${templateLabel(a[0])} tiene una variable en el encabezado o un botón que recibe un valor; Ganju solo llena las variables del mensaje y el archivo del encabezado. Haz una versión sin ellos.`,
+  '{0} takes a file in its header ({1}); send it with "media".': a =>
+    `${templateLabel(a[0])} lleva un archivo en el encabezado (${mediaKindEs(a[1])}); envíala con "media".`,
+  "{0} takes a file in its header ({1}), and {2} isn't of that kind.": a =>
+    `${templateLabel(a[0])} lleva un archivo en el encabezado (${mediaKindEs(a[1])}), y ${a[2]} no es de ese tipo.`,
+  "{0} has no image, video or document header, so the file can't go with it. Make a template with one.":
+    a =>
+      `${templateLabel(a[0])} no tiene encabezado de imagen, video o documento, así que el archivo no puede ir con ella. Crea una plantilla que lo tenga.`,
+  '"media" names a file by "resourceId" or "uri".':
+    '"media" nombra un archivo por "resourceId" o "uri".',
+  "There is no file {0} in this project's Knowledge.":
+    'No hay ningún archivo {0} en el Conocimiento de este proyecto.',
+  "{0} isn't an uploaded file, so it can't be sent as one.":
+    '{0} no es un archivo subido, así que no se puede enviar como archivo.',
+  "Ganju can't send files on {0} channels.":
+    'Ganju no puede enviar archivos en canales de {0}.',
+  "Files can't be sent from here.": 'Desde aquí no se pueden enviar archivos.',
+  '{0} is a column or table name.': '{0} es el nombre de una columna o tabla.',
+  'A broadcast is an object.': 'Una difusión es un objeto.',
+  '"channelIds" lists the channels it goes out on.':
+    '"channelIds" lista los canales por los que sale.',
+  '"audience.activeDays" is 1 to {0}.': '"audience.activeDays" va de 1 a {0}.',
+  '"audience.where" is a filter object.':
+    '"audience.where" es un objeto de filtros.',
+  '"audience" is { "kind": "everyone" } or { "kind": "table", "table", "idColumn", "where"? }.':
+    '"audience" es { "kind": "everyone" } o { "kind": "table", "table", "idColumn", "where"? }.',
+  '"content.whenDone" is "restart" or "stop".':
+    '"content.whenDone" es "restart" o "stop".',
+  '"content" is { "kind": "fixed", "text", "resourceId"? } or { "kind": "rotate", "table", "textColumn", "orderColumn"?, "resourceColumn"?, "whenDone" }.':
+    '"content" es { "kind": "fixed", "text", "resourceId"? } o { "kind": "rotate", "table", "textColumn", "orderColumn"?, "resourceColumn"?, "whenDone" }.',
+  '"template" is { "name", "language", "params" }.':
+    '"template" es { "name", "language", "params" }.',
+  '"template.params" is a list of texts.':
+    '"template.params" es una lista de textos.',
+  '"schedule" is null (now), { "once" } or { "every", "at", "days"? }.':
+    '"schedule" es null (ahora), { "once" } o { "every", "at", "days"? }.',
+  '"schedule.once" is a date and time.': '"schedule.once" es una fecha y hora.',
+  'Project not found.': 'No se encontró el proyecto.',
+  "This project has no database, so tables can't be used.":
+    'Este proyecto no tiene base de datos, así que no se pueden usar tablas.',
+  "One of the broadcast's channels isn't in this project anymore.":
+    'Uno de los canales de la difusión ya no está en este proyecto.',
+  '{0} has no rows to send.': '{0} no tiene filas para enviar.',
+  'Row {0} of {1} has no text in {2}.':
+    'La fila {0} de {1} no tiene texto en {2}.',
+  'Broadcasts are part of the paid plans. Start Pro in Settings → Billing & plan.':
+    'Las difusiones son parte de los planes pagos. Activa Pro en Ajustes → Plan y facturación.',
+  'Broadcast not found.': 'No se encontró la difusión.',
+  "A channel isn't in this project.": 'Un canal no está en este proyecto.',
+  'A project has at most {0} repeating broadcasts on. Turn one off first.':
+    'Un proyecto tiene como máximo {0} difusiones repetidas activas. Desactiva una primero.',
+  'A project sends at most {0} broadcasts in 24 hours.':
+    'Un proyecto envía como máximo {0} difusiones en 24 horas.',
+  'That time has already passed.': 'Esa hora ya pasó.',
+  'A saved broadcast is sent now with "Send now"; give it a schedule to save it.':
+    'Una difusión guardada se envía al momento con "Enviar ahora"; dale una programación para guardarla.',
+  'It was sent once; use "Send now" to send it again.':
+    'Ya se envió una vez; usa "Enviar ahora" para enviarla de nuevo.',
+  "The broadcast's file is no longer in Knowledge. Pick another one and save the broadcast again.":
+    'El archivo de la difusión ya no está en Conocimiento. Elige otro y vuelve a guardar la difusión.',
+  "You haven't linked a chat with this project's bots on these channels: write to the bot from your own phone and send /link.":
+    'No has vinculado un chat con los bots de este proyecto en estos canales: escríbele al bot desde tu teléfono y envía /link.',
+  'It is already sending. Wait for it to finish, or cancel that run.':
+    'Ya se está enviando. Espera a que termine, o cancela ese envío.',
+  'That run is not sending.': 'Ese envío no está en curso.',
+  'This customer asked to stop promotions, so Marketing templates no longer go to them.':
+    'Este cliente pidió no recibir más promociones, así que ya no le llegan plantillas de Marketing.',
   "There is no customer {0} on this project's channels.":
     'No hay ningún cliente {0} en los canales de este proyecto.',
-  'A message needs "text", a "template", or both.':
-    'Un mensaje necesita "text", una "template", o ambos.',
+  'A message needs "text", a "template" or "media".':
+    'Un mensaje necesita "text", una "template" o "media".',
   'Alerts go out on a WhatsApp channel.':
     'Los avisos salen por un canal de WhatsApp.',
   'There is no such conversation in this project.':
@@ -660,8 +735,8 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     'Este cliente ya recibió los {0} mensajes del canal de las últimas 24 horas.',
   "Outside WhatsApp's 24-hour window (this customer last wrote more than 24 hours ago); use an approved template.":
     'Fuera de la ventana de 24 horas de WhatsApp (este cliente escribió por última vez hace más de 24 horas); usa una plantilla aprobada.',
-  'Templates are for WhatsApp; {0} takes "text".':
-    'Las plantillas son para WhatsApp; {0} recibe "text".',
+  'Templates are for WhatsApp; {0} takes "text" or "media".':
+    'Las plantillas son para WhatsApp; {0} recibe "text" o "media".',
   'The WhatsApp template {0} has {1} variable; {2} value was given.':
     'La plantilla de WhatsApp {0} tiene {1} variable; se dio {2} valor.',
   'The WhatsApp template {0} has {1} variable; {2} values were given.':

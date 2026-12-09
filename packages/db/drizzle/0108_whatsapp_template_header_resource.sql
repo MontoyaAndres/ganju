@@ -1,0 +1,2 @@
+ALTER TABLE "channel_whatsapp_template" ADD COLUMN "header_resource_id" text;--> statement-breakpoint
+ALTER TABLE "channel_whatsapp_template" ADD CONSTRAINT "channel_whatsapp_template_header_resource_id_artifact_resource_id_fk" FOREIGN KEY ("header_resource_id") REFERENCES "public"."artifact_resource"("id") ON DELETE set null ON UPDATE no action;

@@ -158,6 +158,8 @@ export const useTargets = (base: string) => {
               templates: (ProjectTemplate & {
                 status: string;
                 sendable: boolean;
+                headerFormat: string | null;
+                headerResource: { id: string } | null;
               })[];
             }>(projectBase, `/channel/${channel.id}/whatsapp/template`)
           )
@@ -166,8 +168,13 @@ export const useTargets = (base: string) => {
       for (const list of lists) {
         if (!list.ok) continue;
         for (const template of list.data.templates ?? []) {
-          // Ganju fills body variables only; Meta would refuse the rest.
+          // Ganju fills body variables and a header's file; Meta would
+          // refuse the rest. The form has no file of its own, so a media
+          // header needs the one the template was made with.
           if (template.status !== 'APPROVED' || !template.sendable) continue;
+          const media =
+            !!template.headerFormat && template.headerFormat !== 'TEXT';
+          if (media && !template.headerResource) continue;
           found.set(templateKey(template.name, template.language), template);
         }
       }

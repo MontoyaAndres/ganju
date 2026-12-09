@@ -11,6 +11,8 @@ import {
   whatsappSendError,
   whatsappTemplateComponents,
   whatsappTemplateContent,
+  whatsappStopButtonText,
+  whatsappTemplateMediaFormatOf,
   whatsappTemplateSendable,
   whatsappTemplateVariableCount
 } from '../src/whatsappTemplates.ts';
@@ -122,6 +124,7 @@ test('components carry the examples, and read back the same', () => {
   });
   assert.deepEqual(whatsappTemplateContent(components), {
     header: 'Tu pedido',
+    headerFormat: 'TEXT',
     body: input.body,
     footer: 'Pizzería Nemo',
     buttons: ['Gracias', 'Ver pedido'],
@@ -150,7 +153,7 @@ test("Meta's send errors read as words, and say whether to retry", () => {
   });
 });
 
-test('templates Ganju can fill are body-only, with static extras', () => {
+test('templates Ganju can fill: body variables, a media header, static extras', () => {
   assert.equal(
     whatsappTemplateSendable(whatsappTemplateComponents(draft())),
     true
@@ -169,8 +172,15 @@ test('templates Ganju can fill are body-only, with static extras', () => {
     ]),
     true
   );
+  assert.equal(
+    whatsappTemplateSendable([
+      { type: 'HEADER', format: 'IMAGE' },
+      { type: 'BODY', text: 'Hola' }
+    ]),
+    true
+  );
   for (const extra of [
-    { type: 'HEADER', format: 'IMAGE' },
+    { type: 'HEADER', format: 'LOCATION' },
     { type: 'HEADER', format: 'TEXT', text: 'Pedido {{1}}' },
     {
       type: 'BUTTONS',
@@ -185,4 +195,66 @@ test('templates Ganju can fill are body-only, with static extras', () => {
       JSON.stringify(extra)
     );
   }
+});
+
+test('a media header needs its file, of the right type and size', () => {
+  const image = { format: 'IMAGE' as const, resourceId: null };
+  assert.ok(
+    checkWhatsappTemplate(draft({ header: image })).some(
+      i => i.code === 'header_media_missing'
+    )
+  );
+  const picked = draft({
+    header: {
+      format: 'IMAGE',
+      resourceId: '01a1a45f-3f7e-72be-ac8f-339dae41f2ab'
+    }
+  });
+  assert.deepEqual(checkWhatsappTemplate(picked), []);
+  assert.deepEqual(
+    checkWhatsappTemplate(picked, { mimeType: 'image/png', size: 300_000 }),
+    []
+  );
+  assert.deepEqual(
+    checkWhatsappTemplate(picked, { mimeType: 'application/pdf', size: 1 }).map(
+      i => i.code
+    ),
+    ['header_media_type']
+  );
+  assert.deepEqual(
+    checkWhatsappTemplate(picked, {
+      mimeType: 'image/jpeg',
+      size: 6 * 1024 * 1024
+    }).map(i => i.code),
+    ['header_media_large']
+  );
+  assert.equal(whatsappTemplateMediaFormatOf('video/mp4'), 'VIDEO');
+  assert.equal(whatsappTemplateMediaFormatOf('image/webp'), null);
+});
+
+test('a media header carries its sample handle, and reads back its format', () => {
+  const components = whatsappTemplateComponents(
+    draft({
+      header: { format: 'DOCUMENT', resourceId: 'x', text: 'ignored' }
+    }),
+    '4::aGVsbG8='
+  );
+  assert.deepEqual(components[0], {
+    type: 'HEADER',
+    format: 'DOCUMENT',
+    example: { header_handle: ['4::aGVsbG8='] }
+  });
+  const content = whatsappTemplateContent(components);
+  assert.equal(content.headerFormat, 'DOCUMENT');
+  assert.equal(content.header, null);
+  assert.equal(
+    whatsappTemplateContent([{ type: 'BODY', text: 'Hola' }]).headerFormat,
+    null
+  );
+});
+
+test('the stop quick reply is in the template language', () => {
+  assert.equal(whatsappStopButtonText('es_MX'), 'No recibir más');
+  assert.equal(whatsappStopButtonText('pt_BR'), 'Não receber mais');
+  assert.equal(whatsappStopButtonText('fr'), 'Stop promotions');
 });

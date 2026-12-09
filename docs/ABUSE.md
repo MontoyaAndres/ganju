@@ -10,6 +10,13 @@ get. Spam sent through a connected mailbox and prompt-injected channel bots are
 real too, and most of this applies to them; the containment steps at the end are
 specific to code.
 
+Broadcasts are the other way to reach many people at once. They go only to
+customers who wrote to the bot (or a list from the owner's own table), skip
+anyone who asked to stop, are capped at 5 a project a day on paid plans, and
+WhatsApp's own limits and quality rating apply on top. A report of spam
+through one is handled like a mailbox one: turn the project's broadcasts off,
+ask the owner, and look at Meta's quality rating for the number.
+
 ## What already stops most of it, without anyone waking up
 
 Every one of these is enforced by the platform, not by a policy, and each bounds

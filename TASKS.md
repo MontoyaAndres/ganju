@@ -674,7 +674,7 @@ then Start Pro → paid. Delete test2 when done (its subscription goes with it).
 
 ## Broadcasts: one message to every customer ("Difusiones")
 
-Planned 2026-12-08. Not started: the owner says when to begin.
+Planned 2026-12-08. Started 2026-12-09: phase 0 read from the docs.
 
 An owner or admin sends one message, with an image, a video or a document from
 the project's resources, to everyone who wrote to the bot on WhatsApp,
@@ -772,7 +772,7 @@ rule:
    project 01a2566e) does this today with three functions, two tables and a
    programación on Telegram.
 
-Recommended, to confirm when starting:
+Confirmed by the owner, 2026-12-09:
 
 7. **One media item per broadcast**, since a template header holds one. A
    second item would go only to customers inside the window.
@@ -812,7 +812,7 @@ Read Meta's docs and try on the dev test number:
 
   Can it always be uploaded?
 - **Meta's limits:**
-  - the per-day messaging limit (250 / 1K / 10K / 100K): where to read it from
+  - the per-day messaging limit (250 / 2K / 10K / 100K): where to read it from
     the API now that it's per business portfolio;
   - the error codes for "limit reached" and for Meta's per-user marketing cap
     (131049).
@@ -837,9 +837,102 @@ Read Meta's docs and try on the dev test number:
     Discord user who shares no server with it, a Slack user outside the
     workspace.
 
-Write the results here before phase 1.
+#### Phase 0 results (2026-12-09, from the docs; live tries still to do)
+
+Meta's developer docs moved to
+`developers.facebook.com/documentation/business-messaging/whatsapp/…` (any
+page reads as Markdown with `.md`).
+
+- **Template headers at send time:** `{ type: "header", parameters: [{ type:
+  "image" | "video" | "document", <type>: { id } | { link } }] }`; a
+  document also takes `filename`. Meta recommends `id`. A `link` must be
+  public and is cached 10 minutes. A media id lasts **30 days**, belongs to
+  the number it was uploaded on, and nothing forbids reusing it for many
+  customers: a run uploads once.
+- **Header samples:** `POST /<APP_ID>/uploads` (`file_name`, `file_length`,
+  `file_type`), then `POST /upload:<session>` with `Authorization: OAuth
+  <token>` and `file_offset: 0`, giving `{ h }` for `example.header_handle`.
+  Only pdf, jpeg, png and mp4. The docs name "a user access token" and
+  "your app's id"; which app and whether an Embedded Signup business token
+  works isn't documented. **Live try:** META_APP_ID with the channel's
+  token on the dev test number; for pasted tokens, the app from
+  `debug_token`. If a token can't upload, the editor says to make the
+  template in WhatsApp Manager and Sync.
+- **Messaging limit:** per business portfolio since 2025-10-07. Tiers 250,
+  **2,000** (the 1K tier is gone), 10,000, 100,000, unlimited; it counts
+  unique customers reached **outside** the window in a moving 24 hours.
+  Read `GET /<phone-number-id>?fields=whatsapp_business_manager_messaging_limit`
+  (`"TIER_250"`…). No error code is documented for "limit reached": the
+  estimate checks the tier before sending, and a run treats 131048 (quality
+  limit) and 130429 (rate) as stops, retrying 130429 later.
+- **131049:** a marketing template not delivered for Meta's per-user cap.
+  Not retried in the run; the recipient is marked failed with the reason
+  (Meta says wait 24 hours). Marketing sent **inside** the window doesn't
+  count toward that cap. From March 2027 it becomes 131066.
+- **Opt-out:** the `user_preferences` webhook field sends `{ wa_id, value:
+  "stop" | "resume", category: "marketing_messages" }`; the app has to tick
+  it in WhatsApp → Configuration (Ganju's app, and owners' own apps: the
+  docs say how). A template sent to someone who stopped fails with 131050
+  ("do not retry"). A quick reply tap arrives as `type: "button"`, `button:
+  { payload, text }`, with `context.id` the template's message id. The
+  webhook today reads `interactive.button_reply` only, so `button` is new.
+- **US numbers:** Meta doesn't deliver Marketing templates to +1 US numbers
+  (no error code given). Counted as skipped ("US number, marketing") in the
+  estimate; a 1 + US area code check, since Canada shares +1.
+- **Variables:** a body can't start or end with one; too many for the text
+  length is rejected ("Parameters words ratio exceeds limit", no number);
+  no `#`, `$` or `%` in parameters. A value's maximum length isn't
+  documented (the body with values is 1,024 at most, error 132005).
+  `cleanWhatsappTemplateParam` already removes line breaks and tabs, so a
+  rotating row's text goes in as one line: the rotating template's fixed
+  text has to read well with a long `{{2}}` in the middle.
+- **Prices (changed 2026-10-01):**
+  - per delivered message, by market and category; rate cards in CSV or
+    PDF in 16 currencies (USD and COP among them); rates change only on
+    the 1st of a quarter, with a month's notice (next: 2027-01-01, with
+    higher Colombian utility and service rates);
+  - **service messages (free-form inside the window) are charged again**,
+    after 1,000 free per number a month; without a payment method the
+    rest aren't delivered;
+  - Utility templates inside the window are charged again; Marketing is
+    always charged;
+  - only free: the 7-day window after a Click-to-WhatsApp ad.
+
+  So the estimate prices both routes: "message" at the service rate (noting
+  the monthly free 1,000, which Ganju can't see used up) and "template" at
+  the marketing rate. The rate table stores the card's date and currency
+  (USD); it is updated each quarter.
+- **Media limits:** WhatsApp image JPEG/PNG 5 MB (4096 px per edge at most),
+  video MP4/3GP 16 MB (H.264 + AAC), document 100 MB; caption 1,024.
+  Telegram uploads 10 MB for photos and 50 MB for the rest, caption 1,024.
+  Discord 20 MiB a file, 25 MiB a request, 2,000 characters. Slack has no
+  documented byte limit (the help center says 1 GB). The picker allows what
+  every chosen platform takes: in practice WhatsApp's.
+- **Can't reach the customer:**
+  - Telegram: bots can't start chats, so only people who wrote are reached
+    (already the audience). A block is a 403 whose description names it;
+    the `my_chat_member` update also tells. Limits: 1 message a second per
+    chat, about 30 a second in all; a 429 gives `retry_after`.
+  - Slack: `conversations.open` fails with `user_not_found`,
+    `user_disabled` or `user_not_visible`; `chat.postMessage` with
+    `channel_not_found` or `messages_tab_disabled`. 1 message a second per
+    channel, several hundred a minute per workspace; 429 with
+    `Retry-After`.
+  - Discord: 50007 ("cannot send messages to this user") and 50278 (no
+    shared server); 40003 for opening DMs too fast. **Discord's developer
+    policy forbids unsolicited bulk DMs** and warns bots that open many DMs
+    get rate limited or blocked; 10,000 invalid requests (401/403/429) in
+    10 minutes ban the IP for a while. **Decided (owner, 2026-12-09):**
+    Discord can be picked only with a table audience (an opt-in list),
+    sent slowly; "Everyone who wrote" leaves Discord out.
 
 ### Phase 1: media headers in the template editor
+
+Built 2026-12-09, not verified live yet (needs migration 0108 and a fresh dev
+token). The header's file is stored in `channel_whatsapp_template.header_resource_id`;
+the sample goes to the app `debug_token` names for the channel's token. Media
+templates stay unsendable until phase 2. A new Marketing template gets the
+stop quick reply when its category is picked.
 
 - **The header** becomes `{ format: TEXT | IMAGE | VIDEO | DOCUMENT, text?,
   resourceId? }`. A plain string still means TEXT, so existing templates don't
@@ -858,6 +951,17 @@ Write the results here before phase 1.
   templates made in WhatsApp Manager show it too.
 
 ### Phase 2: media in one-customer sends
+
+Built 2026-12-09, not verified live yet. `sendToParticipant` takes `media` ({
+resourceId } or { uri }) and a `mediaSender` from `@ganju/containers`
+(`createChannelMediaSender`), which reads R2 and sends through the container;
+WhatsApp uploads once per number and run (`/whatsapp/upload`) and reuses the
+id. A template with a media header uses the file given, or the one it was
+made with (`header_resource_id`). Open to `ctx.channels.send({ media })`,
+triggers' `customer.media` (a uri or `{{file_column}}`), the trigger test
+send and the inbox reply. SDK 0.0.14, CLI 0.0.32, utils 0.0.29 (not
+published). The trigger dialog has no file picker yet: JSON and the
+Assistant only.
 
 - **`sendToParticipant`** takes `media: { resourceId }` (optional, with or
   without text):
@@ -880,6 +984,32 @@ Write the results here before phase 1.
 
 ### Phase 3: opt-out
 
+Live on dev 2026-12-09: "Baja" from the owner's phone set the opt-out and
+got the fixed line (in English: fixed, the word now gives the language); a
+Marketing template was then refused and a Utility one delivered. The first
+"BAJA" never reached Ganju (Meta didn't deliver it). Meta apps "Templates
+test" and Ganju subscribed to `user_preferences`. The image template
+`qa_menu_imagen_1209` was approved and sent with its own file.
+Then "ALTA" cleared the opt-out and got the Spanish confirmation. Phase 3
+done.
+
+Built 2026-12-09. The words
+are STOP, BAJA, NO MAS, UNSUBSCRIBE and the stop button's text in each
+language (the whole message only); START or ALTA takes it back, and only
+from someone who had stopped. A WhatsApp `button` message (any template
+quick reply) now reaches the bot as its text. The owner's switch is in the
+conversation panel (`PUT …/participant/:id/marketing`). `sendToParticipant`
+refuses a Marketing template to someone who stopped; Utility still goes.
+Meta apps need the `user_preferences` webhook field ticked (Ganju's app and
+owners' own).
+
+Phase 2, live on dev 2026-12-09: the header sample uploads with the channel's
+own token (template `qa_menu_imagen_1209` created, waiting for Meta); files
+inside the window reached WhatsApp (fixed file, and a row's file column) and
+Telegram with their captions; Meta's `jaspers_market_image_cta_v1` went out
+with a Knowledge image as header, and without `media` it is refused in words.
+Table `qa_media` on nemo is the test table.
+
 - **Storage:** `channel_participant.marketing_opt_out_at` (migration
   generated, not run).
 - **Set by:**
@@ -896,6 +1026,28 @@ Write the results here before phase 1.
   templates skip the customer.
 
 ### Phase 4: broadcasts, server side
+
+Live on dev 2026-12-09 (nemo, tables `qa_difusion` and `qa_frases`, the
+owner's WhatsApp and Telegram): the estimate (2 messages, 1 id not on the
+channels, a filtered row left out, Colombia at $0.0008, TIER_2K read from
+Meta); "send now" with a photo to both, WhatsApp receipts moving it to
+delivered; a daily rotating broadcast fired by the minute cron (late by 4
+minutes: a new cron takes a few minutes to start on Cloudflare) with Frase 1,
+"send now" with Frase 2, a canceled run with Frase 3 (nothing sent); off, on
+(next run tomorrow, from then) and off again. A canceled run still moves the
+rotation on. Engine and endpoints: Engine in
+`apps/api/src/utils/broadcasts.ts`, endpoints in `controllers/broadcast`,
+shapes and routing in `packages/utils/src/broadcasts.ts`, Meta's USD list
+rates (card of 2026-10-01; the 2027-01-01 card changes Colombia, India and
+Indonesia) in `whatsappRates.ts`. Differences from the plan below:
+- Rotating content orders by `id` or a unique column, so "the next row" is
+  exact.
+- "Send now" on a saved broadcast starts a run at once; the schedule goes on.
+- Team numbers aren't left out of "everyone" yet.
+- The estimate also lists WhatsApp channels whose template can't carry the
+  content (`templateMismatch`).
+- Meta's tier names are read as TIER_250, TIER_1K, TIER_2K, TIER_10K,
+  TIER_100K, TIER_UNLIMITED; an unknown one counts as no limit.
 
 - **Tables** (one migration, generated, not run):
   - `broadcast`, what to send and when:
@@ -974,7 +1126,58 @@ Write the results here before phase 1.
   rate card, with the date it was read. The country comes from the
   customer's phone prefix. The estimate is only shown, never billed.
 
+#### Review fixes (2026-12-09, deployed to dev)
+
+Checked on dev without a run (nemo's 5 were used): a "once" in the past is
+refused, a future one arms, off/on keeps its time, an edit while off leaves
+it unarmed; "Send now" and a new "now" broadcast are refused at the daily
+limit; in the test chat "No más" and "Stop" went to the bot as normal
+messages, the stop button's text opted out and "ALTA" took it back. Still to
+run live (2026-12-10, with the scheduled checks): the queue start, "Send now"
+refused while sending, cancel mid-send and the counts after receipts. Left
+on dev: the broadcast "QA una vez (editada)", off.
+
+From a code review of phases 3 to 5:
+- A "once" is armed only while its time is ahead, so editing one that went
+  out, or turning it off and on, can't send it again; editing a "now" one
+  never sends. The tick keeps the 6-hour catch-up.
+- The daily limit counts runs that sent (sending, done, canceled) over 23.5
+  hours, so a daily broadcast's own run from yesterday doesn't count; a run
+  refused for the limit emails but doesn't count toward turning it off.
+- Opt-out: "no más" is no longer a stop word; a typed STOP or BAJA counts
+  only from a customer sent a broadcast or a template in the last 30 days;
+  the stop button's text always counts.
+- A run is opened in the request or the tick (`createRun`) and filled by the
+  queue (a `start` job, safe to repeat); batches go out 100 queue messages a
+  call. "Send now" is refused while a run of that broadcast is sending.
+- Each recipient is taken (queued → sending) right before its send, so a
+  cancel or a batch delivered twice sends nothing more; a recipient an
+  earlier attempt left "sending" fails as "may have arrived" and isn't
+  resent.
+- On its third attempt a failing job marks what it carried failed
+  (`abandonRun`, `abandonBatch`); the minute's tick also ends runs still
+  sending after 3 hours. No dead-letter queue.
+- Counts are computed and written in one statement, and Meta's receipts
+  refresh them (`applyBroadcastStatuses`).
+
 ### Phase 5: the dashboard (en and es)
+
+Checked on dev 2026-12-09 in Chrome: the list, a report (a canceled run's
+recipients), and a new broadcast filled in the form (table `qa_difusion`
+with `activo = true`, a message, the image template with the customer's name,
+every day at 08:00) up to the review (2 messages, 1 not a customer,
+Colombia US$0.0008, first run Thursday 8:00 Bogotá); not saved. Fixed after:
+the switch says On/Off, chats counted in singular too, "No template" shows,
+a template's variables start as the name then the text, the report names
+each recipient's channel and the table id that matched no customer. A
+"Broadcasts" /
+"Difusiones" button in the Channels header (hidden from support) opens a
+dialog (`channels/broadcasts.tsx`): the list, the form, the review with the
+estimate before anything is saved, and each run's report. Differences from
+the plan below: a dialog instead of a tab (broadcasts span channels, the
+panel is per channel); conditions on a table audience are "column is value"
+(up to 3), not the Rows tab's full filters; "Once" takes the browser's time
+and the review shows it in the project's zone; no per-platform preview yet.
 
 - **Where:** a "Broadcasts" / "Difusiones" tab on the Channels page, hidden
   from members.
@@ -1016,6 +1219,42 @@ Write the results here before phase 1.
 
 ### Phase 6: docs and verify
 
+Done 2026-12-09: docs page Channels → Broadcasts / Difusiones (en/es, in
+the docs menu), the WhatsApp page's cost paragraph (service messages charged
+since 2026-10-01) and a link to it, DATA_MODEL (broadcast tables, opt-out,
+template header file) and ABUSE (broadcast spam). Checked on dev without
+sending: an estimate to "everyone" on all four channels (3 messages, 1
+template to a Colombian customer outside the window, Discord skipped, the
++1 test number skipped for a Marketing template, US$0.0133, the template's
+image header flagged with no file), and the same with the owner opted out
+(skipped as opted_out). Live checks 2026-12-09, afternoon: a PDF to WhatsApp and Telegram through
+the trigger test send (no run used) arrived on both. A broadcast run with an
+older PDF failed for both customers: its row was there but its stored copy
+was gone on dev, so the "file deleted" case showed runs only failed per
+customer. Fixed after: a run whose file is missing (row or stored copy) fails
+before sending, with the admins' email, and the review warns
+(`fileMissing`). Knowledge didn't take MP4 at all, so a video could never be
+sent: `video/mp4` is now uploadable (stored, not indexed). The pickers asked
+for 100 items where the endpoint allows 50, so they always showed none:
+fixed, with a `media` filter on the server. After the deploy (still 2026-12-09): an MP4 recorded in Chrome (H.264,
+160 KB) uploaded to Knowledge and sent by the test send: Telegram got it;
+WhatsApp took the send and then reported 131053 "Media upload error" (a
+Chrome MediaRecorder MP4 is fragmented, which WhatsApp's processing rejects).
+The WhatsApp video path waits for a normal MP4 (from a phone) in nemo's
+Knowledge; the review flags the PDF whose
+stored copy is gone (fileMissing) and previews the rotation's first row;
+table qa_archivos made (PDF, video, image). Left for after 15:25 UTC on
+2026-12-10, when nemo's 5 runs free up, and the deploy: upload a short MP4
+(recorded in Chrome from a canvas, H.264), a table qa_archivos with rows for
+the PDF ("Documento de prueba", resource://qa-difusion/documento-prueba.pdf),
+the video and an image, and a rotating broadcast through it (video, PDF,
+image, a row added mid-way, the restart), plus one with a deleted file (a
+failed run and the email). A template paused by Meta can't be caused on
+demand: covered by the send's status check. Earlier list, still to check with sends (the project's 5 a day were
+mostly used): a video and a document, the rotation restart at the end and a
+row added mid-way, a deleted file (failed run and email), a template paused
+by Meta, and prod on Girardot with the owner's OK.
+
 - Docs page in en and es: broadcasts, templates with media, opt-out, Meta's
   costs and limits. Update the template and channel docs, and DATA_MODEL.
 - **On dev:**
@@ -1037,6 +1276,36 @@ Write the results here before phase 1.
   owner's OK.
 
 ### Phase 7: the assistant
+
+Built 2026-12-09, not deployed or measured yet. A `broadcasts` builder tool
+(`builder/broadcastItems.ts`): list, estimate and test (to the owner's own
+linked chats only) now; create, edit, turn and remove staged as undoable
+change-set items (area `broadcasts`). A staged broadcast always has a
+schedule: sending now to customers stays the owner's button. The overview
+lists the project's channels (the test chat as "reaches only the owner") and
+broadcasts. The prompt has a Broadcasts section with the rule below, and the
+Data section sends clock-based customer messages to it. Eval cases in
+builder-requests.json: phrase-every-morning, order-ready-stays-trigger,
+promos-opt-in, with eval templates `test-chat` and `orders-chat` (the test
+chat opened with one message). Saving moved to `utils/broadcasts.ts`
+(saveBroadcast, setBroadcastEnabled, testBroadcast), used by the dashboard
+too. Docs: the Assistant page (en/es).
+
+First eval on dev 2026-12-09 (scripts/golden/builder-broadcasts-server.json,
+68 credits): order-ready-stays-trigger passed (a trigger, no broadcast);
+promos-opt-in built the list, the join and leave actions and a weekly
+broadcast to the list, but the judge didn't see it (the eval's project
+snapshot had no broadcasts); phrase-every-morning built the table of phrases
+but no broadcast, waiting for a WhatsApp channel instead of the test chat.
+Fixed after: broadcasts in the eval's snapshot, the owner briefs say the test
+chat is their only channel for now, the promos rubric takes a rotating promos
+table too, and the prompt says Meta and templates only for WhatsApp, never
+{{1}} to the owner, and when to use the test chat. Re-run after deploy
+(scripts/golden/builder-broadcasts-server-2.json, 36.7 credits): both pass
+(a rotating daily broadcast with no actions; the opt-in list, join and
+leave actions and a Friday broadcast to the list). The assistant's test send
+failed on the test chat (it wasn't counted as the owner's own chat): fixed
+after.
 
 - **Builder tools** to list, create, edit, turn on or off and test a
   broadcast, through the same endpoints. Saved as an undoable change set

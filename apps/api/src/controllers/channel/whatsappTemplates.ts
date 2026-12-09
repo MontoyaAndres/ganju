@@ -12,7 +12,10 @@ import {
 } from '../../utils/whatsappTemplates';
 
 import type { WhatsappChannelCredentials } from '@ganju/db';
-import type { WhatsappTemplateDraft } from '@ganju/utils';
+import type {
+  WhatsappTemplateDraft,
+  WhatsappTemplateHeaderFile
+} from '@ganju/utils';
 import type { AppEnv } from '../../types';
 
 // A WhatsApp channel's message templates, from its settings: list, sync
@@ -22,12 +25,22 @@ import type { AppEnv } from '../../types';
 
 type TemplateRow = typeof db.schema.channelWhatsappTemplate.$inferSelect;
 
+// The project file a media header was made with, as the editor shows it.
+interface HeaderResource {
+  id: string;
+  title: string;
+  mimeType: string;
+}
+
 // Why templates can't be read right now: no business account known, a
 // token without whatsapp_business_management, an expired token, or another
 // refusal from Meta.
 type Access = 'ok' | 'no_account' | 'account' | 'permission' | 'token' | 'meta';
 
-const templateView = (row: TemplateRow) => {
+const templateView = (
+  row: TemplateRow,
+  headerResource: HeaderResource | null = null
+) => {
   const content = utils.whatsappTemplateContent(row.components);
   return {
     id: row.id,
@@ -42,6 +55,7 @@ const templateView = (row: TemplateRow) => {
       ? (row.variableLabels as unknown[]).map(l => String(l ?? ''))
       : [],
     variableCount: utils.whatsappTemplateVariableCount(content.body),
+    headerResource,
     // Ganju fills body variables only.
     sendable: utils.whatsappTemplateSendable(row.components),
     syncedAt: row.syncedAt
@@ -77,6 +91,9 @@ const notFound = (c: Context<AppEnv>) =>
   c.json({ error: 'WhatsApp channel not found' }, 404);
 
 const metaError = (c: Context<AppEnv>, error: unknown) => {
+  if (error instanceof HeaderProblem) {
+    return c.json({ error: error.message }, 400);
+  }
   if (error instanceof db.whatsappTemplates.WhatsappTemplateError) {
     return c.json(
       { error: error.message, reason: error.reason },
@@ -88,12 +105,20 @@ const metaError = (c: Context<AppEnv>, error: unknown) => {
 
 const cached = async (loaded: Loaded) => {
   const table = db.schema.channelWhatsappTemplate;
-  const rows = await loaded.executor
-    .select()
+  const resource = db.schema.artifactResource;
+  return loaded.executor
+    .select({
+      row: table,
+      headerResource: {
+        id: resource.id,
+        title: resource.title,
+        mimeType: resource.mimeType
+      }
+    })
     .from(table)
+    .leftJoin(resource, eq(resource.id, table.headerResourceId))
     .where(eq(table.channelId, loaded.channel.id))
     .orderBy(asc(table.name), asc(table.language));
-  return rows;
 };
 
 const state = async (
@@ -107,9 +132,11 @@ const state = async (
     // null: not checked by this request.
     access,
     error,
-    templates: rows.map(templateView),
+    templates: rows.map(({ row, headerResource }) =>
+      templateView(row, headerResource)
+    ),
     syncedAt: rows.reduce<Date | null>(
-      (latest, row) =>
+      (latest, { row }) =>
         !latest || row.syncedAt > latest ? row.syncedAt : latest,
       null
     )
@@ -207,11 +234,87 @@ const sync = async (c: Context<AppEnv>) => {
   }
 };
 
-const checked = (draft: WhatsappTemplateDraft) => {
-  const issues = utils.checkWhatsappTemplate(draft);
+const checked = (
+  draft: WhatsappTemplateDraft,
+  headerFile?: WhatsappTemplateHeaderFile | null
+) => {
+  const issues = utils.checkWhatsappTemplate(draft, headerFile);
   return issues.length > 0
     ? issues.map(utils.whatsappTemplateIssueText).join(' ')
     : null;
+};
+
+class HeaderProblem extends Error {}
+
+/**
+ * A media header's file, uploaded to Meta as the template's sample: its
+ * handle, and the resource to store. Text headers need neither. Throws a
+ * HeaderProblem the owner can fix.
+ */
+const headerSample = async (
+  c: Context<AppEnv>,
+  loaded: Loaded,
+  draft: WhatsappTemplateDraft
+): Promise<{
+  handle?: string;
+  resource: HeaderResource | null;
+}> => {
+  const header = utils.whatsappTemplateHeaderOf(draft.header);
+  if (header.format === 'TEXT') return { resource: null };
+  const problem = checked(draft);
+  if (problem) throw new HeaderProblem(problem);
+  const table = db.schema.artifactResource;
+  const [resource] = await loaded.executor
+    .select()
+    .from(table)
+    .where(
+      and(
+        eq(table.id, header.resourceId!),
+        eq(table.artifactId, loaded.channel.artifactId)
+      )
+    )
+    .limit(1);
+  if (!resource) {
+    throw new HeaderProblem("The header's file isn't in this project.");
+  }
+  const fileProblem = checked(draft, {
+    mimeType: resource.mimeType,
+    size: resource.size ?? null
+  });
+  if (fileProblem) throw new HeaderProblem(fileProblem);
+  const object = resource.fileKey
+    ? await c.env.STORAGE_BUCKET.get(resource.fileKey)
+    : null;
+  if (!object) {
+    throw new HeaderProblem(
+      "The header's file has no stored copy to send to Meta; upload it again in Knowledge."
+    );
+  }
+  const media = utils.WHATSAPP_TEMPLATE_MEDIA[header.format];
+  if (object.size > media.maxBytes) {
+    throw new HeaderProblem(
+      utils.whatsappTemplateIssueText({ code: 'header_media_large' })
+    );
+  }
+  const { readable, writable } = new FixedLengthStream(object.size);
+  c.executionCtx.waitUntil(object.body.pipeTo(writable).catch(() => {}));
+  const handle = await db.whatsappTemplates.uploadTemplateSample(
+    loaded.credentials,
+    {
+      name: resource.fileName || resource.title || 'sample',
+      type: resource.mimeType.split(';')[0].trim().toLowerCase(),
+      length: object.size,
+      body: readable
+    }
+  );
+  return {
+    handle,
+    resource: {
+      id: resource.id,
+      title: resource.title,
+      mimeType: resource.mimeType
+    }
+  };
 };
 
 const labelsOf = (labels: string[] | undefined, body: string) =>
@@ -229,8 +332,9 @@ const create = async (c: Context<AppEnv>) => {
   const problem = checked(input);
   if (problem) return c.json({ error: problem }, 400);
   await ensureAccount(c, loaded);
-  const components = utils.whatsappTemplateComponents(input);
   try {
+    const sample = await headerSample(c, loaded, input);
+    const components = utils.whatsappTemplateComponents(input, sample.handle);
     const made = await db.whatsappTemplates.createWhatsappTemplate(
       loaded.credentials,
       {
@@ -248,6 +352,7 @@ const create = async (c: Context<AppEnv>) => {
       rejectedReason: null,
       components,
       variableLabels: labelsOf(input.labels, input.body),
+      headerResourceId: sample.resource?.id ?? null,
       syncedAt: new Date()
     };
     const [row] = await loaded.executor
@@ -263,7 +368,7 @@ const create = async (c: Context<AppEnv>) => {
         set: values
       })
       .returning();
-    return c.json(templateView(row));
+    return c.json(templateView(row, sample.resource));
   } catch (error) {
     return metaError(c, error);
   }
@@ -303,12 +408,13 @@ const update = async (c: Context<AppEnv>) => {
   );
   const problem = checked({ ...input, name: row.name, language: row.language });
   if (problem) return c.json({ error: problem }, 400);
-  const components = utils.whatsappTemplateComponents({
-    ...input,
-    name: row.name,
-    language: row.language
-  });
+  const draft = { ...input, name: row.name, language: row.language };
+  let sample: Awaited<ReturnType<typeof headerSample>>;
+  let components: Record<string, unknown>[];
   try {
+    // Meta wants the sample again on every edit of a media header.
+    sample = await headerSample(c, loaded, draft);
+    components = utils.whatsappTemplateComponents(draft, sample.handle);
     await db.whatsappTemplates.editWhatsappTemplate(
       loaded.credentials,
       row.templateId,
@@ -323,6 +429,7 @@ const update = async (c: Context<AppEnv>) => {
       category: input.category,
       components,
       variableLabels: labelsOf(input.labels, input.body),
+      headerResourceId: sample.resource?.id ?? null,
       // An edit goes back to Meta's review.
       status: 'PENDING',
       rejectedReason: null,
@@ -330,7 +437,7 @@ const update = async (c: Context<AppEnv>) => {
     })
     .where(eq(db.schema.channelWhatsappTemplate.id, row.id))
     .returning();
-  return c.json(templateView(updated));
+  return c.json(templateView(updated, sample.resource));
 };
 
 /** Deletes this template, in this language, in Meta. */
