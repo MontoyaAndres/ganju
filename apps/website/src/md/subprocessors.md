@@ -1,6 +1,6 @@
 # Subprocessors
 
-**Last updated: November 25, 2026**
+**Last updated: December 9, 2026**
 
 A subprocessor is a company we use to deliver the hosted Ganju service that may
 handle personal data on our behalf. This page is the authoritative list. It's part of
@@ -53,10 +53,11 @@ never connect them, they never see anything of yours.
 | --- | --- | --- |
 | **Google LLC** (shared model) | Running channel replies on Ganju's shared model, the default | Conversation history, system prompt, tool definitions and results, retrieved chunks |
 | **Google LLC** (Gemini API) | Turning on **Read photos and documents** on a channel | The photos and documents customers send on that channel |
+| **Google LLC** (Gemini API) | A customer sending a voice note to a channel, unless your own Google or OpenAI key transcribes it | The audio of the voice note |
 | **Anthropic, PBC** | Adding an Anthropic model key | The same turn content, on your own account |
-| **OpenAI, L.L.C.** | Adding an OpenAI or OpenAI-compatible model key | The same turn content, on your own account |
+| **OpenAI, L.L.C.** | Adding an OpenAI or OpenAI-compatible model key | The same turn content, and customers' voice notes for transcription, on your own account |
 | **Tavily** | Installing the web-search or web-extract tools | Your search queries and target URLs |
-| **Telegram**, **Slack**, **Meta (WhatsApp)**, **Discord** | Connecting a channel on that platform | Messages to and from your bot, participant identifiers |
+| **Telegram**, **Slack**, **Meta (WhatsApp, Instagram, Messenger)**, **Discord**, **TikTok** | Connecting a channel on that platform | Messages to and from your bot, participant identifiers |
 | **Google**, **Microsoft**, **Slack**, **Cal.com** | Connecting an account so tools can act on it | Whatever each tool request sends and returns |
 | Any **remote MCP server** you connect via `mcp-proxy` | Installing that server | Whatever your tools send it |
 | Any **HTTP endpoint** you configure via `http-endpoint` | Installing that tool | Whatever your tools send it |

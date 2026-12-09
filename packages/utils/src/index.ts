@@ -125,6 +125,8 @@ import {
   verifyContainmentToken
 } from './containmentToken';
 import type { ContainmentTokenPayload } from './containmentToken';
+import { parseMetaSignedRequest } from './metaSignedRequest';
+import type { MetaSignedRequest } from './metaSignedRequest';
 import { oauthProviders } from './oauthProviders';
 import type { OAuthProviderConfig } from './oauthProviders';
 import { resolveAttachment } from './attachment';
@@ -610,6 +612,7 @@ export const utils = {
   slackChannelProblem,
   DISCORD_TOKEN_PROBLEM,
   readChannelProblem,
+  parseMetaSignedRequest,
   parseHandoffArgs,
   TEAM_NUMBERS_MAX,
   resolveOwnTeamNumbers,
@@ -883,6 +886,7 @@ export const utils = {
 };
 
 export type {
+  MetaSignedRequest,
   ConversationOrigin,
   ChatPerson,
   ChannelProblem,

@@ -12,6 +12,7 @@ import { ChannelController } from './channel';
 import { WhatsappTemplateController } from './channel/whatsappTemplates';
 import { BroadcastController } from './broadcast';
 import { WhatsappSignupController } from './channel/whatsappSignup';
+import { MetaCallbackController } from './channel/metaCallbacks';
 import { GoogleDriveController } from './googleDrive';
 import { GoogleCalendarController } from './googleCalendar';
 import { CalcomController } from './calcom';
@@ -55,6 +56,7 @@ export {
   WhatsappTemplateController,
   BroadcastController,
   WhatsappSignupController,
+  MetaCallbackController,
   GoogleDriveController,
   GoogleCalendarController,
   CalcomController,

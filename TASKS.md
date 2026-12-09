@@ -1451,9 +1451,17 @@ tried (see the end).
   - `instagram_business_basic`, `instagram_business_manage_messages`,
     `instagram_business_manage_comments`;
   - `pages_messaging`, `pages_show_list`, `pages_manage_metadata`.
-- **Meta's callbacks:** the app has no deauthorize or data deletion
-  callback today. Check what App Review asks for these products (a callback
-  URL, or the privacy page's instructions).
+- **Meta's callbacks:** built 2026-12-09, not yet set in Meta's app
+  dashboard:
+  - `POST /meta/deauthorize` and `POST /meta/data-deletion`, both verified
+    by the `signed_request`, with the status page at
+    `GET /meta/data-deletion/:code`;
+  - Ganju keeps nothing keyed by the Meta user id, so both check the tokens
+    of the channels connected through Ganju's app with `debug_token`. A
+    revoked one flags its channel, and a deletion request also removes it;
+  - when Instagram Login exists, match its user id to the channel directly.
+
+  The privacy policy says what happens.
 
   Ask whether to add them to the App Review now open or start a second one
   after it, so the current approval isn't delayed.

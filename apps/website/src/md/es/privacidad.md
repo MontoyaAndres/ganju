@@ -1,6 +1,6 @@
 # Política de Privacidad y Tratamiento de Datos Personales
 
-**Última actualización: 3 de diciembre de 2026 · Vigente desde: 3 de diciembre de 2026**
+**Última actualización: 9 de diciembre de 2026 · Vigente desde: 9 de diciembre de 2026**
 
 Esta política explica qué datos recoge Ganju cuando usas el servicio alojado en
 `ganju.ai`, `app.ganju.ai`, `api.ganju.ai` y `mcp.ganju.ai`, para qué los usamos,
@@ -103,7 +103,7 @@ Todo lo que cargas en un proyecto para que tu asistente lo use:
   OneDrive. Guardamos los bytes del archivo, el texto extraído, el título, el URI, el
   tipo MIME, el tamaño y la configuración de rastreo o sincronización.
 - **Fragmentos y embeddings** — los recursos indexables se dividen en fragmentos; el
-  texto de cada uno y su vector de 3.072 dimensiones se guardan en Postgres con
+  texto de cada uno y su vector de 1.536 dimensiones se guardan en Postgres con
   `pgvector` para que la búsqueda funcione.
 - **Prompts** — títulos, descripciones, plantillas de mensajes y esquemas de entrada.
 - **Herramientas** — cuáles tiene instaladas un asistente y su configuración,
@@ -135,7 +135,8 @@ asistentes, registramos:
 
 ### Tráfico de canales de chat
 
-Para cada canal de Telegram, Slack, WhatsApp o Discord que conectes:
+Para cada canal de Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger o TikTok que conectes (Instagram, Messenger y TikTok a
+medida que estén disponibles en Ganju):
 
 - Conversaciones (el identificador externo del chat, un título y si es un mensaje
   directo, un grupo o un canal)
@@ -145,6 +146,9 @@ Para cada canal de Telegram, Slack, WhatsApp o Discord que conectes:
   hablan al bot, y el vínculo con una cuenta de Ganju si esa persona decidió
   vincularla
 - Un desglose por respuesta de qué herramientas, prompts y recursos usó cada turno
+- El texto de cada nota de voz que envía un cliente, transcrita para que el bot
+  pueda responderla. El audio se descarga de la plataforma para transcribirlo y no
+  se guarda
 
 ### Registros de operación
 
@@ -211,6 +215,14 @@ Qué modelo lo recibe depende de tu configuración:
 - **Tu propio modelo** — en los planes pagos puedes agregar una llave de Anthropic,
   OpenAI, Google o cualquier endpoint compatible con OpenAI. Esas solicitudes van al
   proveedor bajo tu propia cuenta y sus términos.
+
+### Notas de voz
+
+Cuando un cliente le envía una nota de voz a uno de tus bots, el audio se envía para
+transcribirlo: a la **API de Gemini de Google** con nuestra llave o, cuando el
+proveedor de tu propio modelo acepta audio (Google u OpenAI), con tu llave, y la
+nuestra como respaldo si la tuya falla. La transcripción se guarda como el mensaje
+de ese cliente; el audio no se guarda.
 
 ### Clientes MCP
 
@@ -367,7 +379,7 @@ los requisitos de Uso Limitado.**
 
 ## Canales de chat y sus usuarios finales
 
-Si construyes un bot de Telegram, Slack, WhatsApp o Discord sobre Ganju, **habrá
+Si construyes un bot de Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger o TikTok sobre Ganju, **habrá
 personas que le escriban y nosotros guardaremos lo que digan** — el contenido de los
 mensajes, su identificador y nombre visible en la plataforma, y los metadatos ya
 descritos — por cuenta de tu organización.
@@ -394,11 +406,11 @@ contenido.
 | --- | --- | --- |
 | **Cloudflare** | Todo el tráfico; archivos cargados (R2); trabajos en cola; contenedores; enrutamiento de correo transaccional | Alojamiento y entrega de toda la plataforma |
 | **Neon** (Postgres sobre AWS, `us-east-1`) | La base de datos principal: cuentas, espacios de trabajo, contenido, fragmentos, embeddings y registros | Nuestro sistema de registro |
-| **Google** (API de Gemini) | Texto de recursos y consultas de búsqueda; contenido de chat cuando se usa el modelo compartido | Embeddings y modelo compartido por defecto |
+| **Google** (API de Gemini) | Texto de recursos y consultas de búsqueda; contenido de chat cuando se usa el modelo compartido; notas de voz de los clientes | Embeddings, modelo compartido por defecto y transcripción de notas de voz |
 | **Anthropic**, **OpenAI** o un endpoint compatible | Contenido de chat | Solo cuando configuras tu propio modelo |
 | **Polar** (Polar Software, Inc.) | Nombre, correo, datos de facturación, medio de pago, conteos de consumo | Comercializador registrado: pagos, suscripciones e impuestos sobre las ventas |
 | **Tavily** | Tus consultas de búsqueda y URL objetivo | Solo si instalas las herramientas de búsqueda web |
-| **Telegram**, **Slack**, **Meta (WhatsApp)**, **Discord** | Mensajes hacia y desde tu bot | Solo para los canales que conectes |
+| **Telegram**, **Slack**, **Meta (WhatsApp, Instagram, Messenger)**, **Discord**, **TikTok** | Mensajes hacia y desde tu bot | Solo para los canales que conectes |
 | **Google**, **Microsoft**, **Slack**, **Cal.com** | Las solicitudes que hagan tus herramientas | Solo para las cuentas que conectes |
 | **GitHub**, **Google** | Tu identidad al iniciar sesión | Inicio de sesión social |
 | Cualquier **servidor MCP remoto** o **endpoint HTTP** que configures | Lo que envíen tus herramientas | Tú elegiste el destino |
@@ -535,6 +547,14 @@ La mayoría la puedes ejercer tú mismo, ahora, sin pedirnos nada:
   Antes debes eliminar o transferir las organizaciones de las que eres propietario.
 - **Editar, desconectar o borrar** un perfil, una cuenta conectada, un recurso o un
   canal, desde la página donde vive.
+
+**Si conectaste una cuenta de WhatsApp, Instagram o Facebook a través de Meta** y
+quitas la app de Ganju de tu configuración de Facebook o de tu negocio, Meta nos
+avisa y los canales conectados con ese acceso quedan marcados para sus dueños. Si
+además le pides a Meta que se eliminen tus datos, se elimina el token de acceso que
+Meta le dio a nuestra app, y Meta te muestra un código de confirmación y una página
+de estado. No guardamos datos de tu perfil de Facebook o Instagram aparte de ese
+token.
 
 Para lo demás, envía tu **consulta** o **reclamo** a **hello@ganju.ai**. Atendemos las
 consultas en **10 días hábiles** y los reclamos en **15 días hábiles**, prorrogables

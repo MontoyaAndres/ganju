@@ -20,6 +20,7 @@ import {
   WhatsappTemplateController,
   BroadcastController,
   WhatsappSignupController,
+  MetaCallbackController,
   GoogleDriveController,
   GoogleCalendarController,
   CalcomController,
@@ -235,6 +236,19 @@ app
 
   // Billing webhook (public, verified by the Standard Webhooks headers)
   .post('/billing/webhook', BillingController.webhook)
+
+  // Meta's app callbacks (public, verified by the signed_request)
+  .post(
+    '/meta/deauthorize',
+    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
+    MetaCallbackController.deauthorize
+  )
+  .post(
+    '/meta/data-deletion',
+    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
+    MetaCallbackController.dataDeletion
+  )
+  .get('/meta/data-deletion/:code', MetaCallbackController.dataDeletionStatus)
 
   // The containment link a usage alert carries. Public, because the authority is
   // the signed token and whoever is on call may have no session on the device in

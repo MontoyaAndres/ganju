@@ -1,6 +1,6 @@
 # Subencargados
 
-**Última actualización: 25 de noviembre de 2026**
+**Última actualización: 9 de diciembre de 2026**
 
 Un subencargado es una empresa que usamos para prestar el servicio alojado de Ganju y
 que puede tratar datos personales por cuenta nuestra. Esta página es la lista
@@ -60,10 +60,11 @@ correspondiente. Si nunca los conectas, nunca ven nada tuyo.
 | --- | --- | --- |
 | **Google LLC** (modelo compartido) | Ejecutar respuestas de canal en el modelo compartido de Ganju, la opción por defecto | Historial de conversación, prompt de sistema, definiciones y resultados de herramientas, fragmentos recuperados |
 | **Google LLC** (API de Gemini) | Activar **Leer fotos y documentos** en un canal | Las fotos y documentos que los clientes envían por ese canal |
+| **Google LLC** (API de Gemini) | Que un cliente envíe una nota de voz a un canal, salvo que la transcriba tu propia llave de Google u OpenAI | El audio de la nota de voz |
 | **Anthropic, PBC** | Agregar una llave de modelo de Anthropic | El mismo contenido del turno, en tu propia cuenta |
-| **OpenAI, L.L.C.** | Agregar una llave de modelo de OpenAI o compatible con OpenAI | El mismo contenido del turno, en tu propia cuenta |
+| **OpenAI, L.L.C.** | Agregar una llave de modelo de OpenAI o compatible con OpenAI | El mismo contenido del turno, y las notas de voz de los clientes para transcribirlas, en tu propia cuenta |
 | **Tavily** | Instalar las herramientas de búsqueda o extracción web | Tus consultas de búsqueda y las URL de destino |
-| **Telegram**, **Slack**, **Meta (WhatsApp)**, **Discord** | Conectar un canal en esa plataforma | Mensajes hacia y desde tu bot, identificadores de los participantes |
+| **Telegram**, **Slack**, **Meta (WhatsApp, Instagram, Messenger)**, **Discord**, **TikTok** | Conectar un canal en esa plataforma | Mensajes hacia y desde tu bot, identificadores de los participantes |
 | **Google**, **Microsoft**, **Slack**, **Cal.com** | Conectar una cuenta para que las herramientas actúen sobre ella | Lo que cada solicitud de herramienta envíe y reciba |
 | Cualquier **servidor MCP remoto** que conectes vía `mcp-proxy` | Instalar ese servidor | Lo que tus herramientas le envíen |
 | Cualquier **endpoint HTTP** que configures vía `http-endpoint` | Instalar esa herramienta | Lo que tus herramientas le envíen |

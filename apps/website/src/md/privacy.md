@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated: December 3, 2026 · Effective: December 3, 2026**
+**Last updated: December 9, 2026 · Effective: December 9, 2026**
 
 This policy explains what Ganju collects when you use the hosted service at
 `ganju.ai`, `app.ganju.ai`, `api.ganju.ai`, and `mcp.ganju.ai`, why we collect it,
@@ -98,7 +98,7 @@ Everything you put into a project so your assistant can use it:
   store the file bytes, the extracted text, the title, URI, MIME type, size, and any
   crawl or sync configuration.
 - **Text chunks and embeddings** — embeddable resources are split into chunks; each
-  chunk's text and its 3,072-dimension vector are stored in Postgres with `pgvector`
+  chunk's text and its 1,536-dimension vector are stored in Postgres with `pgvector`
   so search works.
 - **Prompts** — titles, descriptions, message templates, and input schemas.
 - **Tools** — which tools an assistant has installed and their configuration,
@@ -129,7 +129,8 @@ assistants, we record:
 
 ### Chat-channel traffic
 
-For every Telegram, Slack, WhatsApp, or Discord channel you connect:
+For every Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger, or TikTok channel you connect (Instagram, Messenger, and TikTok as
+they become available on Ganju):
 
 - Conversations (the external chat ID, a title, whether it's a DM, group, or channel)
 - **Message content in both directions**, the role of each message, token counts,
@@ -137,6 +138,9 @@ For every Telegram, Slack, WhatsApp, or Discord channel you connect:
 - Participants — the platform user ID and display name of everyone who talks to the
   bot, and a link to a Ganju account if that person chose to link one
 - A per-reply breakdown of which tools, prompts, and resources the turn used
+- The text of each voice note a customer sends, transcribed so the bot can answer
+  it. The audio itself is fetched from the platform to be transcribed and is not
+  stored
 
 ### Operational logs
 
@@ -202,6 +206,14 @@ Which model receives it depends on your setup:
 - **Your own model** — on paid plans you can add a key for Anthropic, OpenAI, Google,
   or any OpenAI-compatible endpoint. Those requests go to that provider under your
   own account and their terms.
+
+### Voice notes
+
+When a customer sends a voice note to one of your bots, the audio is sent to be
+transcribed: to **Google's Gemini API** under our key, or, when your own model's
+provider can take audio (Google or OpenAI), under your key, with ours as the backup
+if your key fails. The transcript is kept as that customer's message; the audio is
+not kept.
 
 ### MCP clients
 
@@ -353,7 +365,7 @@ the Limited Use requirements.**
 
 ## Chat channels and their end users
 
-If you build a Telegram, Slack, WhatsApp, or Discord bot on Ganju, **people will talk
+If you build a Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger, or TikTok bot on Ganju, **people will talk
 to it, and we will store what they say** — message content, their platform user ID
 and display name, and the metadata listed above — on behalf of your organization.
 
@@ -378,11 +390,11 @@ to telling you before a new one starts handling your content.
 | --- | --- | --- |
 | **Cloudflare** | All traffic; uploaded files (R2); queued jobs; container workloads; transactional email routing | Hosting and delivery of the entire platform |
 | **Neon** (Postgres on AWS, `us-east-1`) | The primary database: accounts, workspaces, content, chunks, embeddings, logs | Our system of record |
-| **Google** (Gemini API) | Resource text and search queries; chat content when running on the shared model | Embeddings and the default shared model |
+| **Google** (Gemini API) | Resource text and search queries; chat content when running on the shared model; customers' voice notes | Embeddings, the default shared model, and voice-note transcription |
 | **Anthropic**, **OpenAI**, or an OpenAI-compatible endpoint | Chat content | Only when you configure your own model |
 | **Polar** (Polar Software, Inc.) | Name, email, billing details, payment method, usage counts | Merchant of record: payments, subscriptions and sales tax |
 | **Tavily** | Your search queries and target URLs | Only if you install the web-search tools |
-| **Telegram**, **Slack**, **Meta (WhatsApp)**, **Discord** | Messages to and from your bot | Only for the channels you connect |
+| **Telegram**, **Slack**, **Meta (WhatsApp, Instagram, Messenger)**, **Discord**, **TikTok** | Messages to and from your bot | Only for the channels you connect |
 | **Google**, **Microsoft**, **Slack**, **Cal.com** | Requests your tools make | Only for the accounts you connect |
 | **GitHub**, **Google** | Your identity at sign-in | Social login |
 | Any **remote MCP server** or **HTTP endpoint** you configure | Whatever your tools send | You chose the destination |
@@ -506,6 +518,13 @@ Most of this you can do yourself, right now, without asking us:
   Organizations you own must be deleted or transferred first.
 - **Edit, disconnect, or delete** a profile, a connected account, a resource, or a
   channel, from the page it lives on.
+
+**If you connected a WhatsApp, Instagram, or Facebook account through Meta** and
+remove Ganju's app from your Facebook or business settings, Meta tells us, and the
+channels connected with that access are flagged for their owners. If you also ask
+Meta to have your data deleted, the access token Meta gave our app is deleted, and
+Meta shows you a confirmation code and a status page. We keep no Facebook or
+Instagram profile data about you beyond that token.
 
 For anything the product can't do, email **hello@ganju.ai**. We'll respond within 30
 days, or sooner where the law requires it.
