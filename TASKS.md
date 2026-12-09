@@ -1351,6 +1351,261 @@ after.
   builder-schedules baseline.
 - **Docs:** the Assistant page mentions broadcasts.
 
+## Instagram, Messenger and TikTok chats
+
+Planned 2026-12-09. Not started.
+
+The bot answers customers' Instagram DMs and Facebook Messenger chats the
+same way it answers WhatsApp: knowledge, tools, Data, files, voice notes. On
+Instagram it can also DM someone who comments a keyword on a post ("comment
+MENU and we send you the menu"). TikTok waits until its API can be read and
+tried (see the end).
+
+**What exists today:**
+
+- **Platforms:** `CHANNEL_PLATFORMS` in `packages/utils/src/constants.ts`.
+  `channel.platform` is a text column, so a new platform needs no enum
+  migration.
+- **Per-platform branches:**
+  - in `packages/db/src/lib/channels.ts` (last message id, sends to one
+    customer, the 24-hour window);
+  - in the runner's attachments, `channelMedia`, the debounced batch map
+    (`controllers/channel/index.ts`), `channelFiles`, voice notes, health;
+  - in the web channels view, triggers, overview and `theme.ts`.
+- **Meta:**
+  - the WhatsApp webhook checks `x-hub-signature-256` with
+    `META_APP_SECRET`;
+  - "Connect with Meta" runs on Ganju's Meta app (`whatsappSignup.ts`).
+  - Instagram and Messenger are products on that same app, under the same
+    App Review.
+- **Webhooks are one URL per channel** (`/channel/:channelId/webhook/:platform`).
+  WhatsApp gets there with `override_callback_uri` on each business account.
+  Instagram and Messenger have no override: Meta posts every account's events
+  to the app's one callback URL.
+- **A person answering from the phone:** WhatsApp's echoes are recorded as
+  the team's replies (`recordTeamEchoes`), so the bot knows a person
+  answered.
+- **Built on channels, and needing an answer for each new platform:**
+  - broadcasts and their review, the marketing opt-out (BAJA/STOP);
+  - `ctx.channels.send`, trigger customer messages, test sends;
+  - the inbox, the assistant's tools.
+
+### Decisions to take (owner)
+
+1. **How Instagram connects.** Recommended: **Instagram Login** ("Business
+   Login for Instagram").
+   - The owner signs in with Instagram, and no Facebook Page is needed.
+   - The account must be Professional (Business or Creator).
+   - The token lasts 60 days and is refreshed before it expires.
+   - The other choice, Facebook Login for Business, needs a Page linked to
+     the account. Many small businesses get stuck there.
+2. **How Messenger connects.** Facebook Login for Business, picking a Page.
+   - Page tokens from a long-lived user token don't expire.
+   - One connection can offer both the Page's Messenger and its linked
+     Instagram. That's a convenience for later, not a requirement.
+3. **Comment-to-DM rules.** Recommended: per channel, a list of keywords
+   ("MENU", "PRECIO") with "every comment" as an option, and an optional
+   public reply ("Te escribimos por DM"). Meta allows **one** private reply per
+   comment, within 7 days. The DM starts a normal conversation with the bot.
+4. **Broadcasts on Instagram and Messenger.**
+   - Neither has WhatsApp-style templates, so only customers inside the 24
+     hours get a broadcast.
+   - The review counts everyone else as skipped, with that reason.
+   - Messenger's opt-in "marketing messages" can come later if owners ask.
+5. **Plans.** Same as other channels: available on paid plans, and messages
+   count as messages.
+
+### Phase 0: check before building (no code)
+
+- **Meta app:**
+  - On the dev Ganju Meta app, add the Instagram product (Instagram Login)
+    and Messenger.
+  - Point their webhooks at the API and subscribe to `messages`,
+    `messaging_postbacks` and `comments`, and to the Page's `messages` and
+    `messaging_postbacks`.
+  - Their callback is one URL for the whole app, so it needs a new public
+    route that finds the channel by the account or Page id in `entry.id`
+    (see phase 1).
+  - Confirm which secret signs each webhook and runs each login: Instagram
+    Login has its own Instagram app id and secret, apart from
+    `META_APP_ID` and `META_APP_SECRET`.
+- **Test accounts:** a dev Instagram Professional account and a dev Page,
+  both with a role on the app. Standard Access only reaches people with a
+  role, until App Review.
+- **Read from the docs and confirm live:**
+  - the payloads (text, attachments, story replies, reactions, echoes of
+    the business's own replies);
+  - the 24-hour window and the `HUMAN_AGENT` tag (7 days, only for a
+    person's reply);
+  - which attachments go each way (image, video, audio, file) and their
+    size limits;
+  - the text limit of one message (1,000 characters on Instagram and 2,000
+    on Messenger, to confirm);
+  - how a customer's name and username are read (the profile lookup and
+    what it needs);
+  - send rate limits;
+  - whether a Creator account must call the Conversations API before
+    webhooks arrive (a known quirk);
+  - the community report of Instagram Login DMs not reaching the webhook.
+- **App Review:** list the permissions it needs:
+  - `instagram_business_basic`, `instagram_business_manage_messages`,
+    `instagram_business_manage_comments`;
+  - `pages_messaging`, `pages_show_list`, `pages_manage_metadata`.
+- **Meta's callbacks:** the app has no deauthorize or data deletion
+  callback today. Check what App Review asks for these products (a callback
+  URL, or the privacy page's instructions).
+
+  Ask whether to add them to the App Review now open or start a second one
+  after it, so the current approval isn't delayed.
+
+### Phase 1: Instagram DMs
+
+- **Platform:** `CHANNEL_PLATFORM_INSTAGRAM`, with metadata
+  `{ instagram: { accountId, username, tokenExpiresAt } }`. The token is kept
+  in the channel's encrypted credentials, like WhatsApp's.
+- **Connect:**
+  - The dashboard's "Connect Instagram" runs the OAuth flow, swaps the code
+    for a long-lived token and subscribes the account to the app's webhooks.
+  - A conflict check stops one account being connected to two projects.
+- **Token refresh:**
+  - The hourly cron's daily step refreshes tokens that are under 15 days
+    from expiring.
+  - A failure sends the owner/admin email, like a paused template.
+- **Disconnect:**
+  - Deleting the channel unsubscribes the account.
+  - An owner who removes Ganju from Instagram's settings triggers the
+    deauthorize callback: the channel is marked disconnected and the
+    owner/admins get an email.
+- **Webhook:**
+  - One public route for the whole app: the GET verification and the signed
+    POST.
+  - Each entry is matched to its channel by account id; an id with no
+    channel is answered 200 and dropped.
+  - Echoes of what Ganju sent are dropped. Other echoes mean a person
+    answered from the Instagram app: they're recorded as the team's replies,
+    like WhatsApp's.
+  - Messages go through the debounce like WhatsApp's.
+- **Customers:** the name and username come from the profile lookup, once
+  per customer, and the conversation works without them.
+- **Replies:**
+  - Text is split at Instagram's length limit.
+  - Images, video and audio go out from `send-resource` and `channelMedia`;
+    files go out if phase 0 shows Instagram takes them.
+  - Instagram takes attachments only as a link, not an upload: the file goes
+    out as a short-lived signed link to the Knowledge file.
+  - The 24-hour window is respected, with a clear error after it.
+- **Incoming files:** photos are read (channel file reading); audio goes
+  through voice notes; story replies and mentions are passed to the bot as
+  context.
+- **Elsewhere:** `sendToParticipant`, the last message id, the inbox,
+  health, the overview stats, the channel icon.
+- **i18n:** the dashboard copy in en and es.
+
+### Phase 2: Instagram comment-to-DM
+
+- Subscribe to `comments`. Each channel keeps keywords, "every comment" and
+  the optional public reply text.
+- **A matching comment:**
+  - gets one private reply (Meta's limit), deduplicated by comment id;
+  - optionally gets the public reply;
+  - the customer's answer then starts the conversation with the bot.
+- The first DM is a fixed message the owner writes, or the bot answers the
+  comment text (owner picks). Only the bot's answer costs a message.
+- Ignore the account's own comments and replies to comments.
+- A daily cap per channel stops a viral post from spending the whole month.
+
+### Phase 3: Messenger
+
+- **Platform:** `CHANNEL_PLATFORM_MESSENGER`.
+- **Connect:** Facebook Login for Business, pick a Page, keep the Page token,
+  and subscribe the Page with `subscribed_apps`.
+- **Webhook and replies:**
+  - the app's one callback with `object: page`, matched to the channel by
+    Page id;
+  - echoes from the Page's own inbox recorded as the team's replies;
+  - the Send API with text, image, video, audio and files;
+  - the 24-hour window and the `HUMAN_AGENT` tag, for replies from the
+    inbox only.
+- **Phase 1's rest:** the same as Instagram (debounce, files, voice notes,
+  inbox, health).
+- **Optional:** comment-to-DM on the Page's posts through the `feed`
+  webhook, if phase 2 is a hit.
+
+### Phase 4: everything built on channels
+
+- **Broadcasts:**
+  - Instagram and Messenger are listed as channels.
+  - Only customers inside the window get the broadcast; the others are
+    skipped with "outside the 24 hours (Instagram/Messenger have no
+    templates)".
+  - The review explains it.
+- **Opt-out:** BAJA/STOP and ALTA/START work the same; there are no quick
+  replies to add.
+- **Data:** triggers' customer messages, `ctx.channels.send` and test sends
+  reach the new platforms. Outside the window the error says why.
+- **Assistant:**
+  - the builder's tools and prompt know the new channels and comment-to-DM;
+  - an eval case: "answer people who comment MENU on my posts".
+- **Packages:** the platform union in the SDK, CLI and utils types, and
+  publish them.
+
+### Phase 5: App Review and production
+
+- Screencasts of the connect flow, a DM answered by the bot and a comment
+  answered by DM, with the reviewer login (keep it until this review ends
+  too).
+- Production:
+  - the products, webhooks and permissions on the prod Meta app;
+  - the secrets phase 0 found (the Instagram app's own, if it has one);
+  - the deauthorize and data deletion callbacks, if phase 0 found them
+    required;
+  - a real test on a Ganju-owned account, with the owner's OK before any
+    production send.
+
+### Phase 6: docs and verify
+
+- **Docs pages in en and es:** Instagram (with comment-to-DM) and Messenger,
+  with screenshots.
+- **Other docs updates:**
+  - the channels index and the Broadcasts page (the window);
+  - the website's channel list.
+- **Checks:** dev live checks on the test accounts, then prod after deploy.
+
+### TikTok: what we found (2026-12-09)
+
+**Possible, but not yet.** TikTok has a **Business Messaging API** (DMs in
+and out, webhooks), but:
+
+- **Access:**
+  - TikTok's docs say it's in **Open Beta** in APAC, **LATAM**, METAP and
+    North America, so Colombia should be covered.
+  - It's not available in the EEA, Switzerland or the UK.
+  - Developers must pass TikTok's **data security and privacy review**
+    before calling it. US accounts need an extra US data security review.
+- **Webhooks:** the webhook config takes a `DIRECT_MESSAGE` event type.
+- **Rules,** reported only by vendors (SendPulse, Whautomate), not confirmed
+  in TikTok's docs:
+  - a 48-hour window after the customer's last message;
+  - up to 10 messages in it;
+  - text, buttons and links; images, video and files are unclear;
+  - a public Business account;
+  - no business-initiated messages.
+- **Comment-to-DM:** vendors list it as "soon".
+- **Who uses it:** respond.io lists it as Beta. SendPulse and Chatfuel are
+  integrated partners.
+- **What we couldn't read:** TikTok's docs render in the browser, so the
+  endpoints, OAuth scopes, media types and review timelines weren't read.
+
+**Next steps (owner):**
+
+1. Create a TikTok for Business developer account and read the Business
+   Messaging docs signed in (or with the browser).
+2. Apply for the security and privacy review early, since it's the long
+   pole.
+3. Build TikTok after Instagram ships: it would reuse phase 1's shape
+   (OAuth, webhook, window, debounce), with a 48-hour window and no
+   broadcasts outside it.
+
 ## Work on web widget (compatible with wordpress, drupal, shopify, etc) websites.
 ## Builder: an assistant that builds the project with the owner
 
