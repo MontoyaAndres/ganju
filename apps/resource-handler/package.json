@@ -13,16 +13,16 @@
     "@ganju/utils": "*",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "cheerio": "^1.2.0",
-    "fflate": "^0.8.3",
-    "mammoth": "^1.13.0",
-    "playwright": "^1.65.0",
-    "undici": "^8.12.4",
+    "fflate": "^0.8.4",
+    "mammoth": "^1.13.1",
+    "playwright": "^1.65.2",
+    "undici": "^8.14.1",
     "unpdf": "^2.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@ganju/tsconfig": "*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }

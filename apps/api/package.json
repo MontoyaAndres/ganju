@@ -11,25 +11,25 @@
     "deploy-prod": "npm run check-queue-retries && wrangler deploy --env production"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.6.0",
-    "@better-auth/oauth-provider": "^1.7.18",
-    "@cfworker/json-schema": "^4.1.6",
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@better-auth/oauth-provider": "^1.7.30",
+    "@cfworker/json-schema": "^4.1.8",
     "@ganju/containers": "*",
     "@ganju/db": "*",
     "@ganju/sdk": "*",
     "@ganju/utils": "*",
-    "@google/genai": "^3.0.0",
+    "@google/genai": "^3.7.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "better-auth": "^1.7.18",
     "diff": "^9.0.0",
-    "hono": "^4.13.17",
-    "openai": "^7.54.0",
+    "hono": "^4.13.23",
+    "openai": "^7.71.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261109.1",
     "@ganju/tsconfig": "*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "fast-glob": "^3.3.3",
     "typescript": "^7.0.2"

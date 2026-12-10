@@ -12,15 +12,15 @@
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
-    "@better-auth/oauth-provider": "^1.7.18",
+    "@better-auth/oauth-provider": "^1.7.30",
     "@ganju/sdk": "*",
     "@ganju/ui": "*",
     "@ganju/utils": "*",
     "@monaco-editor/react": "^4.7.0",
-    "@mui/x-data-grid": "^9.17.0",
+    "@mui/x-data-grid": "^9.19.0",
     "better-auth": "^1.7.18",
-    "chart.js": "^4.6.1",
-    "next": "^16.4.5",
+    "chart.js": "^4.6.3",
+    "next": "^16.5.0",
     "react": "^19.3.1",
     "react-chartjs-2": "^5.3.1",
     "react-dom": "^19.3.1",
@@ -29,11 +29,11 @@
   },
   "devDependencies": {
     "@ganju/tsconfig": "*",
-    "@opennextjs/cloudflare": "^1.20.16",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@opennextjs/cloudflare": "^1.20.20",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "monaco-editor": "^0.57.0",
+    "monaco-editor": "^0.58.0",
     "typescript": "^7.0.2"
   }
 }
