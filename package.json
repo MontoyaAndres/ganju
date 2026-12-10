@@ -24,12 +24,12 @@
     "deploy-prod": "turbo run deploy-prod --ui=stream < /dev/null"
   },
   "dependencies": {
-    "turbo": "^2.11.10"
+    "turbo": "^2.11.14"
   },
   "devDependencies": {
     "dotenv-cli": "^11.1.0",
     "esbuild": "^0.28.2",
-    "prettier": "3.9.10",
-    "wrangler": "^4.159.0"
+    "prettier": "3.10.2",
+    "wrangler": "^4.171.1"
   }
 }
