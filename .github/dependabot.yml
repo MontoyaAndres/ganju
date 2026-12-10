@@ -30,3 +30,12 @@ updates:
       timezone: America/Bogota
     commit-message:
       prefix: 'Chore'
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: monthly
+      timezone: America/Bogota
+    commit-message:
+      prefix: 'Chore'
