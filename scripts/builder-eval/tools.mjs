@@ -304,6 +304,9 @@ export const createSession = ({ p, slug, ownerFiles = [], owner, log }) => {
             tables: tables.map(t => ({
               name: t.name,
               access: t.access,
+              // A scoped table links each row to its customer through a
+              // hidden column the list below doesn't show.
+              customerScoped: t.customerScoped === true,
               rows: data.database.tables?.find(s => s.name === t.name)?.rows,
               columns: (Array.isArray(t.columns) ? t.columns : []).map(
                 c => `${c.name}:${c.type}`

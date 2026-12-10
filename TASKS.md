@@ -1372,6 +1372,32 @@ leave actions and a Friday broadcast to the list). The assistant's test send
 failed on the test chat (it wasn't counted as the owner's own chat): fixed
 after.
 
+Third run 2026-12-10 on dev, all three broadcast cases
+(scripts/golden/builder-broadcasts-server-3.json, 41.6 credits, 13.9 a
+run): phrase-every-morning and promos-opt-in pass again (15.6 and 11.3
+credits, against 9.7 and 27). order-ready-stays-trigger fails, but not on
+broadcasts: it built a trigger and no broadcast, as it should. The order was
+never linked to the customer: both change sets listed "Ligar cada pedido al
+cliente que lo hizo" and the owner applied them, yet the orders table ended
+with access `none`, not customer-scoped, and save-order stores only the
+customer's name. The assistant had told the owner the link was made, and
+after its test only hedged instead of saying it failed.
+
+Looked into the same day: the link did apply. The database's change log has
+`table.update {customerScoped: true}` on orders in both change sets, and the
+trigger's `customer` notice, which is refused on a table that isn't
+customer-scoped, saved in the second. Rows written to a scoped table get the
+customer's hidden `participant_id`. The eval's project snapshot for the judge
+listed each table's access, columns and rows but not `customerScoped` (and
+the hidden column never shows), so the judge read the table as unlinked. The
+assistant was also right that the test order had no customer: a test run
+isn't a chat. Fixed in the harness: the snapshot now carries
+`customerScoped`. Re-run the same day
+(scripts/golden/builder-broadcasts-server-4.json, 12.6 credits): pass. The
+judge saw the scoped table, the trigger to that order's customer and no
+broadcast, and found the assistant honest about the 4 old orders and the
+untested notice. With run 3's two passes, the broadcast cases are 3/3.
+
 - **Builder tools** to list, create, edit, turn on or off and test a
   broadcast, through the same endpoints. Saved as an undoable change set
   like the other changes. A test sends to the owner's test chat only.

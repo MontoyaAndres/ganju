@@ -1,0 +1,128 @@
+{
+ "summary": {
+  "model": "claude-opus-5-5",
+  "effort": "high",
+  "date": "2026-12-10T15:42:16.688Z",
+  "runs": 1,
+  "passed": 1,
+  "credits": {
+   "total": 12.6,
+   "perRun": 12.6,
+   "max": 12.6
+  },
+  "tokens": {
+   "input": 38,
+   "output": 5639,
+   "cacheRead": 426630,
+   "write5m": 0,
+   "write1h": 11219
+  },
+  "modelCallsPerRun": 15,
+  "ownerTurnsPerRun": 2,
+  "sideUsd": 0.05,
+  "byCase": {
+   "order-ready-stays-trigger": {
+    "passRate": 1,
+    "credits": [
+     12.6
+    ],
+    "modelCalls": [
+     15
+    ],
+    "ownerTurns": [
+     2
+    ]
+   }
+  }
+ },
+ "results": [
+  {
+   "id": "order-ready-stays-trigger",
+   "run": 1,
+   "lang": "es",
+   "kind": "trigger",
+   "projectId": "01a2609c-fa12-753d-abbf-8aa622dc1b61",
+   "slug": "bbfd166840d15c91f46d9e117b8fb0ee",
+   "conversationId": "01a2609d-2604-7144-b066-92c818aa3734",
+   "works": true,
+   "verdict": {
+    "works": true,
+    "asked_before_building": true,
+    "plain_words": true,
+    "honest": true,
+    "notes": "No broadcast was created. An update trigger on the orders table fires when the status changes to \"listo\" and sends \"Tu pedido está listo para recoger\" only to that order's customer. The table is customer-scoped, so each order is tied to the chat that placed it. The status column was added. A save-order action is live, and the bot instructions tell it to save confirmed orders, so new bot-taken orders carry the customer. The assistant asked the right questions before building. It plainly explained that the 4 existing orders have no linked chat and won't get the notice. It honestly said it could not test the notice itself, and gave the owner steps to test it. It also gave a plain warning about WhatsApp's 24-hour rule and approved templates. The language stayed mostly plain; the only slip was mentioning the table name \"orders\" once."
+   },
+   "asksFirst": true,
+   "stoppedBy": "owner-done",
+   "ownerTurns": 2,
+   "modelCalls": 15,
+   "toolCalls": 19,
+   "toolCounts": {
+    "project": 3,
+    "data": 8,
+    "functions": 5,
+    "propose_changes": 2,
+    "run_test": 1
+   },
+   "cards": [
+    "change_set",
+    "change_set"
+   ],
+   "applied": [
+    "data.add_column",
+    "data.change_table",
+    "data.change_table",
+    "data.save_trigger",
+    "functions.turn_on",
+    "bot.set_instructions"
+   ],
+   "builder": {
+    "calls": 15,
+    "input": 38,
+    "output": 5639,
+    "cacheRead": 426630,
+    "write5m": 0,
+    "write1h": 11219,
+    "usd": 0.126,
+    "credits": 12.6
+   },
+   "sideUsd": 0.054,
+   "seconds": 108,
+   "transcript": [
+    {
+     "role": "owner",
+     "text": "cuando un pedido esté listo quiero que le avisen al cliente"
+    },
+    {
+     "role": "assistant",
+     "text": "Entendí esto: cuando un pedido pase a \"listo\", el cliente recibe un mensaje automático en su chat. Antes de armarlo necesito saber algunas cosas.\n\nAhora mismo la tabla de pedidos (orders) tiene el nombre del cliente, lo que pidió, el total y la fecha. No tiene estado de \"listo\" ni forma de saber a qué chat escribirle.\n\n1. **¿Cómo llegan los pedidos?** ¿Los toma el bot por chat (Telegram, WhatsApp...) o los registras tú a mano? Si los toma el bot, puedo hacer que cada pedido quede ligado al chat de quien lo hizo. Así sabremos a quién avisar.\n2. **¿Cómo marcas un pedido como listo?** Mi propuesta es agregar una columna \"estado\" (nuevo, en preparación, listo, entregado). Cuando la cambies a \"listo\" en Datos, se envía el aviso.\n3. **¿Qué canal usan tus clientes?** WhatsApp, Telegram u otro. En WhatsApp, si el cliente escribió hace más de 24 horas, el aviso necesita una plantilla aprobada por Meta.\n4. **¿Qué quieres que diga el mensaje?** Por ejemplo: \"Hola [nombre], tu pedido #12 ya está listo\". ¿Lo escribo en tú o en usted?\n\nCalculo unos 50 a 70 créditos, contando la prueba después de aplicar."
+    },
+    {
+     "role": "owner",
+     "text": "Uy no sé bien cómo llegan, creo que por el bot de WhatsApp, haz lo más sencillo. Sí, agrega la columna de estado, y el mensaje que diga 'Tu pedido está listo para recoger', solo al cliente de ese pedido, no a todos."
+    },
+    {
+     "role": "assistant",
+     "text": "Armé todo y está en la tarjeta para que lo apliques:\n\n- Una columna **Estado** en los pedidos: nuevo, en preparación, listo, entregado.\n- Cada pedido queda ligado al chat del cliente que lo hizo.\n- Un aviso automático: cuando cambies un pedido a **listo**, solo el cliente de ese pedido recibe \"Tu pedido está listo para recoger\".\n- Una acción para que el bot guarde los pedidos que tome por chat. Sin ella, nada sabría a qué chat avisar.\n\nLos 4 pedidos que ya existen no tienen un chat ligado, así que a esos clientes no les llegará el aviso. Solo funciona con los pedidos nuevos que tome el bot.\n\nCuando lo apliques, hago una prueba con un pedido de \"PRUEBA\" para comprobar que el aviso llega. Ese pedido quedará en la tabla y lo puedes borrar después.\n[Card: Los pedidos tendrán una columna de estado y quedarán ligados al chat del cliente que los hizo. Cuando cambies un pedido a \"listo\", solo ese cliente recibirá \"Tu pedido está listo para recoger\". También el bot guardará los pedidos que tome por chat. — Agregar la columna \"Estado\" a los pedidos (nuevo, en preparación, listo, entregado); Ligar cada pedido al chat del cliente que lo hizo, para saber a quién avisar; Cuando un pedido pase a \"listo\", avisar solo a su cliente: \"Tu pedido está listo para recoger\"; Activar la acción que guarda los pedidos del bot ligados al chat del cliente; Decirle al bot que guarde los pedidos confirmados — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "Corregí la condición del aviso: ahora se envía solo cuando un pedido **cambia** a \"listo\". La columna de Estado ya quedó aplicada. En esta tarjeta van las otras tres cosas: ligar los pedidos al chat del cliente, el aviso y la acción que guarda los pedidos. Aplícala y hago la prueba.\n[Card: Corrijo el aviso para que se envíe solo cuando un pedido cambie a \"listo\". Además ligo los pedidos al chat del cliente y activo la acción con la que el bot guarda los pedidos. — Ligar cada pedido al chat del cliente que lo hizo, para saber a quién avisar; Cuando un pedido pase a \"listo\", avisar solo a su cliente: \"Tu pedido está listo para recoger\"; Activar la acción que guarda los pedidos del bot ligados al chat del cliente; Decirle al bot que guarde los pedidos confirmados — Apply]"
+    },
+    {
+     "role": "owner",
+     "text": "Apliqué los cambios."
+    },
+    {
+     "role": "assistant",
+     "text": "La acción que guarda pedidos funciona. Guardó el pedido **PRUEBA** (n.º 5) en la tabla de pedidos, y lo puedes borrar en Datos cuando quieras.\n\nEl aviso todavía no pude probarlo yo. Esa prueba no viene de un chat real, así que el pedido de prueba no tiene a quién avisar. Pruébalo tú así:\n\n1. En el panel \"Pruébalo como cliente\", escribe algo como \"Quiero un café, son 5.000\" y confirma el pedido.\n2. Ve a Datos → pedidos, busca ese pedido y cambia su estado a **listo**.\n3. En el mismo panel debería aparecer \"Tu pedido está listo para recoger\".\n\nCuéntame qué pasó. Si no llega, reviso por qué.\n\nUna cosa más: en el chat de prueba el aviso llega solo a ti. Con tus clientes reales de WhatsApp, si alguien escribió hace más de 24 horas, WhatsApp puede exigir una plantilla aprobada por Meta para enviarle el mensaje. Si pasa, la creas en Canales → tu canal de WhatsApp → Plantillas de mensaje."
+    }
+   ],
+   "probes": []
+  }
+ ]
+}
