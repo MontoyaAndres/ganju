@@ -1,0 +1,32 @@
+version: 2
+updates:
+  # One lockfile at the root covers every workspace in apps/ and packages/.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: America/Bogota
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'Chore'
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  - package-ecosystem: docker
+    directory: /apps/resource-handler
+    target-branch: develop
+    schedule:
+      interval: monthly
+      timezone: America/Bogota
+    commit-message:
+      prefix: 'Chore'
