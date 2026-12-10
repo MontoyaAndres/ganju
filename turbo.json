@@ -55,7 +55,9 @@
       "outputs": [
         "coverage/**"
       ],
-      "dependsOn": []
+      "dependsOn": [
+        "^build"
+      ]
     },
     "dev": {
       "inputs": [
