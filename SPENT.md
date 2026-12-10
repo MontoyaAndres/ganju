@@ -6,6 +6,7 @@
 28/08/2026 - 30 USD Cloudflare
 29/09/2026 - 30 USD Cloudflare
 29/10/2026 - 30 USD Cloudflare
+29/11/2026 - 30.09 USD Cloudflare
 
 Paid tools:
 

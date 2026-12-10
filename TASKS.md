@@ -1278,6 +1278,36 @@ mostly used): a video and a document, the rotation restart at the end and a
 row added mid-way, a deleted file (failed run and email), a template paused
 by Meta, and prod on Girardot with the owner's OK.
 
+Live checks 2026-12-10 on dev (nemo), after the owner wrote to the WhatsApp
+test number at 13:39 UTC (window open) with a fresh token:
+
+- **Rotation, passed:** broadcast "QA archivos" (rotate over qa_archivos,
+  restart when done, every day), audience qa_difusion where activo,
+  WhatsApp and Telegram, four "Send now" runs. Row 2 was first pointed at the
+  owner's macOS screen recording. Run 1 sent row 1 (the PDF), run 2 row 2
+  (the video, read on WhatsApp), run 3 row 3 (the photo), and run 4 row 4,
+  added between runs 2 and 3, so the rows went out in order. Every run reached
+  the owner on WhatsApp and the Telegram dev bot, and skipped `no-existe-123`
+  as `not_on_channels`. The broadcast was turned off after.
+- **Deleted file, passed:** a "now" broadcast with resource
+  019f1e49-c42e-727f-aadf-7a5c820132c9 (stored copy gone) failed before
+  sending, with "The broadcast's file is no longer in Knowledge. Pick another
+  one and save the broadcast again.", no recipients and `failed_runs` 1. The
+  first try at 14:16 UTC was refused with 429 for the 5-a-day limit, as it
+  should be; it went through at 14:56 UTC. The admins' email goes out on that
+  path after the counter update, but `emailEach` doesn't log its failures, so
+  its arrival is only in the inbox (subject "Ganju: the broadcast QA archivo
+  borrado didn't go out").
+- **Failed run and restart, passed:** with row 1 pointed at the missing PDF,
+  a "Send now" of "QA archivos" failed before sending (same error, no
+  recipients, not counted toward the 5 a day) and the rotation stayed on
+  row 4. With row 1's PDF put back, the next send (15:02 UTC, a fresh token)
+  sent row 1 again to WhatsApp and Telegram: the failed row is resent and the
+  rotation restarts after the last row.
+- **Still open:** a template paused by Meta (can't be caused on demand;
+  covered by the send's status check) and prod on Girardot with the owner's
+  OK.
+
 - Docs page in en and es: broadcasts, templates with media, opt-out, Meta's
   costs and limits. Update the template and channel docs, and DATA_MODEL.
 - **On dev:**
