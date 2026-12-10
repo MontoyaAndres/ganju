@@ -674,7 +674,10 @@ then Start Pro → paid. Delete test2 when done (its subscription goes with it).
 
 ## Broadcasts: one message to every customer ("Difusiones")
 
-Planned 2026-12-08. Started 2026-12-09: phase 0 read from the docs.
+Planned 2026-12-08. Started 2026-12-09: phase 0 read from the docs. Phases
+0–6 done 2026-12-10, checked live on dev and on prod (Viva La Marquesita);
+only a template paused by Meta can't be caused on demand. Phase 7 (the
+assistant) is built; its eval run is still to do.
 
 An owner or admin sends one message, with an image, a video or a document from
 the project's resources, to everyone who wrote to the bot on WhatsApp,
@@ -1304,9 +1307,18 @@ test number at 13:39 UTC (window open) with a fresh token:
   row 4. With row 1's PDF put back, the next send (15:02 UTC, a fresh token)
   sent row 1 again to WhatsApp and Telegram: the failed row is resent and the
   rotation restarts after the last row.
-- **Still open:** a template paused by Meta (can't be caused on demand;
-  covered by the send's status check) and prod on Girardot with the owner's
-  OK.
+- **Prod, passed (2026-12-10, with the owner's OK):** on "Girardot - demos" →
+  Viva La Marquesita (the real number +57 310 2129584), a table qa_difusion
+  with only the owner's WhatsApp participant, and a "now" broadcast with the
+  text "Prueba de difusión (Ganju), puedes ignorar este mensaje." and the
+  menu1 photo already in its Knowledge. Before the owner wrote, the estimate
+  skipped him (`no_template`, the window closed); after, 1 message inside
+  the window (Colombia, US$0.0008). The run finished done and Meta reported
+  it delivered. perros.com's WhatsApp channel sits on a Meta test number
+  (+1 555-631-7948) that is no longer in any of the business's apps, so it
+  wasn't used; its qa_difusion table and prueba-difusion.pdf are left there.
+- **Not checked, by nature:** a template paused by Meta (can't be caused on
+  demand; covered by the send's status check).
 
 - Docs page in en and es: broadcasts, templates with media, opt-out, Meta's
   costs and limits. Update the template and channel docs, and DATA_MODEL.
