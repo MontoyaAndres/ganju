@@ -126,7 +126,11 @@ import {
 } from './containmentToken';
 import type { ContainmentTokenPayload } from './containmentToken';
 import { parseMetaSignedRequest } from './metaSignedRequest';
-import { instagramMessageEvents, splitByBytes } from './instagram';
+import {
+  instagramMessageEvents,
+  instagramPayloadShape,
+  splitByBytes
+} from './instagram';
 import type { InstagramMessageEvent, InstagramAttachment } from './instagram';
 import { mintSignedToken, verifySignedToken } from './signedToken';
 import type { MetaSignedRequest } from './metaSignedRequest';
@@ -338,6 +342,7 @@ import {
   detectTextLanguage,
   customerLanguage,
   channelErrorNotice,
+  isChannelErrorNotice,
   assistantUnavailableNotice,
   channelFileSummaryLanguage
 } from './channelCustomer';
@@ -617,6 +622,7 @@ export const utils = {
   readChannelProblem,
   parseMetaSignedRequest,
   instagramMessageEvents,
+  instagramPayloadShape,
   splitByBytes,
   mintSignedToken,
   verifySignedToken,
@@ -826,6 +832,7 @@ export const utils = {
   detectTextLanguage,
   customerLanguage,
   channelErrorNotice,
+  isChannelErrorNotice,
   assistantUnavailableNotice,
   channelFileSummaryLanguage,
   CHANNEL_FILE_MAX_BYTES,

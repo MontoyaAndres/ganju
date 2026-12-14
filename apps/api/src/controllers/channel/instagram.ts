@@ -215,7 +215,7 @@ const connectCallback = async (c: Context<AppEnv>) => {
   deleteCookie(c, CONNECT_COOKIE, { path: '/instagram' });
   if (!app || !state) return backToChannels(c, null, 'expired');
   if (!nonce || !state.n || !utils.timingSafeEqual(nonce, state.n)) {
-    return backToChannels(c, null, 'expired');
+    return backToChannels(c, state, 'expired');
   }
   const code = c.req.query('code');
   // The owner said no in Instagram's window.
@@ -416,6 +416,12 @@ const webhook = async (c: Context<AppEnv>) => {
   }
 
   const events = utils.instagramMessageEvents(payload);
+  if (events.length === 0) {
+    console.log(
+      'instagram-webhook-no-message',
+      utils.instagramPayloadShape(payload).join(' | ')
+    );
+  }
   const channels = new Map<string, ChannelRow | null>();
   for (const event of events) {
     if (!channels.has(event.accountId)) {
@@ -426,7 +432,10 @@ const webhook = async (c: Context<AppEnv>) => {
     }
     // An account with no channel here: answered and dropped.
     const channel = channels.get(event.accountId);
-    if (!channel) continue;
+    if (!channel) {
+      console.log('instagram-webhook-no-channel', event.accountId);
+      continue;
+    }
     const work = event.isEcho
       ? handleEcho(c, channel, event)
       : handleMessage(c, channel, event);
@@ -493,7 +502,7 @@ const rememberSent = async (
     .create(c)
     .update(conversation)
     .set({
-      metadata: sql`jsonb_set(coalesce(${conversation.metadata}::jsonb, '{}'::jsonb), '{instagramMids}', (select coalesce(jsonb_agg(v), '[]'::jsonb) from (select v from jsonb_array_elements(coalesce(${conversation.metadata}::jsonb->'instagramMids', '[]'::jsonb) || to_jsonb(${mid}::text)) with ordinality as t(v, i) order by i desc limit ${REMEMBERED_MIDS}) recent))::json`
+      metadata: sql`jsonb_set(coalesce(${conversation.metadata}::jsonb, '{}'::jsonb), '{instagramMids}', (select coalesce(jsonb_agg(v order by i), '[]'::jsonb) from (select v, i from jsonb_array_elements(coalesce(${conversation.metadata}::jsonb->'instagramMids', '[]'::jsonb) || to_jsonb(${mid}::text)) with ordinality as t(v, i) order by i desc limit ${REMEMBERED_MIDS}) recent))::json`
     })
     .where(
       and(
@@ -562,15 +571,24 @@ const handleEcho = async (
       .orderBy(desc(db.schema.channelMessage.createdAt))
       .limit(10);
     const echoed = event.text.trim();
-    const ours = recent.some(row =>
-      utils
-        .splitByBytes(
-          String(row.content ?? ''),
-          utils.constants.INSTAGRAM_MESSAGE_BYTES
-        )
-        .some(piece => piece.trim() === echoed)
-    );
+    const ours = recent.some(row => {
+      const content = String(row.content ?? '');
+      // A send with a file is stored with a first line naming the file,
+      // which was not part of the text sent.
+      const afterNote = content.includes('\n')
+        ? content.slice(content.indexOf('\n') + 1)
+        : '';
+      return [content, afterNote].some(text =>
+        utils
+          .splitByBytes(text, utils.constants.INSTAGRAM_MESSAGE_BYTES)
+          .some(piece => piece.trim() === echoed)
+      );
+    });
     if (ours) return;
+  } else if (utils.isChannelErrorNotice(event.text)) {
+    // A first message that failed before its chat existed: the notice had
+    // no chat to be noted on.
+    return;
   }
 
   await db.channels.recordTeamMessage(executor, {
@@ -598,7 +616,9 @@ const customerName = async (
       )
     )
     .limit(1);
-  if (known?.name) return known.name;
+  const placeholder = `user-${customerId}`;
+  // The placeholder is what a failed lookup left: asked again.
+  if (known?.name && known.name !== placeholder) return known.name;
   // Works once the customer has written; the name can be empty.
   const response = await fetch(
     `${GRAPH}/${customerId}?${new URLSearchParams({
@@ -610,7 +630,7 @@ const customerName = async (
   const name = typeof body.name === 'string' && body.name ? body.name : null;
   const username =
     typeof body.username === 'string' && body.username ? body.username : null;
-  return name ?? (username ? `@${username}` : `user-${customerId}`);
+  return name ?? (username ? `@${username}` : placeholder);
 };
 
 // What the customer sent besides text, as the bot reads it.
@@ -712,14 +732,19 @@ export const handleInstagramDebouncedBatch = async (
 
 // Customers' files come as links on Instagram's CDN, readable without a token.
 const download = async (url: string, maxBytes: number) => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Instagram media download failed: ${response.status}`);
+  // Workers send no user agent, and without one Meta answers 200 with an
+  // "Update Your Browser" page instead of the file.
+  const response = await fetch(url, {
+    headers: { 'user-agent': 'Ganju/1.0' }
+  });
+  const mimeType = response.headers.get('content-type');
+  if (!response.ok || mimeType?.toLowerCase().startsWith('text/html')) {
+    await response.body?.cancel();
+    throw new Error(
+      `Instagram media download failed: ${response.status} ${mimeType}`
+    );
   }
-  return {
-    bytes: await readCappedBody(response, maxBytes),
-    mimeType: response.headers.get('content-type')
-  };
+  return { bytes: await readCappedBody(response, maxBytes), mimeType };
 };
 
 // Instagram shows no formatting: links keep their address, markers go.
@@ -870,13 +895,9 @@ const runTurnAndReply = async (
 
   let body = markdownToInstagram(replyText);
   if (sourcesFooter) body = `${body}\n\n${markdownToInstagram(sourcesFooter)}`;
-  const { outcome, error } = await sendPieces(
-    c,
-    channel.id,
-    credentials,
-    to,
-    body
-  );
+  const pieces = await sendPieces(c, channel.id, credentials, to, body);
+  let outcome = pieces.outcome;
+  const error = pieces.error;
   if (error) {
     await dbUtils.handleError(c, error, {
       service: utils.constants.SERVICE_NAME_API,
@@ -886,9 +907,16 @@ const runTurnAndReply = async (
 
   for (const attachment of attachments) {
     await sendAttachment(c, credentials, to, attachment)
-      .then(mid => rememberSent(c, channel.id, to, mid))
-      .catch(failure =>
-        dbUtils.handleError(c, failure, {
+      .then(mid => {
+        outcome = addOutcome(outcome, { sent: true, problem: null });
+        return rememberSent(c, channel.id, to, mid);
+      })
+      .catch(failure => {
+        const problem =
+          (failure as { channelProblem?: ChannelSendOutcome['problem'] })
+            ?.channelProblem ?? null;
+        if (problem) outcome = addOutcome(outcome, { sent: false, problem });
+        return dbUtils.handleError(c, failure, {
           service: utils.constants.SERVICE_NAME_API,
           metadata: {
             source: 'sendInstagramAttachment',
@@ -899,8 +927,8 @@ const runTurnAndReply = async (
                 ? attachment.resource.id
                 : attachment.uri
           }
-        })
-      );
+        });
+      });
   }
 
   await afterBotReply(c, channel, assistantMessageId, outcome);

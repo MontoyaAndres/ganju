@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { UI } from '@ganju/ui';
 import { utils } from '@ganju/utils';
 import type { ChannelProblem, ChannelProblemKind } from '@ganju/utils';
@@ -14,6 +15,8 @@ interface Props {
   channelBase: string;
   problem: ChannelProblem;
   onFixed: () => void;
+  // Shown in place of the token field, on a channel that has no token.
+  reconnect?: { text: string; action: ReactNode };
 }
 
 const KIND_COPY = {
@@ -23,7 +26,12 @@ const KIND_COPY = {
   unregistered: 'problemUnregistered'
 } as const satisfies Record<ChannelProblemKind, string>;
 
-export const ChannelProblemBox = ({ channelBase, problem, onFixed }: Props) => {
+export const ChannelProblemBox = ({
+  channelBase,
+  problem,
+  onFixed,
+  reconnect
+}: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const f = i18n.useFormat();
   const wantsToken = problem.kind === 'token' || problem.kind === 'permission';
@@ -32,16 +40,21 @@ export const ChannelProblemBox = ({ channelBase, problem, onFixed }: Props) => {
   return (
     <div className="channel-problem" role="alert">
       <p className="channel-problem-title">{t('problemTitle')}</p>
-      <p className="channel-problem-text">{t(KIND_COPY[problem.kind])}</p>
+      <p className="channel-problem-text">
+        {wantsToken && reconnect ? reconnect.text : t(KIND_COPY[problem.kind])}
+      </p>
       <p className="channel-problem-detail">
         {since && !Number.isNaN(since.getTime())
           ? `${t('problemSince', { date: f.date(since) })} `
           : ''}
         {problem.text}
       </p>
-      {wantsToken && (
-        <ChannelTokenForm channelBase={channelBase} onSaved={onFixed} />
-      )}
+      {wantsToken &&
+        (reconnect ? (
+          reconnect.action
+        ) : (
+          <ChannelTokenForm channelBase={channelBase} onSaved={onFixed} />
+        ))}
     </div>
   );
 };

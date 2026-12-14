@@ -669,6 +669,17 @@ export const channelErrorNotice = (
   refId: string
 ): string => CHANNEL_ERROR_NOTICE[toLanguage(locale)].replace('{ref}', refId);
 
+export const isChannelErrorNotice = (text: string): boolean =>
+  Object.values(CHANNEL_ERROR_NOTICE).some(notice => {
+    const [before, after] = notice.split('{ref}');
+    const sent = text.trim();
+    return (
+      sent.length > before.length + after.length &&
+      sent.startsWith(before) &&
+      sent.endsWith(after)
+    );
+  });
+
 export const assistantUnavailableNotice = (locale?: string | null): string =>
   ASSISTANT_UNAVAILABLE_NOTICE[toLanguage(locale)];
 

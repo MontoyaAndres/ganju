@@ -97,6 +97,40 @@ export const instagramMessageEvents = (
   return events;
 };
 
+/**
+ * What a webhook call carries, as key names only (never a text or an id), to
+ * log the calls no message was read from.
+ */
+export const instagramPayloadShape = (payload: unknown): string[] => {
+  const keys = (value: unknown): string[] =>
+    value && typeof value === 'object' ? Object.keys(value).sort() : [];
+  const body = payload as { object?: unknown; entry?: unknown } | null;
+  if (!body || !Array.isArray(body.entry)) return [`no entry: ${keys(body)}`];
+  return body.entry.flatMap(
+    (entry: { messaging?: unknown; changes?: unknown } | null) => {
+      const shapes: string[] = [];
+      if (Array.isArray(entry?.messaging)) {
+        for (const item of entry.messaging) {
+          const message = (item as { message?: unknown } | null)?.message;
+          shapes.push(
+            `messaging(${keys(item)})${message ? ` message(${keys(message)})` : ''}`
+          );
+        }
+      }
+      if (Array.isArray(entry?.changes)) {
+        for (const change of entry.changes) {
+          const { field, value } = (change ?? {}) as {
+            field?: unknown;
+            value?: unknown;
+          };
+          shapes.push(`change ${String(field)}(${keys(value)})`);
+        }
+      }
+      return shapes.length > 0 ? shapes : [`entry(${keys(entry)})`];
+    }
+  );
+};
+
 const utf8 = new TextEncoder();
 const byteLength = (text: string) => utf8.encode(text).length;
 

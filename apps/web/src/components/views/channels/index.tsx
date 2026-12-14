@@ -2261,6 +2261,21 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                     <ChannelProblemBox
                       channelBase={`${apiBase}/${selectedChannel.id}`}
                       problem={selectedProblem}
+                      reconnect={
+                        selectedChannel.platform ===
+                        utils.constants.CHANNEL_PLATFORM_INSTAGRAM
+                          ? {
+                              text: t('problemInstagram'),
+                              action: (
+                                <InstagramConnect
+                                  projectBase={`/organization/${organizationId}/project/${projectId}`}
+                                  llmId={null}
+                                  compact
+                                />
+                              )
+                            }
+                          : undefined
+                      }
                       onFixed={() => {
                         const clear = (channel: Channel): Channel => ({
                           ...channel,
@@ -2299,6 +2314,8 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 </div>
 
                 {!selectedProblem &&
+                  selectedChannel.platform !==
+                    utils.constants.CHANNEL_PLATFORM_INSTAGRAM &&
                   selectedChannel.platform !==
                     utils.constants.CHANNEL_PLATFORM_TEST && (
                     <div className="panel-section">

@@ -1688,15 +1688,30 @@ and the app's keys):
 - **Dev app, set up 2026-12-10:** "creador-de-contenido-test"
   (858628327152616), Instagram app id 1931003337525784, with the three
   permissions added and the business login redirect URL set to the dev API's
-  `/instagram/callback`. Its webhook is still to save (after the deploy and
-  the verify token). Meta's page says the app must be published to receive
-  webhooks, and calls "API setup with Instagram login" a legacy setup next to
-  "unified login": check both in the live test.
+  `/instagram/callback` and the webhook saved. Published and moved to the
+  Ganju.ai business on 2026-12-14. Meta's page calls "API setup with Instagram
+  login" a legacy setup next to "unified login": still to decide.
 - **Not done yet:** the deauthorize and data deletion callbacks for
   Instagram Login (which secret signs them and which id they carry is the
   live test's to say); the inbox's reply box and handoff alerts on Instagram
   (to check); docs pages.
 
+- **Live test on dev, 2026-12-14** (@hablemos_de_tetas on project nemo, a
+  tester account writing; the channel is paused again afterwards):
+  - No message arrived until the Meta app belonged to the verified Ganju.ai
+    business and was published (both done minutes apart). Before that the
+    Conversations API also listed no chats. A Creator account works.
+  - The Instagram app secret signs the webhooks, and the event's account id
+    is the one saved on the channel.
+  - Text gets a reply; a reply typed in the Instagram app comes as an echo, is
+    saved as the team's, and the bot stays quiet on the next message.
+  - The voice note failed: without a user agent Meta's file host answers 200
+    with an "Update Your Browser" page, which was transcribed. Fixed (a
+    user agent, and web pages refused), deployed and tested again: the voice
+    note (it arrives as `video/mp4`) is heard and answered, and with photo
+    reading on a photo sent with a question is read and remembered.
+  - Still to test: a file sent by the bot, and whether an account with no role
+    on the app gets through.
 - **Platform:** `CHANNEL_PLATFORM_INSTAGRAM`, with metadata
   `{ instagram: { accountId, username, tokenExpiresAt } }`. The token is kept
   in the channel's encrypted credentials, like WhatsApp's.

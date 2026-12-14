@@ -496,8 +496,12 @@ test('a placeholder or a handle is not reported as a name', async () => {
 });
 
 test('the reply language is the one the customer writes in', async () => {
-  const { detectTextLanguage, customerLanguage, channelErrorNotice } =
-    await import('../src/channelCustomer.ts');
+  const {
+    detectTextLanguage,
+    customerLanguage,
+    channelErrorNotice,
+    isChannelErrorNotice
+  } = await import('../src/channelCustomer.ts');
   assert.equal(detectTextLanguage('que es esto de que trata'), 'es');
   assert.equal(detectTextLanguage('¿Cuánto vale?'), 'es');
   assert.equal(detectTextLanguage('what is this about'), 'en');
@@ -526,6 +530,10 @@ test('the reply language is the one the customer writes in', async () => {
   // ...and one word when the platform says nothing.
   assert.equal(customerLanguage(['hola'], null), 'es');
   assert.equal(customerLanguage([], null), 'en');
+
+  assert.ok(isChannelErrorNotice(channelErrorNotice('es', 'abc123')));
+  assert.ok(isChannelErrorNotice(` ${channelErrorNotice('en', 'x1')}\n`));
+  assert.ok(!isChannelErrorNotice('Perdona, algo salió mal.'));
 
   assert.equal(
     channelErrorNotice('es', 'abc123'),

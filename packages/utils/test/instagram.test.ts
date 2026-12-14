@@ -2,7 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { instagramMessageEvents, splitByBytes } from '../src/instagram.ts';
+import {
+  instagramMessageEvents,
+  instagramPayloadShape,
+  splitByBytes
+} from '../src/instagram.ts';
 import { mintSignedToken, verifySignedToken } from '../src/signedToken.ts';
 
 const payload = (messaging: object[]) => ({
@@ -94,6 +98,29 @@ test('deleted, unsupported, reactions and other objects are left out', () => {
   );
   assert.deepEqual(instagramMessageEvents({ object: 'page', entry: [] }), []);
   assert.deepEqual(instagramMessageEvents(null), []);
+});
+
+test('the shape of a call names its keys and never its text or ids', () => {
+  const shape = instagramPayloadShape(
+    payload([
+      {
+        sender: { id: '9001' },
+        recipient: { id: '17841400000000001' },
+        message_edit: { mid: 'm9', text: 'secreto', num_edit: 0 }
+      }
+    ])
+  ).join();
+  assert.equal(shape, 'messaging(message_edit,recipient,sender)');
+  assert.deepEqual(
+    instagramPayloadShape({
+      object: 'instagram',
+      entry: [
+        { id: '1', changes: [{ field: 'messages', value: { text: 'x' } }] }
+      ]
+    }),
+    ['change messages(text)']
+  );
+  assert.deepEqual(instagramPayloadShape(null), ['no entry: ']);
 });
 
 test('replies are split by UTF-8 bytes at a word, keeping characters whole', () => {

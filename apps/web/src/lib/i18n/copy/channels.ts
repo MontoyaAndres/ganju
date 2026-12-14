@@ -175,6 +175,8 @@ const en = {
   problemSince: 'Since {date}:',
   problemToken:
     "The platform no longer accepts this channel's token, so customers who write get no answer. Paste a new token for the same bot or number.",
+  problemInstagram:
+    "Instagram no longer accepts Ganju's access to this account, so customers who write get no answer. Sign in with the account again.",
   problemPermission:
     "The channel's token is missing a permission it needs to send. Give it the permission and paste it here.",
   problemBlocked:
@@ -609,6 +611,8 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     problemSince: 'Desde {date}:',
     problemToken:
       'La plataforma ya no acepta el token de este canal, así que los clientes que escriben no reciben respuesta. Pega un token nuevo del mismo bot o número.',
+    problemInstagram:
+      'Instagram ya no acepta el acceso de Ganju a esta cuenta, así que los clientes que escriben no reciben respuesta. Vuelve a iniciar sesión con la cuenta.',
     problemPermission:
       'Al token del canal le falta un permiso para enviar. Dale el permiso y pégalo aquí.',
     problemBlocked:

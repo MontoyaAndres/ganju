@@ -12,9 +12,16 @@ interface Props {
   projectBase: string;
   llmId: string | null;
   disabled?: boolean;
+  // Only the button, to sign in again on a channel that exists.
+  compact?: boolean;
 }
 
-export const InstagramConnect = ({ projectBase, llmId, disabled }: Props) => {
+export const InstagramConnect = ({
+  projectBase,
+  llmId,
+  disabled,
+  compact
+}: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const snackbar = UI.Alert.useSnackbar();
   const [busy, setBusy] = useState(false);
@@ -48,7 +55,7 @@ export const InstagramConnect = ({ projectBase, llmId, disabled }: Props) => {
 
   return (
     <>
-      <p className="panel-toggle-hint">{t('instagramHelp')}</p>
+      {!compact && <p className="panel-toggle-hint">{t('instagramHelp')}</p>}
       <UI.Button
         variant="contained"
         size="small"
@@ -59,7 +66,9 @@ export const InstagramConnect = ({ projectBase, llmId, disabled }: Props) => {
           {busy ? t('connecting') : t('instagramConnect')}
         </span>
       </UI.Button>
-      <p className="panel-toggle-hint">{t('instagramRequirements')}</p>
+      {!compact && (
+        <p className="panel-toggle-hint">{t('instagramRequirements')}</p>
+      )}
     </>
   );
 };
