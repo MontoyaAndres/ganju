@@ -20,7 +20,7 @@
     "@mui/x-data-grid": "^9.19.0",
     "better-auth": "^1.7.18",
     "chart.js": "^4.6.3",
-    "next": "^16.5.0",
+    "next": "^16.5.1",
     "react": "^19.3.1",
     "react-chartjs-2": "^6.0.0",
     "react-dom": "^19.3.1",
@@ -30,7 +30,7 @@
   "devDependencies": {
     "@ganju/tsconfig": "*",
     "@opennextjs/cloudflare": "^1.20.20",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "monaco-editor": "^0.58.0",

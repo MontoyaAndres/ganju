@@ -86,7 +86,7 @@
     "clean": "rm -rf dist && rm -rf node_modules"
   },
   "dependencies": {
-    "@noble/ciphers": "^2.4.0",
+    "@noble/ciphers": "^2.5.0",
     "dayjs": "^1.11.23",
     "zod": "^4.6.7"
   },

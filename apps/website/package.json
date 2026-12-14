@@ -13,9 +13,9 @@
     "deploy-prod": "npm run build && wrangler pages deploy dist --project-name=ganju-website-production  --branch=main --commit-dirty=true"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.9",
+    "@astrojs/react": "^7.1.10",
     "@astrojs/sitemap": "^3.7.7",
-    "astro": "^7.4.14",
+    "astro": "^7.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
