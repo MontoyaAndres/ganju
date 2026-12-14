@@ -20,16 +20,25 @@ const REVOKED: ChannelProblemFound = {
   text: "Meta: access to Ganju's app was removed for this WhatsApp account, so the token no longer works. Connect the number again with Connect with Meta."
 };
 
-const readRequest = async (c: Context<AppEnv>) => {
-  const appSecret = utils.getEnv(c, 'META_APP_SECRET');
-  if (!appSecret) return null;
+const readRequest = async (
+  c: Context<AppEnv>,
+  secretNames: ('META_APP_SECRET' | 'INSTAGRAM_APP_SECRET')[] = [
+    'META_APP_SECRET'
+  ]
+) => {
   const body = await c.req.parseBody().catch(() => ({}));
   const signed = (body as Record<string, unknown>).signed_request;
   if (typeof signed !== 'string') return null;
-  const request = await utils.parseMetaSignedRequest(signed, appSecret);
-  // An old request is a replay: each one starts a sweep.
-  const age = Date.now() / 1000 - (request?.issued_at ?? 0);
-  return request && Math.abs(age) <= MAX_AGE_SECONDS ? request : null;
+  for (const name of secretNames) {
+    const appSecret = utils.getEnv(c, name);
+    if (!appSecret) continue;
+    const request = await utils.parseMetaSignedRequest(signed, appSecret);
+    if (!request) continue;
+    // An old request is a replay: each one starts a sweep.
+    const age = Date.now() / 1000 - (request.issued_at ?? 0);
+    return Math.abs(age) <= MAX_AGE_SECONDS ? { ...request, name } : null;
+  }
+  return null;
 };
 
 const MAX_AGE_SECONDS = 60 * 60;
@@ -128,6 +137,132 @@ const sweepRevoked = async (
   }
 };
 
+const INSTAGRAM_GRAPH = `${utils.constants.INSTAGRAM_GRAPH_BASE}/${utils.constants.INSTAGRAM_API_VERSION}`;
+
+const INSTAGRAM_REVOKED: ChannelProblemFound = {
+  kind: 'token',
+  text: "Instagram: Ganju's access to this account was removed, so the bot can't read or answer its messages. Connect the account again with Connect with Instagram."
+};
+
+// Meta's code for a token it no longer accepts.
+const INVALID_TOKEN_CODE = 190;
+
+// True only when Instagram answered that the token is no longer accepted
+// before its time ran out: no answer at all leaves the channel alone.
+const instagramTokenRevoked = async (
+  token: string,
+  expiresAt: unknown
+): Promise<boolean> => {
+  const expiry = typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
+  if (Number.isFinite(expiry) && expiry < Date.now()) return false;
+  const response = await fetch(
+    `${INSTAGRAM_GRAPH}/me?${new URLSearchParams({
+      fields: 'user_id',
+      access_token: token
+    })}`
+  );
+  if (response.ok) {
+    await response.body?.cancel();
+    return false;
+  }
+  const body = (await response.json().catch(() => ({}))) as {
+    error?: { code?: number; error_subcode?: number };
+  };
+  return (
+    body.error?.code === INVALID_TOKEN_CODE &&
+    body.error.error_subcode !== EXPIRED_SUBCODE
+  );
+};
+
+/**
+ * Instagram channels whose access Instagram no longer accepts. The request
+ * names a user, but which of an account's ids it carries isn't something to
+ * lean on, so every Instagram token is asked about instead.
+ */
+const sweepInstagramRevoked = async (
+  c: Context<AppEnv>,
+  { removeToken }: { removeToken: boolean }
+) => {
+  const executor = db.create(c);
+  const encryptionKey = utils.getCredentialEncryptionKey(c);
+  const rows = await executor
+    .select({
+      id: db.schema.channel.id,
+      credentials: db.schema.channel.credentials,
+      metadata: db.schema.channel.metadata
+    })
+    .from(db.schema.channel)
+    .where(
+      eq(db.schema.channel.platform, utils.constants.CHANNEL_PLATFORM_INSTAGRAM)
+    );
+
+  for (const row of rows) {
+    try {
+      const credentials = JSON.parse(
+        utils.decryptString(row.credentials, encryptionKey)
+      ) as Record<string, string>;
+      if (!credentials.accessToken) continue;
+      const expiresAt = (
+        row.metadata as { instagram?: { tokenExpiresAt?: unknown } } | null
+      )?.instagram?.tokenExpiresAt;
+      if (!(await instagramTokenRevoked(credentials.accessToken, expiresAt))) {
+        continue;
+      }
+      // The owner may have signed in again while Instagram was being asked.
+      const unchanged = and(
+        eq(db.schema.channel.id, row.id),
+        eq(db.schema.channel.credentials, row.credentials)
+      );
+      const [current] = await executor
+        .select({ id: db.schema.channel.id })
+        .from(db.schema.channel)
+        .where(unchanged);
+      if (!current) continue;
+      await db.channels.markChannelProblem(executor, row.id, INSTAGRAM_REVOKED);
+      if (removeToken) {
+        await executor
+          .update(db.schema.channel)
+          .set({
+            credentials: utils.encryptString(
+              JSON.stringify({ ...credentials, accessToken: '' }),
+              encryptionKey
+            )
+          })
+          .where(unchanged);
+      }
+    } catch (error) {
+      await dbUtils.handleError(c, error, {
+        service: utils.constants.SERVICE_NAME_API,
+        metadata: { source: 'instagram-callback-sweep', channelId: row.id }
+      });
+    }
+  }
+};
+
+const INSTAGRAM_SECRETS = ['INSTAGRAM_APP_SECRET', 'META_APP_SECRET'] as const;
+
+const instagramDeauthorize = async (c: Context<AppEnv>) => {
+  const request = await readRequest(c, [...INSTAGRAM_SECRETS]);
+  if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
+  console.log('instagram-deauthorize-signed-with', request.name);
+  c.executionCtx.waitUntil(sweepInstagramRevoked(c, { removeToken: false }));
+  return c.json({ ok: true });
+};
+
+const instagramDataDeletion = async (c: Context<AppEnv>) => {
+  const request = await readRequest(c, [...INSTAGRAM_SECRETS]);
+  if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
+  console.log('instagram-data-deletion-signed-with', request.name);
+  const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
+  if (!apiUrl) throw new Error('Missing env: NEXT_PUBLIC_API_URL');
+  c.executionCtx.waitUntil(sweepInstagramRevoked(c, { removeToken: true }));
+  const code = utils.generateRandomToken(16);
+  return c.json({
+    url: `${apiUrl}/meta/data-deletion/${code}`,
+    confirmation_code: code
+  });
+};
+
 const deauthorize = async (c: Context<AppEnv>) => {
   const request = await readRequest(c);
   if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
@@ -177,5 +312,7 @@ const dataDeletionStatus = (c: Context<AppEnv>) => {
 export const MetaCallbackController = {
   deauthorize,
   dataDeletion,
-  dataDeletionStatus
+  dataDeletionStatus,
+  instagramDeauthorize,
+  instagramDataDeletion
 };

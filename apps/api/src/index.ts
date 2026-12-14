@@ -262,6 +262,17 @@ app
     rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
     InstagramController.webhook
   )
+  // Instagram Login's own callbacks (public, verified by the signed_request)
+  .post(
+    '/instagram/deauthorize',
+    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
+    MetaCallbackController.instagramDeauthorize
+  )
+  .post(
+    '/instagram/data-deletion',
+    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
+    MetaCallbackController.instagramDataDeletion
+  )
 
   // A short-lived signed link to a Knowledge file, for platforms that only
   // take files by URL.

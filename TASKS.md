@@ -1691,9 +1691,24 @@ and the app's keys):
   `/instagram/callback` and the webhook saved. Published and moved to the
   Ganju.ai business on 2026-12-14. Meta's page calls "API setup with Instagram
   login" a legacy setup next to "unified login": still to decide.
-- **Not done yet:** the deauthorize and data deletion callbacks for
-  Instagram Login (which secret signs them and which id they carry is the
-  live test's to say); the inbox's reply box and handoff alerts on Instagram
+- **Deauthorize and data deletion (built 2026-12-14):**
+  `POST <API>/instagram/deauthorize` and `POST <API>/instagram/data-deletion`,
+  signed by the Instagram app secret or the Meta one (the log says which).
+  Neither leans on the user id the request carries: every Instagram token is
+  asked about, and one Instagram no longer accepts before its expiry flags
+  its channel; a deletion request also removes that token. The status page
+  is the Meta one. Both URLs are saved on the dev app's business login
+  settings (2026-12-14). Checked 2026-12-14: removing the app from
+  @hablemos_de_tetas (Apps and websites) flagged the channel and emptied its
+  token within about a minute, so Meta sent the deletion request, not only
+  the removal. Not seen: which secret signed it (no log was recording), and
+  whether the removal callback came too. Reconnecting from the problem
+  box's button then restored the token, the subscription and cleared the
+  problem. The stored expiry barely moved, and that is Instagram's doing:
+  the new token came with `expires_in` 5169944 (about 59.8 days), which lands
+  on the first connection's expiry. A reconnect does not start a new 60 days;
+  only the refresh does.
+- **Not done yet:** the inbox's reply box and handoff alerts on Instagram
   (to check); docs pages.
 
 - **Live test on dev, 2026-12-14** (@hablemos_de_tetas on project nemo, a

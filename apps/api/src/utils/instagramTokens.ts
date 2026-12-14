@@ -44,6 +44,8 @@ export const runInstagramTokenRefresh = async (
       const credentials = JSON.parse(
         utils.decryptString(row.credentials, encryptionKey)
       ) as { accessToken: string; accountId: string };
+      // Removed after a data deletion request: only signing in again helps.
+      if (!credentials.accessToken) continue;
       const response = await fetch(
         `${utils.constants.INSTAGRAM_GRAPH_BASE}/refresh_access_token?${new URLSearchParams(
           {
