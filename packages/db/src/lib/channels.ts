@@ -99,6 +99,8 @@ interface Credentials {
   accessToken?: string;
   phoneNumberId?: string;
   businessAccountId?: string;
+  // Instagram: the professional account the token acts for.
+  accountId?: string;
 }
 
 const credentialsOf = (
@@ -278,8 +280,66 @@ const sendText = async (
     }
     return lastId;
   }
+  if (channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    for (const piece of utils.splitByBytes(
+      text,
+      constants.INSTAGRAM_MESSAGE_BYTES
+    )) {
+      lastId = await postInstagram(credentials, {
+        recipient: { id: chatId },
+        message: { text: piece }
+      });
+    }
+    return lastId;
+  }
   throw new ChannelSendError(
     `Ganju can't send messages on ${channel.platform} channels.`
+  );
+};
+
+// Instagram's send API, with the account's token. The message's id.
+export const postInstagram = async (
+  credentials: { accessToken?: string; accountId?: string },
+  payload: Record<string, unknown>
+): Promise<string> => {
+  const response = await fetch(
+    `${constants.INSTAGRAM_GRAPH_BASE}/${constants.INSTAGRAM_API_VERSION}/${credentials.accountId}/messages`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${credentials.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    }
+  ).catch(() => null);
+  const body = await readJson(response);
+  if (!response?.ok || body.error) {
+    const error = body.error as { code?: number; message?: string } | undefined;
+    throw failed(
+      'Instagram',
+      error?.message,
+      error?.code === 190
+        ? {
+            kind: 'token',
+            text: `Instagram: ${error.message ?? 'the access was removed or expired.'} Connect the account again with Connect Instagram.`
+          }
+        : null
+    );
+  }
+  return String(body.message_id ?? '');
+};
+
+// What Instagram takes by link, by the file's type.
+const instagramAttachmentType = (mimeType: string): string => {
+  const type = mimeType.split(';')[0].trim().toLowerCase();
+  if (type === 'image/jpeg' || type === 'image/png') return 'image';
+  if (type.startsWith('video/')) return 'video';
+  if (type.startsWith('audio/')) return 'audio';
+  if (type === constants.MIMETYPE_APPLICATION_PDF) return 'file';
+  throw new ChannelSendError(
+    'Instagram takes images, videos, audio and PDFs only.',
+    409
   );
 };
 
@@ -844,7 +904,9 @@ const CAPTION_MAX: Record<string, number> = {
   [constants.CHANNEL_PLATFORM_WHATSAPP]: 1024,
   [constants.CHANNEL_PLATFORM_TELEGRAM]: 1024,
   [constants.CHANNEL_PLATFORM_DISCORD]: constants.DISCORD_MESSAGE_LIMIT,
-  [constants.CHANNEL_PLATFORM_SLACK]: 4000
+  [constants.CHANNEL_PLATFORM_SLACK]: 4000,
+  // A file on Instagram carries no caption: the text follows it.
+  [constants.CHANNEL_PLATFORM_INSTAGRAM]: 0
 };
 
 const mediaFile = async (
@@ -967,6 +1029,15 @@ const sendMedia = async (
       .catch(error => {
         throw mediaError(error);
       });
+  } else if (channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    const type = instagramAttachmentType(file.mimeType);
+    const url = await sender.fileLink(file).catch(error => {
+      throw mediaError(error);
+    });
+    id = await postInstagram(credentials, {
+      recipient: { id: chatId },
+      message: { attachment: { type, payload: { url } } }
+    });
   } else {
     throw new ChannelSendError(
       `Ganju can't send files on ${channel.platform} channels.`
@@ -1150,6 +1221,28 @@ export const sendToParticipant = async (
     throw new ChannelSendError(
       `Templates are for WhatsApp; ${channel.platform} takes "text" or "media".`
     );
+  } else if (channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    // Instagram has no templates: outside the window nothing can go out.
+    const [last] = await executor
+      .select({ at: schema.channelMessage.createdAt })
+      .from(schema.channelMessage)
+      .where(
+        and(
+          eq(schema.channelMessage.participantId, participant.id),
+          eq(schema.channelMessage.role, constants.ROLE_MESSAGE_USER)
+        )
+      )
+      .orderBy(desc(schema.channelMessage.createdAt))
+      .limit(1);
+    if (
+      !last ||
+      now.getTime() - new Date(last.at).getTime() >= WHATSAPP_WINDOW_MS
+    ) {
+      throw new ChannelSendError(
+        "Outside Instagram's 24-hour window (this customer last wrote more than 24 hours ago), and Instagram has no templates.",
+        409
+      );
+    }
   }
 
   const credentials = credentialsOf(channel, input.encryptionKey);
@@ -1532,6 +1625,11 @@ export const postToChat = async (
   if (channel.platform === constants.CHANNEL_PLATFORM_WHATSAPP) {
     throw new ChannelSendError(
       'WhatsApp has no group chats for bots; message a customer with send().'
+    );
+  }
+  if (channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    throw new ChannelSendError(
+      'Instagram has no group chats for bots; message a customer with send().'
     );
   }
   const credentials = credentialsOf(channel, input.encryptionKey);

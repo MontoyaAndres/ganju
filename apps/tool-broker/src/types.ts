@@ -32,6 +32,8 @@ export type Bindings = {
   DATABASE_URL?: string;
   NODE_ENV?: string;
   CRYPTO_SECRET?: string;
+  // Where signed links to Knowledge files point (Instagram takes files by URL).
+  NEXT_PUBLIC_API_URL?: string;
   CUSTOM_CODE_TOKEN_SECRET?: string;
   EMBEDDING_API_KEY?: string;
   GOOGLE_CLIENT_ID?: string;

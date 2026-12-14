@@ -14,6 +14,7 @@ import {
   ForumOutlined,
   Telegram,
   WhatsApp,
+  Instagram,
   BuildOutlined,
   AttachFileOutlined,
   AutoAwesomeOutlined,
@@ -33,6 +34,7 @@ import { BotInstructions } from './bot-instructions';
 import { Broadcasts } from './broadcasts';
 import { CustomerFile } from './customer-file';
 import { WhatsappSignup } from './whatsapp-signup';
+import { InstagramConnect } from './instagram-connect';
 import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
 import { holderOf, InboxStatusActions, matchesFilter } from './inbox';
@@ -84,6 +86,10 @@ interface Channel {
     slack?: { bot?: SlackBotInfo };
     discord?: { bot?: DiscordBotInfo };
     whatsapp?: { bot?: WhatsappBotInfo };
+    instagram?: {
+      bot?: { id: string; username: string | null; name: string | null };
+      tokenExpiresAt?: string | null;
+    };
     problem?: unknown;
   } | null;
   conversationCount: number;
@@ -214,6 +220,12 @@ const PLATFORMS = [
     label: 'Discord',
     Icon: UI.Icons.Discord,
     enabled: true
+  },
+  {
+    id: utils.constants.CHANNEL_PLATFORM_INSTAGRAM,
+    label: 'Instagram',
+    Icon: Instagram,
+    enabled: true
   }
 ];
 
@@ -229,6 +241,9 @@ const platformIcon = (platform: string) => {
 
   if (platform === utils.constants.CHANNEL_PLATFORM_DISCORD)
     return <UI.Icons.Discord width={20} height={20} />;
+
+  if (platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM)
+    return <Instagram />;
 
   return <ForumOutlined />;
 };
@@ -253,6 +268,11 @@ const channelLabel = (channel: Channel): string => {
     const bot = channel.metadata?.whatsapp?.bot;
     if (bot?.displayPhoneNumber) return bot.displayPhoneNumber;
     if (bot?.verifiedName) return bot.verifiedName;
+  }
+  if (channel.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    const bot = channel.metadata?.instagram?.bot;
+    if (bot?.username) return `@${bot.username}`;
+    if (bot?.name) return bot.name;
   }
   return channel.platform;
 };
@@ -829,6 +849,35 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
       fetchMessages(channel.id, conversation.id);
     });
   }, [status, channels, router.query.channel, router.query.conversation]);
+
+  // Instagram's sign-in comes back as ?instagram=connected, or with why it
+  // didn't. Said once, then dropped from the URL.
+  useEffect(() => {
+    const outcome = router.query.instagram;
+    if (typeof outcome !== 'string' || !outcome) return;
+    router.replace(
+      { pathname: router.pathname, query: { id: organizationId, projectId } },
+      undefined,
+      { shallow: true }
+    );
+    // Only the server's own codes are worded; anything else in the URL is
+    // ignored.
+    if (outcome === 'connected') {
+      snackbar.success(t('toastChannelConnected'));
+      fetchChannels();
+    } else if (outcome === 'subscribe_failed') {
+      snackbar.error(t('instagramSubscribeFailed'));
+      fetchChannels();
+    } else if (outcome === 'canceled') {
+      snackbar.error(t('instagramCanceled'));
+    } else if (outcome === 'conflict') {
+      snackbar.error(t('instagramConflict'));
+    } else if (outcome === 'limit') {
+      snackbar.error(t('instagramLimit'));
+    } else if (outcome === 'expired' || outcome === 'failed') {
+      snackbar.error(t('instagramFailed'));
+    }
+  }, [router.query.instagram]);
 
   // A chat opens at its newest message, where the reply box is.
   const messageCount = messages.length;
@@ -2008,22 +2057,38 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                   </>
                 )}
 
+                {createValues.platform ===
+                  utils.constants.CHANNEL_PLATFORM_INSTAGRAM && (
+                  <InstagramConnect
+                    projectBase={`/organization/${organizationId}/project/${projectId}`}
+                    llmId={
+                      createValues.llmId === utils.constants.LLM_SYSTEM_DEFAULT
+                        ? null
+                        : createValues.llmId
+                    }
+                    disabled={submitting}
+                  />
+                )}
+
                 <div className="panel-edit-actions">
                   {/* With Meta's window offered, the form's own Connect is
-                      for the token fields only. */}
-                  {(createValues.platform !==
-                    utils.constants.CHANNEL_PLATFORM_WHATSAPP ||
-                    !signupAvailable ||
-                    tokenOpen) && (
-                    <UI.Button
-                      variant="contained"
-                      size="small"
-                      disabled={submitting}
-                      onClick={handleCreateSubmit}
-                    >
-                      {submitting ? t('connecting') : t('connect')}
-                    </UI.Button>
-                  )}
+                      for the token fields only. Instagram connects only by
+                      signing in. */}
+                  {createValues.platform !==
+                    utils.constants.CHANNEL_PLATFORM_INSTAGRAM &&
+                    (createValues.platform !==
+                      utils.constants.CHANNEL_PLATFORM_WHATSAPP ||
+                      !signupAvailable ||
+                      tokenOpen) && (
+                      <UI.Button
+                        variant="contained"
+                        size="small"
+                        disabled={submitting}
+                        onClick={handleCreateSubmit}
+                      >
+                        {submitting ? t('connecting') : t('connect')}
+                      </UI.Button>
+                    )}
                   <UI.Button
                     size="small"
                     disabled={submitting}

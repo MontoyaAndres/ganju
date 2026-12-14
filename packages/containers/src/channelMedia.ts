@@ -15,7 +15,38 @@ export interface ChannelMediaEnv extends ResourceHandlerCallerEnv {
   STORAGE_BUCKET: {
     get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
   };
+  CRYPTO_SECRET?: string;
+  NEXT_PUBLIC_API_URL?: string;
 }
+
+export interface ChannelFileLink {
+  key: string;
+  type: string;
+  name: string;
+}
+
+// Signed with a key every worker that sends files already holds, kept apart
+// from its other use by the prefix.
+export const channelFileLinkSecret = (cryptoSecret: string) =>
+  `channel-file-link:${cryptoSecret}`;
+
+/** A signed link to a stored file, served by the API's /channel-file route. */
+export const channelFileLink = async (
+  env: Pick<ChannelMediaEnv, 'CRYPTO_SECRET' | 'NEXT_PUBLIC_API_URL'>,
+  file: ChannelMediaFile
+): Promise<string> => {
+  if (!env.CRYPTO_SECRET || !env.NEXT_PUBLIC_API_URL) {
+    throw new ChannelMediaError('File links are not set up here.', true);
+  }
+  const name = file.fileName || file.title || 'file';
+  const token = await utils.mintSignedToken<ChannelFileLink>(
+    utils.constants.SIGNED_PURPOSE_CHANNEL_FILE,
+    { key: file.fileKey, type: file.mimeType, name },
+    channelFileLinkSecret(env.CRYPTO_SECRET),
+    utils.constants.CHANNEL_FILE_LINK_TTL_MS
+  );
+  return `${env.NEXT_PUBLIC_API_URL}/channel-file/${token}/${encodeURIComponent(name)}`;
+};
 
 const { ChannelMediaError } = utils;
 
@@ -74,6 +105,7 @@ export const createChannelMediaSender = (
   };
 
   return {
+    fileLink: file => channelFileLink(env, file),
     whatsappMediaId: (sender, file) => {
       const key = `${sender.phoneNumberId}:${file.id}`;
       let id = mediaIds.get(key);

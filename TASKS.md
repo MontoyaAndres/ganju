@@ -677,7 +677,7 @@ then Start Pro → paid. Delete test2 when done (its subscription goes with it).
 Planned 2026-12-08. Started 2026-12-09: phase 0 read from the docs. Phases
 0–6 done 2026-12-10, checked live on dev and on prod (Viva La Marquesita);
 only a template paused by Meta can't be caused on demand. Phase 7 (the
-assistant) is built; its eval run is still to do.
+assistant) done too: its broadcast eval cases pass 3/3 (2026-12-10).
 
 An owner or admin sends one message, with an image, a video or a document from
 the project's resources, to everyone who wrote to the bot on WhatsApp,
@@ -1421,7 +1421,7 @@ untested notice. With run 3's two passes, the broadcast cases are 3/3.
 
 ## Instagram, Messenger and TikTok chats
 
-Planned 2026-12-09. Not started.
+Planned 2026-12-09. Started 2026-12-10: decisions taken, phase 0 under way.
 
 The bot answers customers' Instagram DMs and Facebook Messenger chats the
 same way it answers WhatsApp: knowledge, tools, Data, files, voice notes. On
@@ -1483,7 +1483,101 @@ tried (see the end).
 5. **Plans.** Same as other channels: available on paid plans, and messages
    count as messages.
 
+**Taken 2026-12-10:** Instagram Login; comment-to-DM by keywords per channel
+(with "every comment" and an optional public reply); broadcasts on Instagram
+and Messenger only inside the 24 hours, the rest skipped with the reason;
+the Instagram and Messenger permissions go in a second App Review after the
+WhatsApp one is approved, so the open review isn't touched. Messenger by
+Facebook Login for Business and plans as above (the recommended ones).
+
 ### Phase 0: check before building (no code)
+
+Started 2026-12-10. Read from Meta's docs the same day (live tests still to
+do):
+
+- **Instagram Login has its own credentials:** an Instagram App ID and
+  Instagram App Secret (Instagram product → API setup with Instagram login →
+  Business login settings), not `META_APP_ID`/`META_APP_SECRET`. They run the
+  login (`instagram.com/oauth/authorize`, code good for 1 hour, once), the
+  code exchange (`api.instagram.com/oauth/access_token`) and the 60-day token
+  (`graph.instagram.com/access_token`, `ig_exchange_token`). A refresh
+  (`refresh_access_token`) needs the token to be at least 24 hours old and
+  not expired, and an expired one can't be refreshed: the daily refresh must
+  never miss.
+- **Webhook signature:** the docs say "the App Secret"; community code finds
+  Instagram events signed with the Instagram App Secret. Check against both
+  and log which matched.
+- **Ids:** `entry.id` is the professional account id, which `/me` returns
+  as `user_id` (its `id` is app-scoped, and so is the code exchange's
+  `user_id`). Key the channel by `/me?fields=user_id`. Inbound
+  `sender.id` is the customer's IGSID; echoes are the other way round.
+- **Subscribing an account:** `POST graph.instagram.com/<IG_ID>/subscribed_apps`
+  with `subscribed_fields`; every account gets the app-level fields
+  (`messages`, `messaging_postbacks`, `message_reactions`, `messaging_seen`,
+  `comments`, `message_echoes`...). Retries run for 36 hours: dedupe by `mid`.
+- **Access:** with Standard Access only accounts with a role on the app work;
+  real customers need the app Live, Advanced Access and business
+  verification. Comments need Advanced Access, and private accounts send no
+  comment events.
+- **Known gaps (community):** DMs that never reach the webhook even when Live
+  and subscribed; one fix was subscribing the linked Page's `messages` too.
+  Meta's own Page-linked docs say a Creator account must call the
+  Conversations API once before webhooks arrive. The account's "Allow access
+  to messages" toggle (Settings → Messages and story replies → Connected
+  tools) must be on.
+- **Payloads:** `entry[].messaging[]` with `message {mid, text, attachments,
+  reply_to {mid | story}, is_echo, is_deleted, is_self, is_unsupported,
+  quick_reply}`, plus `reaction`, `postback`, `read`, `message_edit`,
+  `referral`. Attachment types include image, video, audio, file, story_mention,
+  ig_reel, reel, ig_post, share (deprecated). Whether a person's reply from the
+  Instagram app comes as an echo, and how to tell it from the bot's own
+  sends, isn't documented.
+- **Sending:** `POST graph.instagram.com/<IG_ID>/messages`, `recipient.id`
+  the IGSID. Text is **1,000 bytes** (UTF-8), so split by bytes, not
+  characters. Images up to 8 MB by URL or upload; video and audio up to
+  25 MB and files (PDF only) up to 25 MB, by URL only: the signed short-lived
+  link from phase 1. 300 sends a second for text, 10 for audio/video. The
+  24-hour window (7 days after a click-to-Instagram ad). `HUMAN_AGENT` (7
+  days) is its own "Human Agent" feature with App Review: leave it out of
+  the first review.
+- **Customer profile:** `GET graph.instagram.com/<IGSID>?fields=name,username,profile_pic`
+  works once the customer has messaged (a comment alone isn't consent);
+  `name` can be null, and the picture URL expires in days.
+- **Comments:** private reply `POST /<IG_ID>/messages` with
+  `recipient.comment_id`, text only, within 7 days, 750 an hour; further
+  messages only after the person answers. Public reply
+  `POST /<COMMENT_ID>/replies`, top-level comments only. Webhook `comments`:
+  `value {id, from {id, username}, text, media {id, media_product_type}}`.
+- **Messenger:** Page tokens from a long-lived user token don't expire (but
+  can be revoked: handle error 190). Subscribe with
+  `POST /<PAGE_ID>/subscribed_apps` (needs `pages_messaging` and
+  `pages_manage_metadata`), signed with the Meta App Secret. Send on
+  `graph.facebook.com/<PAGE_ID>/messages`. The 2,000-character text limit
+  isn't in Meta's current docs. The name lookup needs the "Business Asset User
+  Profile Access" feature; people who signed up with a phone fail with
+  2018218. Since 2026-04-27 the old update tags return error 100.
+- **App Review (second one):** `instagram_business_basic`,
+  `instagram_business_manage_messages`, `instagram_business_manage_comments`;
+  `pages_messaging`, `pages_manage_metadata`, `pages_show_list`, and Business
+  Asset User Profile Access. Each permission needs at least one successful
+  call first, a screencast, and the web platform. Meta's docs don't say
+  whether a second submission can run while one is pending; community reports
+  say yes, unconfirmed.
+- **Deauthorize and data deletion for Instagram Login** are set in the
+  Instagram product's Business login settings, not the app's basic settings.
+  Which secret signs that `signed_request`, and which id it carries, isn't
+  documented.
+
+**Where to test live without touching the open review:** a separate dev Meta
+app. "creador-de-contenido-test" (858628327152616) already has the Instagram
+API use case. Ganju's app gets the products when the second review starts.
+
+**Only a live test settles:** which secret signs webhooks and the
+`signed_request`; whether `entry.id` always equals `/me.user_id`; whether a
+Business account also needs a first Conversations API call; whether a
+person's reply from the Instagram app comes as an echo; whether "one private
+reply" is per comment or per person; that the 1,000-byte limit is bytes
+(Spanish and emoji); Messenger's real text limit.
 
 - **Meta app:**
   - On the dev Ganju Meta app, add the Instagram product (Instagram Login)
@@ -1537,6 +1631,71 @@ tried (see the end).
   after it, so the current approval isn't delayed.
 
 ### Phase 1: Instagram DMs
+
+Built 2026-12-10, not deployed or tried live yet (needs the test account
+and the app's keys):
+
+- **Settings on the API** (secrets, never typed by Claude):
+  `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` (Instagram product → API setup
+  with Instagram login → Business login settings),
+  `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` (any long random value, also typed in the
+  Instagram webhook's settings). `JWT_SECRET` and `NEXT_PUBLIC_API_URL` are
+  reused. In the app: redirect URI `<API>/instagram/callback`, webhook
+  `<API>/instagram/webhook` with `messages` and `messaging_postbacks`.
+- **Connect:** `POST …/instagram-connect` gives the dashboard Instagram's
+  sign-in URL with a signed state (org, project, user, model; 15 minutes);
+  `GET /instagram/callback` swaps the code, takes the 60-day token, reads the
+  account (`/me` `user_id`), refuses an account connected elsewhere,
+  creates the channel and subscribes the account, then sends the owner back
+  to Channels with `?instagram=connected` or the reason. The dashboard has
+  "Connect with Instagram" (en/es) and no token fields for Instagram.
+- **Webhook:** one route for the app; the signature is checked against both
+  secrets and the one that matched is logged. Each entry finds its channel
+  by `metadata.instagram.bot.id`. Messages go through the debounce like
+  WhatsApp's: text, voice notes (audio), photos when the channel reads
+  files, notes for shares, reels and story mentions and replies. The
+  customer's name comes from the profile lookup the first time.
+- **Echoes:** Instagram echoes Ganju's own sends too, so an echo is the
+  team's only when, 8 seconds later, it matches nothing Ganju sent in that
+  chat in the last 10 minutes (by message id, saved as `instagramMids` on
+  the reply, or by text). Echoes without text are dropped for now.
+- **Sending:** replies split by 1,000 UTF-8 bytes, markdown flattened;
+  files from Knowledge go as a signed link (`/channel-file/:token/:name`,
+  one hour) that Meta fetches: images, video, audio and PDF.
+  `ctx.channels.send`, triggers and broadcasts work through
+  `sendToParticipant`, refused outside the 24 hours; broadcasts skip those
+  customers as `outside_window`.
+- **Token refresh:** hourly, for tokens with under 15 days left; a revoked
+  or expired one flags the channel (the owner gets the usual email).
+- **Fixed after a code review (2026-12-14), before the live test:**
+  - the sign-in is tied to the browser that started it (a nonce in the
+    state and in a cookie), so an authorize link handed to someone else
+    can't land their account in another project;
+  - connecting an account the project already has renews its token and
+    clears its problem: the way back after a token expires;
+  - a failed webhook subscription flags the channel and says so, where it
+    used to read as connected;
+  - Instagram channels are made only by the sign-in, not the create endpoint;
+  - each message Ganju sends is noted on its conversation right after the
+    send (`instagramMids`), error notices included; an echo is Ganju's by
+    that id, or by being word for word a whole piece of a recent send, never
+    a part of one;
+  - `postToChat` and trigger chat messages refuse Instagram like WhatsApp;
+  - file links are signed with a key from `CRYPTO_SECRET`, and the
+    tool-broker got `NEXT_PUBLIC_API_URL`, so a function's file reaches an
+    Instagram customer too;
+  - the dashboard words the sign-in's result from a code, in en and es.
+- **Dev app, set up 2026-12-10:** "creador-de-contenido-test"
+  (858628327152616), Instagram app id 1931003337525784, with the three
+  permissions added and the business login redirect URL set to the dev API's
+  `/instagram/callback`. Its webhook is still to save (after the deploy and
+  the verify token). Meta's page says the app must be published to receive
+  webhooks, and calls "API setup with Instagram login" a legacy setup next to
+  "unified login": check both in the live test.
+- **Not done yet:** the deauthorize and data deletion callbacks for
+  Instagram Login (which secret signs them and which id they carry is the
+  live test's to say); the inbox's reply box and handoff alerts on Instagram
+  (to check); docs pages.
 
 - **Platform:** `CHANNEL_PLATFORM_INSTAGRAM`, with metadata
   `{ instagram: { accountId, username, tokenExpiresAt } }`. The token is kept

@@ -21,6 +21,8 @@ import {
   BroadcastController,
   WhatsappSignupController,
   MetaCallbackController,
+  InstagramController,
+  ChannelFileLinkController,
   GoogleDriveController,
   GoogleCalendarController,
   CalcomController,
@@ -63,6 +65,7 @@ import {
 } from './utils';
 import { runBuilderHealthAlerts } from './controllers/builder/health';
 import { runChannelProblemAlerts } from './utils/channelProblems';
+import { runInstagramTokenRefresh } from './utils/instagramTokens';
 import {
   abandonBatch,
   abandonRun,
@@ -249,6 +252,20 @@ app
     MetaCallbackController.dataDeletion
   )
   .get('/meta/data-deletion/:code', MetaCallbackController.dataDeletionStatus)
+
+  // Instagram Login: the sign-in's return (public, the signed state is the
+  // authority) and the app's one webhook (signed by Meta).
+  .get('/instagram/callback', InstagramController.connectCallback)
+  .get('/instagram/webhook', InstagramController.webhookVerify)
+  .post(
+    '/instagram/webhook',
+    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
+    InstagramController.webhook
+  )
+
+  // A short-lived signed link to a Knowledge file, for platforms that only
+  // take files by URL.
+  .get('/channel-file/:token/:name', ChannelFileLinkController.serve)
 
   // The containment link a usage alert carries. Public, because the authority is
   // the signed token and whoever is on call may have no session on the device in
@@ -895,6 +912,11 @@ app
     WhatsappSignupController.connect
   )
   .post(
+    '/organization/:organizationId/project/:projectId/instagram-connect',
+    UserMiddleware.verify,
+    InstagramController.connectStart
+  )
+  .post(
     '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/reply',
     UserMiddleware.verify,
     ChannelController.replyToConversation
@@ -1126,6 +1148,9 @@ export default {
     ctx.waitUntil(runAbandonedExportExpiry({ env }));
     // What a deleted project or organization left outside Postgres.
     ctx.waitUntil(runErasures({ env }));
+    // Instagram tokens with under 15 days left, hourly so a failed run is
+    // retried long before one expires.
+    ctx.waitUntil(runInstagramTokenRefresh({ env }));
     // Once a day: index advice from the week's queries, and the
     // abandoned-database flow (each send is marked, so a rerun sends nothing).
     if (

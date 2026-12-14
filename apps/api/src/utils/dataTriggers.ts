@@ -119,10 +119,14 @@ export const checkTriggerTargets = async (
       );
     }
     if (
-      found.some(c => c.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP)
+      found.some(
+        c =>
+          c.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP ||
+          c.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM
+      )
     ) {
       throw new DataError(
-        "A chat message goes to a Telegram group or a Slack or Discord channel; on WhatsApp, message the row's customer instead."
+        "A chat message goes to a Telegram group or a Slack or Discord channel; on WhatsApp and Instagram, message the row's customer instead."
       );
     }
   }

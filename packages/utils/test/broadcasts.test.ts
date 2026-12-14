@@ -122,6 +122,15 @@ test('each customer gets a message, a template, or is skipped with a reason', ()
     route: 'skipped',
     reason: 'no_template'
   });
+  // Instagram has no templates: outside the 24 hours there's no way in.
+  assert.deepEqual(broadcastRoute({ ...wa, platform: 'instagram' }), {
+    route: 'skipped',
+    reason: 'outside_window'
+  });
+  assert.deepEqual(
+    broadcastRoute({ ...wa, platform: 'instagram', insideWindow: true }),
+    { route: 'message' }
+  );
   assert.deepEqual(broadcastRoute({ ...wa, optedOut: true }), {
     route: 'skipped',
     reason: 'opted_out'

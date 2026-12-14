@@ -114,7 +114,8 @@ const PLATFORM_INFO: Record<string, { label: string; Icon: IconComponent }> = {
   telegram: { label: 'Telegram', Icon: UI.Icons.Telegram },
   whatsapp: { label: 'WhatsApp', Icon: UI.Icons.WhatsApp },
   slack: { label: 'Slack', Icon: UI.Icons.Slack },
-  discord: { label: 'Discord', Icon: UI.Icons.Discord }
+  discord: { label: 'Discord', Icon: UI.Icons.Discord },
+  instagram: { label: 'Instagram', Icon: UI.Icons.Instagram }
 };
 
 const channelColor = (platform: string, chart: ChartColors): string => {
@@ -127,6 +128,8 @@ const channelColor = (platform: string, chart: ChartColors): string => {
       return chart.slack;
     case 'discord':
       return chart.discord;
+    case 'instagram':
+      return chart.instagram;
     default:
       return chart.fallback;
   }

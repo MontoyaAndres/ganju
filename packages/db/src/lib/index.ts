@@ -55,7 +55,8 @@ import {
   listApprovedTemplates,
   markChannelProblem,
   clearChannelProblem,
-  markChannelProblemNotified
+  markChannelProblemNotified,
+  postInstagram
 } from './channels';
 import {
   WHATSAPP_MANAGEMENT_SCOPE,
@@ -192,7 +193,8 @@ export const channels = {
   listApprovedTemplates,
   markChannelProblem,
   clearChannelProblem,
-  markChannelProblemNotified
+  markChannelProblemNotified,
+  postInstagram
 };
 
 export const whatsappTemplates = {

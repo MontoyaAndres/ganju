@@ -42,6 +42,10 @@ import type { WhatsappBotInfo } from './whatsapp';
 import { loadCommandPrompts } from './proxiedPrompts';
 import { claimBufferedBatch } from './debounce';
 import { assertNoChannelConflict } from './conflicts';
+import {
+  getInstagramAccount,
+  handleInstagramDebouncedBatch
+} from './instagram';
 import { loadProjectChannel } from './projectChannel';
 import { channelFilePrefix } from './channelFiles';
 import { subscribeWhatsappApp } from './whatsappTemplates';
@@ -93,6 +97,13 @@ const create = async (c: Context<AppEnv>) => {
     userId: c.get('user').id,
     organizationId: c.req.param('organizationId')
   });
+  // Its token, expiry and webhook subscription come from the sign-in.
+  if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    return c.json(
+      { error: 'Instagram is connected with Connect with Instagram.' },
+      400
+    );
+  }
   return c.json(await createChannel(c, currentValues));
 };
 
@@ -118,6 +129,8 @@ export const createChannel = async (
   let slackBotInfo: SlackBotInfo | null = null;
   let discordBotInfo: DiscordBotInfo | null = null;
   let whatsappBotInfo: WhatsappBotInfo | null = null;
+  let instagramAccount: Awaited<ReturnType<typeof getInstagramAccount>> | null =
+    null;
   if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_TELEGRAM) {
     telegramBotInfo = await getTelegramBotInfo(
       currentValues.credentials.botToken
@@ -195,6 +208,26 @@ export const createChannel = async (
         currentValues.credentials.businessAccountId = found.businessAccountId;
       }
     }
+  }
+
+  if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM) {
+    // Only made by the Instagram sign-in, which hands over a 60-day token.
+    if (!currentValues.credentials.accessToken) {
+      throw new Error('Instagram channels are connected with Instagram Login.');
+    }
+    instagramAccount = await getInstagramAccount(
+      currentValues.credentials.accessToken
+    );
+    platformMetadata = {
+      instagram: {
+        bot: instagramAccount,
+        tokenExpiresAt: currentValues.credentials.tokenExpiresAt ?? null
+      }
+    };
+    currentValues.credentials = {
+      accessToken: currentValues.credentials.accessToken,
+      accountId: instagramAccount.id
+    };
   }
 
   const encryptedCredentials = utils.encryptString(
@@ -287,6 +320,21 @@ export const createChannel = async (
           ? `WhatsApp number ${whatsappBotInfo.displayPhoneNumber}`
           : 'this WhatsApp number',
         noun: 'number',
+        userId: currentValues.userId,
+        organizationId: currentValues.organizationId
+      });
+    }
+
+    if (instagramAccount) {
+      await assertNoChannelConflict(tx, {
+        platform: utils.constants.CHANNEL_PLATFORM_INSTAGRAM,
+        match: [
+          sql`${db.schema.channel.metadata}->'instagram'->'bot'->>'id' = ${instagramAccount.id}`
+        ],
+        subject: instagramAccount.username
+          ? `Instagram account @${instagramAccount.username}`
+          : 'this Instagram account',
+        noun: 'account',
         userId: currentValues.userId,
         organizationId: currentValues.organizationId
       });
@@ -1439,7 +1487,8 @@ const debouncedIngest = async (c: Context<AppEnv>) => {
     [utils.constants.CHANNEL_PLATFORM_TELEGRAM]: handleTelegramDebouncedBatch,
     [utils.constants.CHANNEL_PLATFORM_SLACK]: handleSlackDebouncedBatch,
     [utils.constants.CHANNEL_PLATFORM_WHATSAPP]: handleWhatsappDebouncedBatch,
-    [utils.constants.CHANNEL_PLATFORM_DISCORD]: handleDiscordDebouncedBatch
+    [utils.constants.CHANNEL_PLATFORM_DISCORD]: handleDiscordDebouncedBatch,
+    [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: handleInstagramDebouncedBatch
   }[channelRow.platform];
 
   if (!runBatch) {

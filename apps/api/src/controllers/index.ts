@@ -13,6 +13,8 @@ import { WhatsappTemplateController } from './channel/whatsappTemplates';
 import { BroadcastController } from './broadcast';
 import { WhatsappSignupController } from './channel/whatsappSignup';
 import { MetaCallbackController } from './channel/metaCallbacks';
+import { InstagramController } from './channel/instagram';
+import { ChannelFileLinkController } from './channel/fileLink';
 import { GoogleDriveController } from './googleDrive';
 import { GoogleCalendarController } from './googleCalendar';
 import { CalcomController } from './calcom';
@@ -57,6 +59,8 @@ export {
   BroadcastController,
   WhatsappSignupController,
   MetaCallbackController,
+  InstagramController,
+  ChannelFileLinkController,
   GoogleDriveController,
   GoogleCalendarController,
   CalcomController,

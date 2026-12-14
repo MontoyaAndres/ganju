@@ -73,6 +73,7 @@ declare module '@emotion/react' {
       whatsapp: string;
       slack: string;
       discord: string;
+      instagram: string;
       fallback: string;
       mcp: string;
       mcpPalette: string[];
@@ -175,8 +176,9 @@ export namespace jsx {
       P
     >;
     interface IntrinsicAttributes extends EmotionJSX.IntrinsicAttributes {}
-    interface IntrinsicClassAttributes<T>
-      extends EmotionJSX.IntrinsicClassAttributes<T> {}
+    interface IntrinsicClassAttributes<
+      T
+    > extends EmotionJSX.IntrinsicClassAttributes<T> {}
     type IntrinsicElements = EmotionJSX.IntrinsicElements;
   }
 }

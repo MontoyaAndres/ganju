@@ -655,6 +655,7 @@ const CHANNEL_PLATFORM_TELEGRAM = 'telegram' as 'telegram';
 const CHANNEL_PLATFORM_SLACK = 'slack' as 'slack';
 const CHANNEL_PLATFORM_WHATSAPP = 'whatsapp' as 'whatsapp';
 const CHANNEL_PLATFORM_DISCORD = 'discord' as 'discord';
+const CHANNEL_PLATFORM_INSTAGRAM = 'instagram' as 'instagram';
 // The project's hidden channel for the owner's "Try it as a customer" chat in
 // the assistant tab. Never listed, never connected to a platform.
 const CHANNEL_PLATFORM_TEST = 'test' as 'test';
@@ -662,7 +663,8 @@ const CHANNEL_PLATFORMS = [
   CHANNEL_PLATFORM_TELEGRAM,
   CHANNEL_PLATFORM_SLACK,
   CHANNEL_PLATFORM_WHATSAPP,
-  CHANNEL_PLATFORM_DISCORD
+  CHANNEL_PLATFORM_DISCORD,
+  CHANNEL_PLATFORM_INSTAGRAM
 ];
 
 const CHANNEL_CONVERSATION_SCOPE_PRIVATE = 'private' as 'private';
@@ -1007,6 +1009,28 @@ const WHATSAPP_API_BASE = 'https://graph.facebook.com';
 const WHATSAPP_API_VERSION = 'v25.0';
 // A WhatsApp text message body caps at 4096 chars; we chunk a bit under that.
 const WHATSAPP_MESSAGE_LIMIT = 4000;
+
+// Instagram API with Instagram Login: its own app id and secret, apart from
+// the Meta app's.
+const INSTAGRAM_AUTHORIZE_URL = 'https://www.instagram.com/oauth/authorize';
+const INSTAGRAM_TOKEN_URL = 'https://api.instagram.com/oauth/access_token';
+const INSTAGRAM_GRAPH_BASE = 'https://graph.instagram.com';
+const INSTAGRAM_API_VERSION = 'v25.0';
+const INSTAGRAM_SCOPES = [
+  'instagram_business_basic',
+  'instagram_business_manage_messages',
+  'instagram_business_manage_comments'
+];
+// Meta counts a message's text in UTF-8 bytes, not characters.
+const INSTAGRAM_MESSAGE_BYTES = 1000;
+// Refreshed once a token has under this long left; an expired one can't be.
+const INSTAGRAM_TOKEN_REFRESH_BEFORE_MS = 15 * 24 * 60 * 60 * 1000;
+const INSTAGRAM_CONNECT_STATE_TTL_MS = 15 * 60 * 1000;
+// Long enough for Meta to fetch a file it was handed, short enough that a
+// link found later is useless.
+const CHANNEL_FILE_LINK_TTL_MS = 60 * 60 * 1000;
+const SIGNED_PURPOSE_INSTAGRAM_CONNECT = 'instagram-connect';
+const SIGNED_PURPOSE_CHANNEL_FILE = 'channel-file';
 // The body of an interactive (reply-button) message holds at most this much.
 const WHATSAPP_INTERACTIVE_BODY_LIMIT = 1024;
 const WHATSAPP_SIGNATURE_HEADER = 'x-hub-signature-256';
@@ -2886,6 +2910,17 @@ export const constants = {
   ALERT_TOOL_CALL_COOLDOWN_HOURS,
   ALERT_TOOL_CALL_MAX_ROWS,
   CONTAINMENT_TOKEN_VERSION,
+  INSTAGRAM_AUTHORIZE_URL,
+  INSTAGRAM_TOKEN_URL,
+  INSTAGRAM_GRAPH_BASE,
+  INSTAGRAM_API_VERSION,
+  INSTAGRAM_SCOPES,
+  INSTAGRAM_MESSAGE_BYTES,
+  INSTAGRAM_TOKEN_REFRESH_BEFORE_MS,
+  INSTAGRAM_CONNECT_STATE_TTL_MS,
+  CHANNEL_FILE_LINK_TTL_MS,
+  SIGNED_PURPOSE_INSTAGRAM_CONNECT,
+  SIGNED_PURPOSE_CHANNEL_FILE,
   CONTAINMENT_PURPOSE_DISABLE_CUSTOM_CODE,
   CONTAINMENT_TOKEN_TTL_MS,
   CONTAINMENT_PATH,
@@ -3098,6 +3133,7 @@ export const constants = {
   CHANNEL_PLATFORM_SLACK,
   CHANNEL_PLATFORM_WHATSAPP,
   CHANNEL_PLATFORM_DISCORD,
+  CHANNEL_PLATFORM_INSTAGRAM,
   CHANNEL_PLATFORM_TEST,
   CHANNEL_PLATFORMS,
   CHANNEL_CONVERSATION_SCOPE_PRIVATE,

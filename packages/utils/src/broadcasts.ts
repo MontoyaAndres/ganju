@@ -387,7 +387,9 @@ export type BroadcastSkipReason =
   // Never wrote privately, so there is no chat to write in.
   | 'no_chat'
   // An id in the table that isn't a customer of the chosen channels.
-  | 'not_on_channels';
+  | 'not_on_channels'
+  // Instagram: no templates, so only customers inside the 24 hours.
+  | 'outside_window';
 
 export type BroadcastRoute =
   | { route: 'message' }
@@ -410,6 +412,9 @@ export const broadcastRoute = (input: {
   if (!input.hasChat) return { route: 'skipped', reason: 'no_chat' };
   if (input.platform === 'discord' && input.audience !== 'table') {
     return { route: 'skipped', reason: 'discord_needs_list' };
+  }
+  if (input.platform === 'instagram' && !input.insideWindow) {
+    return { route: 'skipped', reason: 'outside_window' };
   }
   if (input.platform !== 'whatsapp' || input.insideWindow) {
     return { route: 'message' };

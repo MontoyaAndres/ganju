@@ -126,6 +126,9 @@ import {
 } from './containmentToken';
 import type { ContainmentTokenPayload } from './containmentToken';
 import { parseMetaSignedRequest } from './metaSignedRequest';
+import { instagramMessageEvents, splitByBytes } from './instagram';
+import type { InstagramMessageEvent, InstagramAttachment } from './instagram';
+import { mintSignedToken, verifySignedToken } from './signedToken';
 import type { MetaSignedRequest } from './metaSignedRequest';
 import { oauthProviders } from './oauthProviders';
 import type { OAuthProviderConfig } from './oauthProviders';
@@ -613,6 +616,10 @@ export const utils = {
   DISCORD_TOKEN_PROBLEM,
   readChannelProblem,
   parseMetaSignedRequest,
+  instagramMessageEvents,
+  splitByBytes,
+  mintSignedToken,
+  verifySignedToken,
   parseHandoffArgs,
   TEAM_NUMBERS_MAX,
   resolveOwnTeamNumbers,
@@ -886,6 +893,8 @@ export const utils = {
 };
 
 export type {
+  InstagramMessageEvent,
+  InstagramAttachment,
   MetaSignedRequest,
   ConversationOrigin,
   ChatPerson,

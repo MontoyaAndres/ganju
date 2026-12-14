@@ -476,7 +476,13 @@ const channelName = (metadata: unknown): string | null => {
     string,
     { bot?: Record<string, unknown> } | undefined
   >;
-  for (const platform of ['telegram', 'slack', 'discord', 'whatsapp']) {
+  for (const platform of [
+    'telegram',
+    'slack',
+    'discord',
+    'whatsapp',
+    'instagram'
+  ]) {
     const bot = m[platform]?.bot;
     const name =
       bot?.username ?? bot?.displayPhoneNumber ?? bot?.verifiedName ?? null;

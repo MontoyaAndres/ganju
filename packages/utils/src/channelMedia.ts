@@ -31,6 +31,11 @@ export interface ChannelMediaSender {
     },
     file: ChannelMediaFile
   ): Promise<string>;
+  /**
+   * A short-lived public link to the file, for platforms that only take
+   * files by URL (Instagram).
+   */
+  fileLink(file: ChannelMediaFile): Promise<string>;
 }
 
 /** `final`: the same file will fail again (too big, a refused type). */

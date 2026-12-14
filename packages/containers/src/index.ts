@@ -31,5 +31,9 @@ export class ResourceHandler extends Container<ResourceHandlerEnv> {
 export const getResourceHandler = (env: ResourceHandlerCallerEnv) =>
   getContainer(env.RESOURCE_HANDLER);
 
-export { createChannelMediaSender } from './channelMedia';
-export type { ChannelMediaEnv } from './channelMedia';
+export {
+  createChannelMediaSender,
+  channelFileLink,
+  channelFileLinkSecret
+} from './channelMedia';
+export type { ChannelMediaEnv, ChannelFileLink } from './channelMedia';

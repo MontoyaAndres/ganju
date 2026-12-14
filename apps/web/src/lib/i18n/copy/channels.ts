@@ -424,6 +424,19 @@ const en = {
   toastHandlerBot: 'The bot answers this chat again',
   toastHandlerFailed: 'Failed to update this chat',
   toastChannelConnected: 'Channel connected',
+  instagramConnect: 'Connect with Instagram',
+  instagramHelp:
+    "Sign in with the business's Instagram account. Instagram asks you to allow Ganju to read and answer its messages.",
+  instagramRequirements:
+    'The account must be Professional (Business or Creator). In the Instagram app, turn on Settings → Messages and story replies → Connected tools → Allow access to messages.',
+  instagramCanceled: 'Instagram was not connected.',
+  instagramFailed: "Instagram couldn't be connected. Try again.",
+  instagramConflict:
+    'That Instagram account is already connected to another project. Remove it there first.',
+  instagramLimit:
+    "Your plan's channels are all in use. Remove one or change your plan to connect Instagram.",
+  instagramSubscribeFailed:
+    "Instagram was connected, but Ganju couldn't subscribe to its messages. Connect it again.",
   toastChannelCreateFailed: 'Failed to create channel',
   toastChannelEnabled: 'Channel enabled',
   toastChannelDisabled: 'Channel disabled',
@@ -837,6 +850,19 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     toastHandlerBot: 'El bot vuelve a responder este chat',
     toastHandlerFailed: 'No pudimos actualizar este chat',
     toastChannelConnected: 'Canal conectado',
+    instagramConnect: 'Conectar con Instagram',
+    instagramHelp:
+      'Inicia sesión con la cuenta de Instagram del negocio. Instagram te pide permitir que Ganju lea y responda sus mensajes.',
+    instagramRequirements:
+      'La cuenta debe ser profesional (empresa o creador). En la app de Instagram, activa Configuración → Mensajes y respuestas a historias → Herramientas conectadas → Permitir acceso a los mensajes.',
+    instagramCanceled: 'No se conectó Instagram.',
+    instagramFailed: 'No se pudo conectar Instagram. Inténtalo de nuevo.',
+    instagramConflict:
+      'Esa cuenta de Instagram ya está conectada a otro proyecto. Quítala allá primero.',
+    instagramLimit:
+      'Ya usaste todos los canales de tu plan. Quita uno o cambia de plan para conectar Instagram.',
+    instagramSubscribeFailed:
+      'Instagram quedó conectado, pero Ganju no pudo suscribirse a sus mensajes. Conéctalo de nuevo.',
     toastChannelCreateFailed: 'No pudimos crear el canal',
     toastChannelEnabled: 'Canal activado',
     toastChannelDisabled: 'Canal desactivado',

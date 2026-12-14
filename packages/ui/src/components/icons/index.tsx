@@ -2,10 +2,12 @@ import { Slack } from './slack';
 import { Discord } from './discord';
 import { Telegram } from './telegram';
 import { WhatsApp } from './whatsapp';
+import { Instagram } from './instagram';
 
 export const Icons = {
   Slack,
   Discord,
   Telegram,
-  WhatsApp
+  WhatsApp,
+  Instagram
 };

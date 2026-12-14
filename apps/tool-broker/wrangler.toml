@@ -25,6 +25,7 @@ invocation_logs = true
 enabled = false
 [env.development.vars]
 NODE_ENV = "production"
+NEXT_PUBLIC_API_URL = "https://development-api.vocesqueabrazan.com"
 [env.development.ai]
 binding = "AI"
 [[env.development.hyperdrive]]
@@ -63,6 +64,7 @@ invocation_logs = true
 enabled = false
 [env.production.vars]
 NODE_ENV = "production"
+NEXT_PUBLIC_API_URL = "https://api.ganju.ai"
 [env.production.ai]
 binding = "AI"
 [[env.production.hyperdrive]]
