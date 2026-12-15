@@ -1,8 +1,11 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { UNRELEASED_DOCS } from './lib/unreleased-docs';
+
+const DOCS_PATTERN = ['**/*.md', ...UNRELEASED_DOCS.map(slug => `!${slug}.md`)];
 
 const docs = defineCollection({
-  loader: glob({ base: './src/content/docs', pattern: '**/*.md' }),
+  loader: glob({ base: './src/content/docs', pattern: DOCS_PATTERN }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
@@ -24,7 +27,7 @@ const docs = defineCollection({
  * makes the hreflang pairing mechanical.
  */
 const docsEs = defineCollection({
-  loader: glob({ base: './src/content/docs-es', pattern: '**/*.md' }),
+  loader: glob({ base: './src/content/docs-es', pattern: DOCS_PATTERN }),
   schema: z.object({
     title: z.string(),
     description: z.string(),

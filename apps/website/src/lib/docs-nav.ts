@@ -16,6 +16,7 @@
  * links.
  */
 import type { Lang } from './i18n';
+import { UNRELEASED_DOCS } from './unreleased-docs';
 
 /** Where each language's docs tree is rooted. */
 export const DOCS_ROOT: Record<Lang, string> = {
@@ -183,6 +184,10 @@ const SPEC: DocNavSpec[] = [
     items: [
       { slug: 'channels/telegram', label: { en: 'Telegram', es: 'Telegram' } },
       { slug: 'channels/whatsapp', label: { en: 'WhatsApp', es: 'WhatsApp' } },
+      {
+        slug: 'channels/instagram',
+        label: { en: 'Instagram', es: 'Instagram' }
+      },
       { slug: 'channels/slack', label: { en: 'Slack', es: 'Slack' } },
       { slug: 'channels/discord', label: { en: 'Discord', es: 'Discord' } },
       {
@@ -208,7 +213,13 @@ export function docsHref(slug: string | undefined, lang: Lang): string {
 const resolve = (spec: DocNavSpec, lang: Lang): DocNavNode => ({
   label: spec.label[lang],
   ...(spec.soon ? {} : { href: docsHref(spec.slug, lang) }),
-  ...(spec.items ? { items: spec.items.map(item => resolve(item, lang)) } : {})
+  ...(spec.items
+    ? {
+        items: spec.items
+          .filter(item => !item.slug || !UNRELEASED_DOCS.includes(item.slug))
+          .map(item => resolve(item, lang))
+      }
+    : {})
 });
 
 /** The sidebar tree for one language, hrefs resolved. */

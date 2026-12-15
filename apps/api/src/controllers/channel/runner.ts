@@ -1757,7 +1757,14 @@ const runTurn = async (
       llmRow.systemPrompt,
       projectRow.botInstructions
         ? `${utils.constants.BOT_INSTRUCTIONS_HEADING}\n${projectRow.botInstructions}`
-        : null
+        : null,
+      // Private chats only: a group never had handoff to promise.
+      handoffEnabled ||
+      teamMember ||
+      options.conversationScope !==
+        utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+        ? null
+        : utils.HANDOFF_UNAVAILABLE_NOTE
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -2583,6 +2590,7 @@ const readParticipantUsage = async (
         sql`(${db.schema.channelMessage.metadata}->>${utils.PARTICIPANT_LIMIT_METADATA_KEY}) is null`,
         sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST}`,
         sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${db.channels.CHANNEL_MESSAGE_SOURCE_BROADCAST}`,
+        sql`(${db.schema.channelMessage.metadata}->>${db.channels.CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_COMMENT}`,
         // A reply a person got ahead of was never sent.
         sql`(${db.schema.channelMessage.metadata}->>'notSent') is null`,
         // What the team wrote isn't a bot reply.
@@ -2868,12 +2876,20 @@ const sentBy = (metadata: unknown, content: string): string => {
   if (source === utils.CHANNEL_MESSAGE_SOURCE_TEAM) {
     return `(Written by a person on the business's team:) ${content}`;
   }
+  if (source === utils.CHANNEL_MESSAGE_SOURCE_COMMENT) {
+    const comment = String(meta?.commentText ?? '')
+      .replace(/\s+/g, ' ')
+      .slice(0, COMMENT_QUOTE_MAX);
+    return `(Sent automatically because this customer commented ${JSON.stringify(comment)} on one of the business's posts:) ${content}`;
+  }
   if (source === db.channels.CHANNEL_MESSAGE_SOURCE_BROADCAST) {
     return `(Sent by the business to many customers at once, the broadcast ${String(meta?.[source] ?? '')}:) ${content}`;
   }
   if (source !== 'function' && source !== 'trigger') return content;
   return `(Sent automatically by the business's ${source} ${String(meta?.[source] ?? '')}:) ${content}`;
 };
+
+const COMMENT_QUOTE_MAX = 200;
 
 const TURN_FAILED_METADATA_KEY = 'turnFailed';
 

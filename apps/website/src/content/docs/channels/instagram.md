@@ -1,0 +1,103 @@
+---
+title: Instagram
+description: "Answer your business's Instagram direct messages: sign in with your Professional account, allow access to messages, and the bot replies in the chat."
+order: 52.5
+updated: 2026-12-14
+---
+
+On **Instagram**, the bot answers the **direct messages** people send your
+business. There are no tokens to copy and no Facebook Page is needed: you sign
+in with your Instagram account and Ganju does the rest.
+
+## Before you start
+
+- **A Professional account** (Business or Creator). A personal account can't be
+  connected. Switching is free, in the Instagram app's settings.
+- **Access to messages turned on.** In the Instagram app, signed in as the
+  business, go to **Settings → Messages and story replies → Connected tools**
+  and turn on **Allow access to messages**. Without it, no message reaches the
+  bot.
+
+## 1. Connect the account
+
+1. In your project, open **Channels → Add channel** and pick **Instagram**.
+2. Choose a **Language model**, or leave **System default**.
+3. Select **Connect with Instagram**. Instagram opens: sign in with the
+   **business's** account and allow Ganju to read and answer its messages.
+4. You come back to Ganju with the channel **Active** and your `@username` on
+   its card.
+
+From then on the bot answers **everyone** who writes to the account, so set up
+your [bot instructions](/docs/channels/#tell-your-bot-how-to-answer) first. To
+connect it without answering yet, switch the channel to **Paused** in its
+**Overview** right after.
+
+An Instagram account can be connected to only one project at a time.
+
+## 2. Try it
+
+From **another** Instagram account, send the business a message. The reply takes
+a few seconds, because the bot waits for the customer to finish writing (see
+**Reply timing** in [Channel settings](/docs/channels/#channel-settings)).
+
+## What works on Instagram
+
+- **Text**: answered from your resources, tools and data. Instagram shows no
+  bold or headings, so answers arrive as plain text, and long ones are split
+  into several messages.
+- **Voice notes**: transcribed and answered like text.
+- **Photos**: read when **Read photos and documents** is on in the channel's
+  **Overview**. Documents aren't read on Instagram.
+- **Story replies and mentions, shared posts and reels**: the bot knows the
+  customer sent one, but doesn't see what's in it.
+- **Files from the bot**: JPG and PNG images, videos, audio and PDFs from your
+  [resources](/docs/resources/).
+- **Confirmations**: before a tool changes something, the bot asks in the chat
+  and the customer answers yes or no in a message.
+
+There's no command menu on Instagram: [prompts](/docs/prompts/) can't be run
+with **/**, and `/link` isn't available.
+
+## Answer a customer yourself
+
+Reply from the conversation in Ganju or directly in the Instagram app. Either
+way the bot goes quiet in that chat, and takes it back when you select **Give
+back to the bot**, or by itself after the hours you set. A text reply written
+in the Instagram app shows in the Ganju thread as your team's. A photo or voice
+note sent from the app doesn't show there, and doesn't make the bot go quiet.
+
+With **Let the bot hand chats to a person** on, your organization's admins get
+an email when a customer needs someone. See
+[Let a person take a chat](/docs/channels/#let-a-person-take-a-chat).
+
+## The 24-hour window
+
+Instagram only lets a business write to someone within **24 hours of their last
+message**. The bot always answers inside it, but your replies from Ganju,
+messages from [functions](/docs/data/functions/) and
+[broadcasts](/docs/channels/broadcasts/) can't go out later than that. Instagram
+has no message templates, so the customer has to write again first.
+
+## Disconnect Ganju
+
+Pause or remove the channel in its **Overview**. Removing it deletes its
+conversation history.
+
+You can also remove Ganju's access from Instagram, under **Settings → Apps and
+websites**. The channel then shows a problem and the bot stops answering, but
+its conversations stay. To bring it back, open the channel and select **Connect
+with Instagram**.
+
+## Troubleshooting
+
+- **The bot doesn't answer.** Check that **Allow access to messages** is on in
+  the Instagram app and that the channel is **Active**.
+- **It stopped answering one customer.** Someone on your team probably replied
+  in that chat. Select **Give back to the bot** in the conversation.
+- **The channel says Instagram no longer accepts Ganju's access.** The access
+  was removed or expired. Select **Connect with Instagram** in that notice and
+  sign in with the same account; the conversations stay.
+- **"That Instagram account is already connected to another project."** Remove
+  that channel first.
+- **The bot doesn't say what's in a photo.** Turn on **Read photos and
+  documents** in the channel's **Overview**.

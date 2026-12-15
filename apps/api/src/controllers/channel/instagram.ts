@@ -11,6 +11,8 @@ import { replyLanguage } from './language';
 import { bufferChannelMessage, toRunUserMessages } from './debounce';
 import { readCappedBody } from './voiceNotes';
 import { addOutcome, afterBotReply } from './health';
+import { loadProjectChannel } from './projectChannel';
+import { Plan } from '../../utils';
 import type { ChannelSendOutcome } from './health';
 import type { ChannelAttachment, RunUserMessage } from './runner';
 import type {
@@ -19,6 +21,7 @@ import type {
   BufferedVoiceNote,
   ChannelBufferEnvelope,
   ChannelProblemFound,
+  InstagramCommentEvent,
   InstagramMessageEvent
 } from '@ganju/utils';
 import type { AppEnv } from '../../types';
@@ -265,6 +268,7 @@ const connectCallback = async (c: Context<AppEnv>) => {
     const account = await getInstagramAccount(accessToken);
     const existing = await channelInProject(c, state.p, account.id);
     let channelId: string;
+    let withComments = false;
     if (existing) {
       channelId = existing.id;
       const executor = db.create(c);
@@ -279,6 +283,12 @@ const connectCallback = async (c: Context<AppEnv>) => {
         })
         .where(eq(db.schema.channel.id, channelId));
       await db.channels.clearChannelProblem(executor, channelId);
+      const [saved] = await executor
+        .select({ config: db.schema.channel.config })
+        .from(db.schema.channel)
+        .where(eq(db.schema.channel.id, channelId))
+        .limit(1);
+      withComments = utils.resolveCommentReply(saved?.config).enabled;
     } else {
       const values = await utils.Schema.CHANNEL_CREATE.parseAsync({
         platform: utils.constants.CHANNEL_PLATFORM_INSTAGRAM,
@@ -292,19 +302,38 @@ const connectCallback = async (c: Context<AppEnv>) => {
     }
 
     try {
-      await subscribeAccount(accessToken);
+      await subscribeAccount(accessToken, withComments);
     } catch (error) {
-      // Connected but deaf: said on the channel, and connecting again retries.
       await dbUtils.handleError(c, error, {
         service: utils.constants.SERVICE_NAME_API,
-        metadata: { source: 'instagram-subscribe', channelId }
+        metadata: { source: 'instagram-subscribe', channelId, withComments }
       });
-      await db.channels.markChannelProblem(
-        db.create(c),
-        channelId,
-        SUBSCRIBE_FAILED
-      );
-      return backToChannels(c, state, 'subscribe_failed');
+      // An account that didn't allow its comments still gets its chats
+      // answered, and the setting goes off so it doesn't read as working.
+      const messagesOnly =
+        withComments &&
+        (await subscribeAccount(accessToken).then(
+          () => true,
+          () => false
+        ));
+      if (messagesOnly) {
+        await db
+          .create(c)
+          .update(db.schema.channel)
+          .set({
+            config: sql`jsonb_set(${db.schema.channel.config}::jsonb, '{commentReply,enabled}', 'false'::jsonb)::json`
+          })
+          .where(eq(db.schema.channel.id, channelId));
+      } else {
+        // Connected but deaf: said on the channel, and connecting again
+        // retries.
+        await db.channels.markChannelProblem(
+          db.create(c),
+          channelId,
+          SUBSCRIBE_FAILED
+        );
+        return backToChannels(c, state, 'subscribe_failed');
+      }
     }
     return backToChannels(c, state, 'connected');
   } catch (error) {
@@ -321,11 +350,13 @@ const connectCallback = async (c: Context<AppEnv>) => {
   }
 };
 
-// Meta posts an account's messages only once the app is subscribed to it.
-const subscribeAccount = async (accessToken: string) => {
+// Meta posts an account's messages only once the app is subscribed to it, and
+// its comments only for an account that answers them. Each call replaces the
+// fields of the one before.
+const subscribeAccount = async (accessToken: string, withComments = false) => {
   const response = await fetch(
     `${GRAPH}/me/subscribed_apps?${new URLSearchParams({
-      subscribed_fields: 'messages,messaging_postbacks',
+      subscribed_fields: `messages,messaging_postbacks${withComments ? ',comments' : ''}`,
       access_token: accessToken
     })}`,
     { method: 'POST' }
@@ -334,6 +365,29 @@ const subscribeAccount = async (accessToken: string) => {
   if (!response?.ok || body.success !== true) {
     throw metaError('webhook subscription', body, response?.status);
   }
+};
+
+/** Comment-to-DM turned on or off: the account's comments start or stop. */
+export const syncInstagramComments = (
+  c: Context<AppEnv>,
+  channel: { credentials: string },
+  enabled: boolean
+): Promise<void> =>
+  subscribeAccount(
+    loadCredentials(c, channel.credentials).accessToken,
+    enabled
+  );
+
+/** What comment-to-DM did on a channel in the last 24 hours. */
+const comments = async (c: Context<AppEnv>) => {
+  const executor = db.create(c);
+  const channel = await loadProjectChannel(
+    executor,
+    c.req.param('projectId') ?? '',
+    c.req.param('channelId') ?? ''
+  );
+  if (!channel) return c.json({ error: 'Channel not found' }, 404);
+  return c.json(await db.channels.commentStats(executor, channel.id));
 };
 
 // ---------- The webhook ----------
@@ -416,26 +470,42 @@ const webhook = async (c: Context<AppEnv>) => {
   }
 
   const events = utils.instagramMessageEvents(payload);
-  if (events.length === 0) {
+  const comments = utils.instagramCommentEvents(payload);
+  if (events.length === 0 && comments.length === 0) {
     console.log(
       'instagram-webhook-no-message',
       utils.instagramPayloadShape(payload).join(' | ')
     );
   }
   const channels = new Map<string, ChannelRow | null>();
+  // An account with no channel here: answered and dropped.
+  const channelOf = async (accountId: string) => {
+    if (!channels.has(accountId)) {
+      channels.set(accountId, await channelForAccount(c, accountId));
+    }
+    const channel = channels.get(accountId) ?? null;
+    if (!channel) console.log('instagram-webhook-no-channel', accountId);
+    return channel;
+  };
+  for (const comment of comments) {
+    const channel = await channelOf(comment.accountId);
+    if (!channel) continue;
+    c.executionCtx.waitUntil(
+      handleComment(c, channel, comment).catch(error =>
+        dbUtils.handleError(c, error, {
+          service: utils.constants.SERVICE_NAME_API,
+          metadata: {
+            source: 'instagram-comment',
+            channelId: channel.id,
+            commentId: comment.commentId
+          }
+        })
+      )
+    );
+  }
   for (const event of events) {
-    if (!channels.has(event.accountId)) {
-      channels.set(
-        event.accountId,
-        await channelForAccount(c, event.accountId)
-      );
-    }
-    // An account with no channel here: answered and dropped.
-    const channel = channels.get(event.accountId);
-    if (!channel) {
-      console.log('instagram-webhook-no-channel', event.accountId);
-      continue;
-    }
+    const channel = await channelOf(event.accountId);
+    if (!channel) continue;
     const work = event.isEcho
       ? handleEcho(c, channel, event)
       : handleMessage(c, channel, event);
@@ -454,6 +524,118 @@ const webhook = async (c: Context<AppEnv>) => {
     );
   }
   return c.json({ ok: true });
+};
+
+// Someone commented on one of the account's posts. When the comment matches
+// the owner's rules they get the owner's message in private, once per post;
+// their answer to it starts a normal chat with the bot.
+const handleComment = async (
+  c: Context<AppEnv>,
+  channel: ChannelRow,
+  event: InstagramCommentEvent
+) => {
+  if (channel.status !== utils.constants.STATUS_ACTIVE) return;
+  const rules = utils.resolveCommentReply(channel.config);
+  if (!rules.enabled || !rules.message) return;
+  // A reply under a comment is people talking to each other, and the
+  // account's own comments include the public reply below.
+  if (event.isReply || event.fromId === event.accountId) return;
+  const own = (
+    channel.metadata as { instagram?: { bot?: { username?: string } } } | null
+  )?.instagram?.bot?.username;
+  if (own && event.username.toLowerCase() === own.toLowerCase()) return;
+  if (
+    !rules.everyComment &&
+    !utils.matchedCommentKeyword(event.text, rules.keywords)
+  ) {
+    return;
+  }
+
+  const executor = db.create(c);
+  // Without a plan the bot wouldn't answer the chat this opens.
+  const [project] = await executor
+    .select({ organizationId: db.schema.project.organizationId })
+    .from(db.schema.artifact)
+    .innerJoin(
+      db.schema.project,
+      eq(db.schema.project.id, db.schema.artifact.projectId)
+    )
+    .where(eq(db.schema.artifact.id, channel.artifactId))
+    .limit(1);
+  if (!project) return;
+  const cap = await Plan.checkMessageCap(executor, project.organizationId);
+  if (cap.noPlan) return;
+
+  const claimed = await db.channels.claimComment(executor, {
+    channelId: channel.id,
+    commentId: event.commentId,
+    mediaId: event.mediaId,
+    userId: event.fromId,
+    dailyLimit: rules.dailyLimit
+  });
+  if (!claimed) return;
+
+  const credentials = loadCredentials(c, channel.credentials);
+  let sent: { messageId: string; recipientId: string };
+  try {
+    sent = await db.channels.postInstagramMessage(credentials, {
+      recipient: { comment_id: event.commentId },
+      message: { text: rules.message }
+    });
+  } catch (failure) {
+    // Kept on the comment, where the owner sees it: a busy post whose
+    // messages fail would fill the error log.
+    await db.channels.finishComment(
+      executor,
+      channel.id,
+      event.commentId,
+      failure instanceof Error ? failure.message : String(failure)
+    );
+    const problem = (failure as { channelProblem?: ChannelProblemFound | null })
+      ?.channelProblem;
+    if (problem) {
+      await db.channels.markChannelProblem(executor, channel.id, problem);
+    }
+    return;
+  }
+  // First, and fast: the message's echo is compared with what is saved. The
+  // message went out either way, so the comment is closed as sent.
+  await db.channels
+    .recordCommentMessage(executor, {
+      channelId: channel.id,
+      externalConversationId: sent.recipientId || event.fromId,
+      title: `DM · ${event.username ? `@${event.username}` : event.fromId}`,
+      externalMessageId: sent.messageId,
+      text: rules.message,
+      commentId: event.commentId,
+      commentText: event.text
+    })
+    .catch(error =>
+      dbUtils.handleError(c, error, {
+        service: utils.constants.SERVICE_NAME_API,
+        metadata: {
+          source: 'instagram-comment-record',
+          channelId: channel.id,
+          commentId: event.commentId
+        }
+      })
+    );
+  await db.channels.finishComment(executor, channel.id, event.commentId, null);
+
+  if (rules.publicReply) {
+    const response = await fetch(`${GRAPH}/${event.commentId}/replies`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${credentials.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message: rules.publicReply })
+    }).catch(() => null);
+    const body = await readBody(response);
+    if (!response?.ok || body.error) {
+      throw metaError('public comment reply', body, response?.status);
+    }
+  }
 };
 
 const alreadyRecorded = async (
@@ -546,6 +728,20 @@ const handleEcho = async (
   const sent = (conversation?.metadata as { instagramMids?: unknown } | null)
     ?.instagramMids;
   if (Array.isArray(sent) && sent.includes(event.mid)) return;
+
+  // A comment's private message that couldn't be saved in the chat: told by
+  // its words and by a comment this person just made.
+  if (
+    event.text.trim() === utils.resolveCommentReply(channel.config).message &&
+    (await db.channels.commentedLately(
+      executor,
+      channel.id,
+      event.customerId,
+      new Date(Date.now() - ECHO_LOOKBACK_MS)
+    ))
+  ) {
+    return;
+  }
 
   // Sends that don't come through here (a broadcast, a trigger, the inbox)
   // keep only their last piece's id: the others are told by being, word for
@@ -937,6 +1133,7 @@ const runTurnAndReply = async (
 export const InstagramController = {
   connectStart,
   connectCallback,
+  comments,
   webhookVerify,
   webhook
 };

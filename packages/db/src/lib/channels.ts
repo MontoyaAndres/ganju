@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
 
 import * as schema from './schema';
@@ -54,6 +54,7 @@ export interface ChannelMessageSource {
     | 'trigger'
     | typeof CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST
     | typeof CHANNEL_MESSAGE_SOURCE_BROADCAST
+    | typeof utils.CHANNEL_MESSAGE_SOURCE_COMMENT
     | typeof utils.CHANNEL_MESSAGE_SOURCE_TEAM;
   name: string;
   // The member who wrote it, for a reply from the dashboard.
@@ -90,6 +91,11 @@ export const CHANNEL_MESSAGE_SOURCE_KEY = 'source';
 // WhatsApp takes free-form messages only within 24 hours of the customer's
 // last message.
 export const WHATSAPP_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+const COMMENT_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+// Meta takes a private reply up to 7 days after the comment; the rest is for
+// not writing again to someone who comments twice on one post.
+const COMMENT_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_TEXT = 4000;
 
 type ChannelRow = typeof schema.channel.$inferSelect;
@@ -301,7 +307,14 @@ const sendText = async (
 export const postInstagram = async (
   credentials: { accessToken?: string; accountId?: string },
   payload: Record<string, unknown>
-): Promise<string> => {
+): Promise<string> =>
+  (await postInstagramMessage(credentials, payload)).messageId;
+
+/** The same, with who got it: a private reply is addressed to a comment. */
+export const postInstagramMessage = async (
+  credentials: { accessToken?: string; accountId?: string },
+  payload: Record<string, unknown>
+): Promise<{ messageId: string; recipientId: string }> => {
   const response = await fetch(
     `${constants.INSTAGRAM_GRAPH_BASE}/${constants.INSTAGRAM_API_VERSION}/${credentials.accountId}/messages`,
     {
@@ -327,7 +340,10 @@ export const postInstagram = async (
         : null
     );
   }
-  return String(body.message_id ?? '');
+  return {
+    messageId: String(body.message_id ?? ''),
+    recipientId: String(body.recipient_id ?? '')
+  };
 };
 
 // What Instagram takes by link, by the file's type.
@@ -511,6 +527,8 @@ const record = async (
     externalMessageId: string;
     source: ChannelMessageSource;
     template?: ChannelTemplate;
+    // What the person wrote under the post, for a comment's private message.
+    commentText?: string;
   }
 ) => {
   const [row] = await executor
@@ -525,7 +543,10 @@ const record = async (
         [CHANNEL_MESSAGE_SOURCE_KEY]: input.source.kind,
         [input.source.kind]: input.source.name,
         ...(input.source.member ? { member: input.source.member } : {}),
-        ...(input.template ? { template: input.template } : {})
+        ...(input.template ? { template: input.template } : {}),
+        ...(input.commentText !== undefined
+          ? { commentText: input.commentText }
+          : {})
       }
     })
     .returning({ id: schema.channelMessage.id });
@@ -644,6 +665,212 @@ export const recordTeamMessage = async (
       })
       .where(eq(schema.channelConversation.id, conversation.id));
     return { conversationId: conversation.id, handback };
+  });
+};
+
+/**
+ * Takes a comment before its private message is sent. False when it was
+ * taken already, when this person was already written to for the same post,
+ * or past the channel's daily limit (kept, so the owner sees the limit hit).
+ */
+export const claimComment = async (
+  executor: DbExecutor,
+  input: {
+    channelId: string;
+    commentId: string;
+    mediaId: string | null;
+    userId: string;
+    dailyLimit: number;
+    now?: Date;
+  }
+): Promise<boolean> => {
+  const now = input.now ?? new Date();
+  const table = schema.channelComment;
+  return executor.transaction(async tx => {
+    // One at a time per channel, or a burst would count past the limit.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`comments:${input.channelId}`}))`
+    );
+    if (input.mediaId) {
+      const [written] = await tx
+        .select({ id: table.id })
+        .from(table)
+        .where(
+          and(
+            eq(table.channelId, input.channelId),
+            eq(table.externalUserId, input.userId),
+            eq(table.externalMediaId, input.mediaId),
+            inArray(table.status, ['sending', 'sent'])
+          )
+        )
+        .limit(1);
+      if (written) return false;
+    }
+    const [{ used }] = await tx
+      .select({ used: sql<number>`count(*)::int` })
+      .from(table)
+      .where(
+        and(
+          eq(table.channelId, input.channelId),
+          inArray(table.status, ['sending', 'sent']),
+          gt(table.createdAt, new Date(now.getTime() - COMMENT_LIMIT_WINDOW_MS))
+        )
+      );
+    const limited = used >= input.dailyLimit;
+    const [row] = await tx
+      .insert(table)
+      .values({
+        channelId: input.channelId,
+        externalCommentId: input.commentId,
+        externalMediaId: input.mediaId,
+        externalUserId: input.userId,
+        status: limited ? 'limited' : 'sending'
+      })
+      .onConflictDoNothing()
+      .returning({ id: table.id });
+    return !!row && !limited;
+  });
+};
+
+export const finishComment = async (
+  executor: DbExecutor,
+  channelId: string,
+  commentId: string,
+  error: string | null
+): Promise<void> => {
+  await executor
+    .update(schema.channelComment)
+    .set({
+      status: error === null ? 'sent' : 'failed',
+      errorMessage: error
+    })
+    .where(
+      and(
+        eq(schema.channelComment.channelId, channelId),
+        eq(schema.channelComment.externalCommentId, commentId)
+      )
+    );
+};
+
+/** Whether this person's comment was taken for a private message since. */
+export const commentedLately = async (
+  executor: DbExecutor,
+  channelId: string,
+  userId: string,
+  since: Date
+): Promise<boolean> => {
+  const table = schema.channelComment;
+  const [row] = await executor
+    .select({ id: table.id })
+    .from(table)
+    .where(
+      and(
+        eq(table.channelId, channelId),
+        eq(table.externalUserId, userId),
+        inArray(table.status, ['sending', 'sent']),
+        gt(table.createdAt, since)
+      )
+    )
+    .limit(1);
+  return !!row;
+};
+
+/** What a channel's comment-to-DM did in the last 24 hours. */
+export const commentStats = async (
+  executor: DbExecutor,
+  channelId: string,
+  now = new Date()
+): Promise<{
+  sent: number;
+  failed: number;
+  limited: number;
+  lastError: string | null;
+}> => {
+  const table = schema.channelComment;
+  const [row] = await executor
+    .select({
+      sent: sql<number>`count(*) filter (where ${table.status} = 'sent')::int`,
+      failed: sql<number>`count(*) filter (where ${table.status} = 'failed')::int`,
+      limited: sql<number>`count(*) filter (where ${table.status} = 'limited')::int`,
+      lastError: sql<
+        string | null
+      >`(array_agg(${table.errorMessage} order by ${table.createdAt} desc) filter (where ${table.status} = 'failed'))[1]`
+    })
+    .from(table)
+    .where(
+      and(
+        eq(table.channelId, channelId),
+        gt(table.createdAt, new Date(now.getTime() - COMMENT_LIMIT_WINDOW_MS))
+      )
+    );
+  return row;
+};
+
+/** Forgets comments Meta no longer allows a private reply to. */
+export const pruneComments = async (
+  executor: DbExecutor,
+  now = new Date()
+): Promise<void> => {
+  await executor
+    .delete(schema.channelComment)
+    .where(
+      lt(
+        schema.channelComment.createdAt,
+        new Date(now.getTime() - COMMENT_KEPT_MS)
+      )
+    );
+};
+
+/**
+ * The private message someone got for their comment, put in their chat: the
+ * bot knows what was sent when they answer, and its echo isn't taken for a
+ * person's reply. Who has the chat doesn't change.
+ */
+export const recordCommentMessage = async (
+  executor: DbExecutor,
+  input: {
+    channelId: string;
+    externalConversationId: string;
+    title: string;
+    externalMessageId: string;
+    text: string;
+    commentId: string;
+    commentText: string;
+  }
+): Promise<void> => {
+  await executor.transaction(async tx => {
+    await lockConversation(tx, input.channelId, input.externalConversationId);
+    const conversation = await openConversation(
+      tx,
+      input.channelId,
+      [input.externalConversationId],
+      input.title
+    );
+    const [participant] = await tx
+      .select({ id: schema.channelParticipant.id })
+      .from(schema.channelParticipant)
+      .where(
+        and(
+          eq(schema.channelParticipant.channelId, input.channelId),
+          eq(
+            schema.channelParticipant.externalUserId,
+            input.externalConversationId
+          )
+        )
+      )
+      .limit(1);
+    await record(tx, {
+      channelId: input.channelId,
+      conversationId: conversation.id,
+      participantId: participant?.id ?? null,
+      content: input.text,
+      externalMessageId: input.externalMessageId,
+      source: {
+        kind: utils.CHANNEL_MESSAGE_SOURCE_COMMENT,
+        name: input.commentId
+      },
+      commentText: input.commentText
+    });
   });
 };
 
@@ -1051,7 +1278,7 @@ const notLimitNotice = sql`(${schema.channelMessage.metadata}->>${utils.PARTICIP
 // An owner's test sends go to their own chat, what the team wrote isn't the
 // bot's, and a reply a person got ahead of was never sent: none uses up the
 // limit.
-const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_BROADCAST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM} and (${schema.channelMessage.metadata}->>'notSent') is null`;
+const countsTowardLimit = sql`(${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${CHANNEL_MESSAGE_SOURCE_BROADCAST} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_COMMENT} and (${schema.channelMessage.metadata}->>${CHANNEL_MESSAGE_SOURCE_KEY}) is distinct from ${utils.CHANNEL_MESSAGE_SOURCE_TEAM} and (${schema.channelMessage.metadata}->>'notSent') is null`;
 
 /**
  * Messages a customer the bot has spoken with, in their private chat. On

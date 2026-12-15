@@ -35,6 +35,7 @@ import { Broadcasts } from './broadcasts';
 import { CustomerFile } from './customer-file';
 import { WhatsappSignup } from './whatsapp-signup';
 import { InstagramConnect } from './instagram-connect';
+import { CommentReply } from './comment-reply';
 import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
 import { holderOf, InboxStatusActions, matchesFilter } from './inbox';
@@ -179,6 +180,8 @@ interface Message {
     file?: ChannelFileRecord;
     participantLimit?: number;
     source?: string;
+    // What they wrote under a post, on its private message.
+    commentText?: string;
     notSent?: boolean | string;
     member?: { id: string; name: string };
   } | null;
@@ -1108,15 +1111,20 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const saveChannelConfig = async (
     channelId: string,
     patch: Record<string, unknown>,
-    successMessage: string
-  ) => {
-    if (savingConfig) return;
+    successMessage: string,
+    failureMessage?: string
+  ): Promise<boolean> => {
+    if (savingConfig) return false;
     setSavingConfig(true);
     try {
       await patchChannelConfig(channelId, patch);
       snackbar.success(successMessage);
+      return true;
     } catch (error: any) {
-      snackbar.error(error?.message || t('toastChannelUpdateFailed'));
+      snackbar.error(
+        failureMessage || error?.message || t('toastChannelUpdateFailed')
+      );
+      return false;
     } finally {
       setSavingConfig(false);
     }
@@ -2579,6 +2587,31 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                   </div>
                 )}
 
+                {selectedChannel.platform ===
+                  utils.constants.CHANNEL_PLATFORM_INSTAGRAM && (
+                  <div className="panel-section">
+                    <p className="panel-section-label">{t('commentLabel')}</p>
+                    <CommentReply
+                      key={selectedChannel.id}
+                      channelBase={`${apiBase}/${selectedChannel.id}`}
+                      config={selectedChannel.config}
+                      saving={savingConfig}
+                      onSave={commentReply =>
+                        saveChannelConfig(
+                          selectedChannel.id,
+                          { commentReply },
+                          t(
+                            commentReply.enabled
+                              ? 'toastCommentSaved'
+                              : 'toastCommentOff'
+                          ),
+                          t('toastCommentFailed')
+                        )
+                      }
+                    />
+                  </div>
+                )}
+
                 <div className="panel-section">
                   <p className="panel-section-label">{t('memoryLabel')}</p>
                   <div className="panel-toggle-row">
@@ -3110,6 +3143,14 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                         </span>
                         <span>·</span>
                         <span>{t.relative(msg.createdAt)}</span>
+                        {msg.metadata?.source ===
+                          utils.CHANNEL_MESSAGE_SOURCE_COMMENT && (
+                          <span className="panel-message-tag">
+                            {t('tagComment', {
+                              text: msg.metadata.commentText ?? ''
+                            })}
+                          </span>
+                        )}
                         {msg.metadata?.voiceNote && (
                           <span className="panel-message-tag">
                             <MicNoneOutlined fontSize="inherit" />

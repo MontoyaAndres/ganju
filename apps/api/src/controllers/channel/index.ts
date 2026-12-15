@@ -44,7 +44,8 @@ import { claimBufferedBatch } from './debounce';
 import { assertNoChannelConflict } from './conflicts';
 import {
   getInstagramAccount,
-  handleInstagramDebouncedBatch
+  handleInstagramDebouncedBatch,
+  syncInstagramComments
 } from './instagram';
 import { loadProjectChannel } from './projectChannel';
 import { channelFilePrefix } from './channelFiles';
@@ -440,6 +441,31 @@ const update = async (c: Context<AppEnv>) => {
   const dbInstance = db.create(c);
   const updates: Record<string, unknown> = {};
 
+  const channel = await loadProjectChannel(
+    dbInstance,
+    currentValues.projectId,
+    currentValues.channelId
+  );
+  if (!channel) return c.json({ error: 'Channel not found' }, 404);
+
+  const isInstagram =
+    channel.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM;
+  const hadComments = utils.resolveCommentReply(channel.config).enabled;
+  const patchedComments = currentValues.configPatch?.commentReply;
+  // A whole config replaces the stored one: without the setting, it's off.
+  const wantComments =
+    currentValues.config !== undefined
+      ? utils.resolveCommentReply(currentValues.config).enabled
+      : patchedComments
+        ? patchedComments.enabled
+        : null;
+  if (!isInstagram && (currentValues.config?.commentReply || patchedComments)) {
+    return c.json(
+      { error: { message: 'Only Instagram channels answer comments.' } },
+      400
+    );
+  }
+
   if (currentValues.status) updates.status = currentValues.status;
   if (currentValues.config !== undefined) updates.config = currentValues.config;
   else if (currentValues.configPatch) {
@@ -476,11 +502,38 @@ const update = async (c: Context<AppEnv>) => {
     }
   }
 
+  // Instagram sends an account's comments only once asked to, so the setting
+  // is saved only after Instagram accepts: on and deaf would look like it
+  // works. Asked again on every save while on, which repairs a subscription
+  // that was lost.
+  let commentsChanged = false;
+  if (isInstagram && wantComments !== null && (wantComments || hadComments)) {
+    try {
+      await syncInstagramComments(c, channel, wantComments);
+      commentsChanged = wantComments !== hadComments;
+    } catch (error) {
+      // Off always saves: the webhook reads the setting too.
+      if (wantComments) {
+        const message = error instanceof Error ? error.message : '';
+        return c.json({ error: { message } }, 502);
+      }
+    }
+  }
+
   const [updated] = await dbInstance
     .update(db.schema.channel)
     .set(updates)
     .where(eq(db.schema.channel.id, currentValues.channelId))
-    .returning();
+    .returning()
+    .catch(async error => {
+      // Not saved: Instagram goes back to what the stored setting says.
+      if (commentsChanged) {
+        await syncInstagramComments(c, channel, hadComments).catch(
+          () => undefined
+        );
+      }
+      throw error;
+    });
 
   if (!updated) throw new Error('Channel not found');
 

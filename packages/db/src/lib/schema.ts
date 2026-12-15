@@ -2169,6 +2169,42 @@ export const channelWhatsappTemplate = pgTable(
   ]
 );
 
+// A comment that matched a channel's comment-to-DM rules, and what became of
+// its private message. Meta sends an event again when an answer is slow, and
+// allows one private reply, so the row is taken before anything is sent.
+export const channelComment = pgTable(
+  'channel_comment',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => uuid()),
+    channelId: text('channel_id')
+      .notNull()
+      .references(() => channel.id, { onDelete: 'cascade' }),
+    externalCommentId: text('external_comment_id').notNull(),
+    externalMediaId: text('external_media_id'),
+    externalUserId: text('external_user_id').notNull(),
+    // sending, sent, failed, or limited (past the channel's daily limit).
+    status: text('status').notNull(),
+    errorMessage: text('error_message'),
+    createdAt: timestamp('created_at', { mode: 'date' }).notNull().defaultNow()
+  },
+  table => [
+    uniqueIndex('channel_comment_channel_comment_idx').on(
+      table.channelId,
+      table.externalCommentId
+    ),
+    index('channel_comment_channel_created_idx').on(
+      table.channelId,
+      table.createdAt
+    ),
+    index('channel_comment_channel_user_idx').on(
+      table.channelId,
+      table.externalUserId
+    )
+  ]
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),

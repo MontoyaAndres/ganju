@@ -132,6 +132,22 @@ import {
   splitByBytes
 } from './instagram';
 import type { InstagramMessageEvent, InstagramAttachment } from './instagram';
+import {
+  CHANNEL_MESSAGE_SOURCE_COMMENT,
+  COMMENT_KEYWORDS_MAX,
+  COMMENT_KEYWORD_MAX,
+  COMMENT_MESSAGE_MAX_BYTES,
+  COMMENT_PUBLIC_REPLY_MAX,
+  COMMENT_DAILY_LIMIT_DEFAULT,
+  COMMENT_DAILY_LIMIT_MAX,
+  resolveCommentReply,
+  matchedCommentKeyword,
+  instagramCommentEvents
+} from './instagramComments';
+import type {
+  CommentReplyConfig,
+  InstagramCommentEvent
+} from './instagramComments';
 import { mintSignedToken, verifySignedToken } from './signedToken';
 import type { MetaSignedRequest } from './metaSignedRequest';
 import { oauthProviders } from './oauthProviders';
@@ -495,6 +511,7 @@ import {
   isHumanHandling,
   HANDOFF_TOOL_NAME,
   HANDOFF_PROMISE_NOTE,
+  HANDOFF_UNAVAILABLE_NOTE,
   HANDOFF_TOOL_DESCRIPTION,
   HANDOFF_TOOL_SCHEMA,
   HANDOFF_METADATA_KEY,
@@ -600,6 +617,7 @@ export const utils = {
   isHumanHandling,
   HANDOFF_TOOL_NAME,
   HANDOFF_PROMISE_NOTE,
+  HANDOFF_UNAVAILABLE_NOTE,
   HANDOFF_TOOL_DESCRIPTION,
   HANDOFF_TOOL_SCHEMA,
   HANDOFF_METADATA_KEY,
@@ -621,6 +639,16 @@ export const utils = {
   DISCORD_TOKEN_PROBLEM,
   readChannelProblem,
   parseMetaSignedRequest,
+  CHANNEL_MESSAGE_SOURCE_COMMENT,
+  COMMENT_KEYWORDS_MAX,
+  COMMENT_KEYWORD_MAX,
+  COMMENT_MESSAGE_MAX_BYTES,
+  COMMENT_PUBLIC_REPLY_MAX,
+  COMMENT_DAILY_LIMIT_DEFAULT,
+  COMMENT_DAILY_LIMIT_MAX,
+  resolveCommentReply,
+  matchedCommentKeyword,
+  instagramCommentEvents,
   instagramMessageEvents,
   instagramPayloadShape,
   splitByBytes,
@@ -900,6 +928,8 @@ export const utils = {
 };
 
 export type {
+  CommentReplyConfig,
+  InstagramCommentEvent,
   InstagramMessageEvent,
   InstagramAttachment,
   MetaSignedRequest,

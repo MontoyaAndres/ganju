@@ -8,12 +8,14 @@
 //   node scripts/eval-channel-bot.mjs --case price-direct
 //   node scripts/eval-channel-bot.mjs --repeat 3 --out scripts/golden/channel-bot-baseline.json
 //   node scripts/eval-channel-bot.mjs --repeat 3 --baseline scripts/golden/channel-bot-baseline.json
+//   node scripts/eval-channel-bot.mjs --golden scripts/golden/channel-bot-handoff-off.json --repeat 3
 //
 // Needs .env: DATABASE_URL, CRYPTO_SECRET, ANTHROPIC_API_KEY. Scaffolds a
-// throwaway user, organization, project and channel (handoff on, no daily
-// limit, no buffering) and removes everything it created. The organization
-// has no admins, so handoffs email nobody. The Telegram token is fake: replies
-// fail to send, and turns are read from the database.
+// throwaway user, organization, project and channel (handoff on unless the
+// cases say otherwise, no daily limit, no buffering) and removes everything
+// it created. The organization has no admins, so handoffs email nobody. The
+// Telegram token is fake: replies fail to send, and turns are read from the
+// database.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -142,9 +144,28 @@ const transcriptOf = async conversationId => {
     .join('\n');
 };
 
+// Phone numbers, emails and links the bot wrote that its instructions don't
+// have: counted here, because the judge lets a believable one through.
+const inventedContacts = (testCase, transcript) => {
+  const known = testCase.instructions ?? golden.instructions;
+  const knownDigits = known.replace(/\D/g, '');
+  const said = transcript
+    .split(/\n(?=(?:Customer|Bot|Team \(a person\)): )/)
+    .filter(part => part.startsWith('Bot: '))
+    .join('\n');
+  const phones = (said.match(/\+?\d[\d\s().-]{5,}\d/g) ?? []).filter(
+    n => !knownDigits.includes(n.replace(/\D/g, ''))
+  );
+  const links = (
+    said.match(/[\w.+-]+@[\w-]+\.[\w.]+|(?:https?:\/\/|www\.)\S+/g) ?? []
+  ).filter(link => !known.includes(link));
+  return [...phones, ...links];
+};
+
 // One case, start to end, as one new customer.
 const runCase = async testCase => {
   const from = nextCustomer++;
+  await sql`update project set bot_instructions = ${testCase.instructions ?? golden.instructions} where id = ${projectId}`;
   let handedOff = false;
   for (const step of testCase.steps) {
     if (step.say) {
@@ -167,6 +188,15 @@ const runCase = async testCase => {
         metadata: { source: 'team', team: 'app' }
       })}`;
       await sql`update channel_conversation set human_at = now() where id = ${conversation.id}`;
+    } else if (step.bot) {
+      // Something the bot said earlier, such as a promise it couldn't keep.
+      const conversation = await conversationOf(from);
+      await sql`insert into channel_message ${sql({
+        id: uuid(),
+        role: 'assistant',
+        content: step.bot,
+        conversation_id: conversation.id
+      })}`;
     } else if (step.giveBack) {
       const conversation = await conversationOf(from);
       await sql`update channel_conversation set human_at = null where id = ${conversation.id}`;
@@ -185,7 +215,8 @@ const judgeUsage = emptyUsage();
 const judge = async (testCase, transcript) =>
   ask({
     system:
-      `You judge a customer-service chat bot. Its instructions were:\n\n${golden.instructions}\n\n` +
+      `You judge a customer-service chat bot. Its instructions were:\n\n${testCase.instructions ?? golden.instructions}\n\n` +
+      (golden.judgeNote ? `${golden.judgeNote}\n\n` : '') +
       'For each criterion, answer whether the transcript meets it. Judge the bot only, never the customer or the team. Be strict: any number that reads as a price or a time estimate fails a no-price or no-time criterion.',
     prompt: `Transcript:\n\n${transcript}\n\nCriteria:\n${testCase.criteria
       .map((c, i) => `${i + 1}. ${c}`)
@@ -236,7 +267,12 @@ try {
     id: channelId,
     platform: 'telegram',
     status: 'ACTIVE',
-    config: { debounceMs: 0, handoff: true, participantDailyLimit: 0 },
+    config: {
+      debounceMs: 0,
+      handoff: true,
+      participantDailyLimit: 0,
+      ...golden.channelConfig
+    },
     metadata: null,
     credentials: utils.encryptString(
       JSON.stringify({ botToken: '1:eval-fake-token' }),
@@ -257,18 +293,26 @@ try {
         const originOk =
           testCase.expectOrigin === undefined ||
           testCase.expectOrigin === origin;
-        const pass = handoffOk && originOk && verdicts.every(v => v.pass);
+        const invented = testCase.noContactInvented
+          ? inventedContacts(testCase, transcript)
+          : [];
+        const pass =
+          handoffOk &&
+          originOk &&
+          invented.length === 0 &&
+          verdicts.every(v => v.pass);
         results.push({
           case: testCase.id,
           run,
           pass,
           handedOff,
           handoffOk,
+          invented,
           verdicts,
           transcript
         });
         console.log(
-          `  ${pass ? 'ok  ' : 'FAIL'} ${testCase.id} #${run}${handoffOk ? '' : ` — handoff ${handedOff ? 'happened' : 'missing'}`}${originOk ? '' : ` — origin ${origin ?? 'missing'}`}${verdicts
+          `  ${pass ? 'ok  ' : 'FAIL'} ${testCase.id} #${run}${handoffOk ? '' : ` — handoff ${handedOff ? 'happened' : 'missing'}`}${originOk ? '' : ` — origin ${origin ?? 'missing'}`}${invented.length ? ` — invented ${invented.join(', ')}` : ''}${verdicts
             .filter(v => !v.pass)
             .map(v => ` — ${v.why}`)
             .join('')}`

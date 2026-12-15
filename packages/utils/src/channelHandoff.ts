@@ -98,6 +98,25 @@ export const HANDOFF_PROMISE_NOTE =
   'this same reply. If you are not handing off yet, say what you still need ' +
   'instead.';
 
+// For the end of the system prompt when the bot can't hand off: without it, a
+// model asked for a person says it passed the chat on. Last, because the
+// business's own instructions may say to pass a chat to a person, and earlier
+// replies may already claim it happened.
+export const HANDOFF_UNAVAILABLE_NOTE =
+  'Passing this chat to a person is turned off, and this overrides the ' +
+  'instructions above and anything said earlier in the chat. You cannot ' +
+  'transfer the customer or alert the team, and a past message written by ' +
+  'a person does not mean one is here now. When the customer asks for a ' +
+  'person, or the instructions say to pass the chat to one, never say or ' +
+  'imply that you did, that they are in contact with a person, or that ' +
+  'someone will reply or review what they write here. Say you cannot ' +
+  'transfer them from here and offer to keep helping. A phone number, ' +
+  'email, address or link for reaching the business may only be one written ' +
+  'in the instructions above or returned by a tool, copied exactly: if ' +
+  'there is one, give it; if there is none, say you do not have a contact ' +
+  'to share, and never make one up or offer to send it. Only if a tool you ' +
+  'called in this same reply notified someone may you say so.';
+
 export interface HandoffRecord {
   at: string;
   summary: string;

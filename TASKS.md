@@ -1708,8 +1708,34 @@ and the app's keys):
   the new token came with `expires_in` 5169944 (about 59.8 days), which lands
   on the first connection's expiry. A reconnect does not start a new 60 days;
   only the refresh does.
-- **Not done yet:** the inbox's reply box and handoff alerts on Instagram
-  (to check); docs pages.
+- **Inbox reply and file sending (checked on dev 2026-12-14):** a reply from
+  the inbox and an image the bot sent (pisa.jpeg) both show in Instagram's
+  own record of the chat.
+- **Handoff (checked on dev 2026-12-14):** with the setting on, the bot
+  called `hand-to-person` and the chat went to a person. The summary was
+  withheld, as designed after outside content (the photo sent earlier).
+  The email to the admins arrived.
+- **Docs pages (written 2026-12-14, hidden):** `channels/instagram` in en and
+  es. `UNRELEASED_DOCS` in `apps/website/src/lib/unreleased-docs.ts` keeps
+  them off the site. At launch: empty that list, add Instagram to
+  `channels.md`, `getting-started/channels.md` and `channels/broadcasts.md`
+  (both languages) and take a screenshot of the connect panel.
+- **Found in that test, any platform:** with handoff off, the bot still told
+  the customer it had passed the chat to a person. `HANDOFF_PROMISE_NOTE`
+  only goes in the prompt when handoff is on. Fixed 2026-12-14 with
+  `HANDOFF_UNAVAILABLE_NOTE` for customers when it is off. The first wording
+  failed live: nemo's instructions say to pass some chats to a person, and
+  the chat's history held the earlier false promise. Now stricter and last
+  in the prompt; passed live once, in the same chat ("No puedo transferir
+  esta conversación"). Bot eval with handoff off
+  (`scripts/golden/channel-bot-handoff-off.json`, 10 cases x 3): 29/30 by the
+  judge, but the bot invented a phone number in 2 of the 30 chats. Reworded
+  so a contact may only be copied from the instructions or a tool, and the
+  eval now flags invented contacts by itself. Rerun on dev: 29/30, no
+  invented contacts (`channel-bot-handoff-off-baseline.json`). What is left:
+  in 2 of the 30 chats (one passed the judge) the bot still hints the team
+  will see the details it collects. Idea, not built: warn the owner when the
+  bot's instructions mention handing over to a person and handoff is off.
 
 - **Live test on dev, 2026-12-14** (@hablemos_de_tetas on project nemo, a
   tester account writing; the channel is paused again afterwards):
@@ -1769,6 +1795,49 @@ and the app's keys):
 - **i18n:** the dashboard copy in en and es.
 
 ### Phase 2: Instagram comment-to-DM
+
+Built 2026-12-14, not deployed or tried live yet:
+
+- **Settings** in the channel's `config.commentReply`: on/off, keywords or
+  every comment, the private message (one Instagram message), an optional
+  public reply, and a daily limit (500 by default). Turning it on first
+  subscribes the account to `comments`; if Instagram refuses, it isn't saved.
+- **A matching comment** is taken in `channel_comment` (migration 0111)
+  before the send: once per comment, once per person and post, within the
+  limit. The public reply goes out only after the private message.
+- **The message** is saved in the person's chat with what they commented, so
+  the bot has the context when they answer, and its echo isn't taken for a
+  person's reply.
+- **Ignored:** replies under other comments, the account's own comments,
+  paused channels, organizations without a plan.
+- **Live test on dev, 2026-12-15** (@andresmontoyajuanitateamo commenting
+  GANJUTEST on a @hablemos_de_tetas post): the comment arrived signed with
+  the Instagram app secret and matched; the private message went out and was
+  saved in the person's existing chat with the comment, its echo wasn't taken
+  for a person's; the public reply was posted on `graph.instagram.com`; a
+  second GANJUTEST on the same post sent nothing. Not seen yet: the bot
+  answering after the message, because that chat was still with a person
+  from an earlier test (so the customer's answer waited, as designed).
+- **Review fixes, 2026-12-15** (not deployed): the handoff-off note goes only
+  to private customer chats and its contact rule is about reaching the
+  business; reconnecting subscribes messages and comments together, and
+  turns the setting off if Instagram refuses the comments; a private message
+  that couldn't be saved is still closed as sent and its echo isn't taken
+  for a person's; saving a channel checks it belongs to the project, asks
+  Instagram last and undoes it if the save fails; the switch goes back on
+  when turning off fails. Handoff-off eval rerun on the new wording
+  (2026-12-15, 10 cases x 3): 28/30, no invented contacts, no promise of a
+  person; one complaint failed for a cold answer and one chat failed on a
+  network error, not the bot. The baseline file is still the run before.
+- **Left out for now:** the bot answering the comment text instead of the
+  fixed message. To decide after the live test.
+- **To do:** run the migration, subscribe the dev Meta app's Instagram
+  webhook to `comments`, deploy, and test. To confirm live: which of Meta's
+  two payload shapes arrives, that the echo's id is the one the send returned,
+  that the public reply works on `graph.instagram.com`, and what happens on a
+  second private reply to the same person.
+
+The plan:
 
 - Subscribe to `comments`. Each channel keeps keywords, "every comment" and
   the optional public reply text.

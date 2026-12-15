@@ -65,7 +65,10 @@ import {
 } from './utils';
 import { runBuilderHealthAlerts } from './controllers/builder/health';
 import { runChannelProblemAlerts } from './utils/channelProblems';
-import { runInstagramTokenRefresh } from './utils/instagramTokens';
+import {
+  runCommentPrune,
+  runInstagramTokenRefresh
+} from './utils/instagramTokens';
 import {
   abandonBatch,
   abandonRun,
@@ -1022,6 +1025,11 @@ app
     UserMiddleware.verify,
     WhatsappTemplateController.remove
   )
+  .get(
+    '/organization/:organizationId/project/:projectId/channel/:channelId/instagram/comments',
+    UserMiddleware.verify,
+    InstagramController.comments
+  )
   .put(
     '/organization/:organizationId/project/:projectId/channel/:channelId/whatsapp/account',
     UserMiddleware.verify,
@@ -1162,6 +1170,8 @@ export default {
     // Instagram tokens with under 15 days left, hourly so a failed run is
     // retried long before one expires.
     ctx.waitUntil(runInstagramTokenRefresh({ env }));
+    // Comments answered in private over a month ago.
+    ctx.waitUntil(runCommentPrune({ env }));
     // Once a day: index advice from the week's queries, and the
     // abandoned-database flow (each send is marked, so a rerun sends nothing).
     if (

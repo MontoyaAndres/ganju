@@ -728,6 +728,7 @@ export const Wrapper = styled.div<IProps>`
         .panel-memory-header,
         .reply-box-actions,
         .handoff-alerts,
+        .comment-reply,
         .meta-signup,
         .inbox-held,
         .channel-problem-fix {
@@ -903,6 +904,16 @@ export const Wrapper = styled.div<IProps>`
               border-radius: 8px;
               min-height: 0;
             }
+          }
+        }
+
+        .comment-reply {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+
+          > .MuiButtonBase-root.MuiButton-root {
+            align-self: flex-start;
           }
         }
 

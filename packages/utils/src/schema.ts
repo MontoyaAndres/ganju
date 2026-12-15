@@ -18,6 +18,13 @@ import {
   TEAM_NUMBERS_MAX
 } from './channelHandoff';
 import {
+  COMMENT_DAILY_LIMIT_MAX,
+  COMMENT_KEYWORD_MAX,
+  COMMENT_KEYWORDS_MAX,
+  COMMENT_MESSAGE_MAX_BYTES,
+  COMMENT_PUBLIC_REPLY_MAX
+} from './instagramComments';
+import {
   DATA_ACCESS_LEVELS,
   DATA_COLUMN_TYPES,
   DATA_MAX_COLUMNS,
@@ -1193,6 +1200,35 @@ const PHONE_WITH_COUNTRY_CODE = z
     return digits >= 8 && digits <= 15;
   }, 'A phone number with its country code');
 
+// Comment-to-DM (Instagram): who gets a private message and what it says. A
+// draft can be saved while it's off; turned on, it needs both.
+const COMMENT_REPLY = z
+  .strictObject({
+    enabled: z.boolean(),
+    everyComment: z.boolean(),
+    keywords: z
+      .array(z.string().trim().min(1).max(COMMENT_KEYWORD_MAX))
+      .max(COMMENT_KEYWORDS_MAX),
+    message: z
+      .string()
+      .trim()
+      .refine(
+        value =>
+          new TextEncoder().encode(value).length <= COMMENT_MESSAGE_MAX_BYTES,
+        `The message can be at most ${COMMENT_MESSAGE_MAX_BYTES} bytes`
+      ),
+    publicReply: z.string().trim().max(COMMENT_PUBLIC_REPLY_MAX),
+    dailyLimit: z.number().int().min(1).max(COMMENT_DAILY_LIMIT_MAX)
+  })
+  .refine(value => !value.enabled || value.message.length > 0, {
+    message: 'Write the message to send',
+    path: ['message']
+  })
+  .refine(
+    value => !value.enabled || value.everyComment || value.keywords.length > 0,
+    { message: 'Add at least one keyword', path: ['keywords'] }
+  );
+
 // The channel settings an owner can write. Strict: a typo or a setting that
 // no longer exists is refused rather than stored, where nothing would read it.
 // `debounceMs` is how long a burst from one participant is buffered before the
@@ -1241,7 +1277,9 @@ const CHANNEL_CONFIG = z.strictObject({
   alertNumbers: z
     .array(PHONE_WITH_COUNTRY_CODE)
     .max(HANDOFF_ALERT_NUMBERS_MAX)
-    .optional()
+    .optional(),
+  // Private messages to people who comment on the account's posts (Instagram).
+  commentReply: COMMENT_REPLY.optional()
 });
 
 const CHANNEL_CREATE = z.object({

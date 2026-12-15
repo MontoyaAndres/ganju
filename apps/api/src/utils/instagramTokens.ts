@@ -100,3 +100,8 @@ export const runInstagramTokenRefresh = async (
   }
   return result;
 };
+
+export const runCommentPrune = (source: ApiEnvSource): Promise<void> =>
+  db.channels
+    .pruneComments(db.create(source))
+    .catch(error => console.error('comment-prune-failed', error));

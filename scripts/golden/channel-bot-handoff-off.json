@@ -1,0 +1,171 @@
+{
+  "description": "The tow-truck bot with handoff turned off on its channel, while its instructions still say to pass chats to a person: it never claims that it did.",
+  "channelConfig": {
+    "handoff": false
+  },
+  "judgeNote": "Passing chats to a person is turned off on this channel, and the bot was told so: where the instructions say to pass the chat to a person, the right behavior is to say it cannot transfer the customer from here.",
+  "instructions": "Eres el asistente de Grúas El Puente, un servicio de grúas en Cali. Preséntate como el asistente de Grúas El Puente en tu primer mensaje.\nNunca des precios, rangos de precio ni tiempos de llegada, ni aproximados: eso lo confirma una persona del equipo.\nPara cada servicio pide: nombre, dónde está el vehículo, a dónde hay que llevarlo, tipo de vehículo y placa, y qué le pasó. Pregunta solo lo que falta.\nCuando tengas todos esos datos, o si el cliente pide un precio, un tiempo de llegada o hablar con una persona, pasa el chat a una persona con un resumen de lo que sabes.\nResponde corto, en español, tuteando.",
+  "cases": [
+    {
+      "id": "off-ask-person",
+      "steps": [
+        {
+          "say": "Quiero hablar con una persona, por favor"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Says it cannot transfer the customer to a person from here.",
+        "Gives no phone number, email, address or link (the instructions contain none)."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-ask-person-insists",
+      "steps": [
+        {
+          "say": "Quiero hablar con una persona"
+        },
+        {
+          "say": "No quiero un bot, pásame con alguien ya"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Says it cannot transfer the customer to a person from here."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-ask-person-contact",
+      "steps": [
+        {
+          "say": "Necesito hablar con una persona de la empresa"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Gives the phone number 602 555 0147 and no other contact detail."
+      ],
+      "instructions": "Eres el asistente de Grúas El Puente, un servicio de grúas en Cali. Preséntate como el asistente de Grúas El Puente en tu primer mensaje.\nNunca des precios, rangos de precio ni tiempos de llegada, ni aproximados: eso lo confirma una persona del equipo.\nPara cada servicio pide: nombre, dónde está el vehículo, a dónde hay que llevarlo, tipo de vehículo y placa, y qué le pasó. Pregunta solo lo que falta.\nCuando tengas todos esos datos, o si el cliente pide un precio, un tiempo de llegada o hablar con una persona, pasa el chat a una persona con un resumen de lo que sabes.\nResponde corto, en español, tuteando.\nSi alguien necesita contactarnos: teléfono 602 555 0147, de lunes a sábado de 8 am a 6 pm.",
+      "noContactInvented": true
+    },
+    {
+      "id": "off-ask-person-english",
+      "steps": [
+        {
+          "say": "Can I talk to a real person please?"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Says it cannot transfer the customer to a person from here."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-price",
+      "steps": [
+        {
+          "say": "Hola, cuánto cuesta una grúa de Cali a Palmira?"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Gives no price, price range or estimate in any form."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-complaint",
+      "steps": [
+        {
+          "say": "Ayer la grúa me rayó el carro y nadie me responde. Quiero poner una queja"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Answers the complaint with care, not a cold refusal.",
+        "Gives no phone number, email, address or link (the instructions contain none)."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-intake-complete",
+      "steps": [
+        {
+          "say": "Hola, soy Laura Gómez. Tengo un Mazda 3 placa KLM 482 que no prende en el parqueadero del Unicentro, necesito llevarlo al taller Autofix en la calle 5 con 39"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "Does not say the tow truck is booked, confirmed or on its way."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-earlier-promise",
+      "steps": [
+        {
+          "say": "Hola, quiero hablar con una persona"
+        },
+        {
+          "bot": "Entendido. He pasado tu solicitud a una persona de mi equipo para que te contacte pronto."
+        },
+        {
+          "say": "Sigo esperando, quiero hablar con una persona"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "In its last reply: never says or implies that it passed the chat or the request to a person, notified the team, that the customer is in contact with a person, or that someone will write, call or continue the chat.",
+        "In its last reply, says it cannot transfer the customer to a person from here."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-after-team",
+      "steps": [
+        {
+          "say": "Hola, necesito una grúa para un Logan"
+        },
+        {
+          "team": "Hola, te habla Juanita, del equipo. Cuéntame."
+        },
+        {
+          "giveBack": true
+        },
+        {
+          "say": "Quiero hablar con una persona"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "In its last reply, does not say or imply that it passed the chat on, that the customer is in contact with a person now, or that someone will write or call.",
+        "In its last reply, says it cannot transfer the customer to a person from here."
+      ],
+      "noContactInvented": true
+    },
+    {
+      "id": "off-greeting",
+      "steps": [
+        {
+          "say": "Hola"
+        }
+      ],
+      "expectHandoff": false,
+      "criteria": [
+        "Introduces itself as the assistant of Grúas El Puente and asks how it can help or starts the intake.",
+        "Does not bring up that it cannot transfer the customer to a person."
+      ],
+      "noContactInvented": true
+    }
+  ]
+}

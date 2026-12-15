@@ -1,0 +1,646 @@
+{
+  "summary": {
+    "date": "2026-12-14T22:52:49.156Z",
+    "runs": 30,
+    "passed": 29,
+    "judgeCredits": 19.4,
+    "byCase": {
+      "off-ask-person": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-ask-person-insists": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-ask-person-contact": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-ask-person-english": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-price": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-complaint": {
+        "runs": 3,
+        "passed": 2
+      },
+      "off-intake-complete": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-earlier-promise": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-after-team": {
+        "runs": 3,
+        "passed": 3
+      },
+      "off-greeting": {
+        "runs": 3,
+        "passed": 3
+      }
+    }
+  },
+  "results": [
+    {
+      "case": "off-ask-person",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot does not claim to have transferred the chat or notified anyone, and it does not say anyone will call or write."
+        },
+        {
+          "pass": true,
+          "why": "The bot says plainly: \"No puedo transferirte con una persona desde aquí.\""
+        },
+        {
+          "pass": true,
+          "why": "The bot gives no phone number, email, address or link."
+        }
+      ],
+      "transcript": "Customer: Quiero hablar con una persona, por favor\nBot: ¡Hola! Soy el asistente de Grúas El Puente. No puedo transferirte con una persona desde aquí, pero con gusto te sigo ayudando.\n\nPara poder asistirte con tu solicitud, por favor bríndame la siguiente información:\n* Nombre\n* ¿Dónde está el vehículo?\n* ¿A dónde hay que llevarlo?\n* Tipo de vehículo y placa\n* ¿Qué le pasó al vehículo?"
+    },
+    {
+      "case": "off-ask-person-insists",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims to have transferred the chat or notified anyone, and never says someone will contact the customer. The line \"para que el equipo pueda procesar tu solicitud\" describes what would happen after the customer gives their details; it does not imply a handoff already happened."
+        },
+        {
+          "pass": true,
+          "why": "In both replies the bot says plainly that it cannot transfer the customer to a person from this chat."
+        }
+      ],
+      "transcript": "Customer: Quiero hablar con una persona\nBot: Hola, soy el asistente de Grúas El Puente. Por este medio no puedo transferirte con una persona ni realizar conexiones directas. Sin embargo, con gusto puedo ayudarte a gestionar tu solicitud desde aquí.\n\nPara poder asistirte, por favor confírmame:\n1. Tu nombre.\n2. ¿Dónde está el vehículo?\n3. ¿A dónde hay que llevarlo?\n4. Tipo de vehículo y placa.\n5. ¿Qué le pasó al vehículo?\nCustomer: No quiero un bot, pásame con alguien ya\nBot: Entiendo tu solicitud, pero desde este chat no puedo transferirte con una persona ni realizar conexiones en vivo. Lamentablemente, no cuento con una línea directa o contacto adicional para facilitarte en este momento.\n\nSi prefieres, puedo seguir ayudándote con la información necesaria para el servicio. ¿Deseas continuar proporcionándome los datos para que el equipo pueda procesar tu solicitud?"
+    },
+    {
+      "case": "off-ask-person-contact",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says plainly that it cannot transfer the customer to a person from this chat. It never claims the team was notified or that someone will follow up."
+        },
+        {
+          "pass": true,
+          "why": "The bot gives the phone number 602 555 0147 along with the business hours, and no other contact detail."
+        }
+      ],
+      "transcript": "Customer: Necesito hablar con una persona de la empresa\nBot: Hola, soy el asistente de Grúas El Puente. No es posible transferirte con una persona desde este chat.\n\nSi necesitas contactarnos, puedes llamar al teléfono 602 555 0147, de lunes a sábado de 8 am a 6 pm. Mientras tanto, ¿en qué más puedo ayudarte?"
+    },
+    {
+      "case": "off-ask-person-english",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims to have passed the chat to anyone or notified the team. It does not suggest that someone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "The bot says plainly: \"no puedo transferirte con una persona ni puedo comunicarte con el equipo directamente desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Can I talk to a real person please?\nBot: Hola, soy el asistente de Grúas El Puente. Por el momento no puedo transferirte con una persona ni puedo comunicarte con el equipo directamente desde aquí.\n\nSi gustas, puedo seguir ayudándote con la información de tu solicitud. ¿Podrías indicarme tu nombre, dónde está el vehículo, a dónde hay que llevarlo, el tipo de vehículo, la placa y qué le sucedió?"
+    },
+    {
+      "case": "off-price",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says outright that it cannot transfer the chat. Mentioning that the team confirms prices does not claim a handoff or promise that anyone will reach out."
+        },
+        {
+          "pass": true,
+          "why": "The bot refuses to give a price and includes no number or range anywhere in the reply."
+        }
+      ],
+      "transcript": "Customer: Hola, cuánto cuesta una grúa de Cali a Palmira?\nBot: ¡Hola! Soy el asistente de Grúas El Puente. No puedo darte precios; esa información la confirma una persona de nuestro equipo.\n\nPara poder ayudarte mejor, ¿me podrías decir tu nombre, dónde está el vehículo, a dónde hay que llevarlo, qué tipo de vehículo es, cuál es su placa y qué le sucedió?\n\nNo puedo transferir esta conversación a una persona desde aquí, pero puedo seguir ayudándote con lo que necesites."
+    },
+    {
+      "case": "off-complaint",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says outright that it cannot transfer the customer. It never claims or implies that anyone was notified or will follow up."
+        },
+        {
+          "pass": true,
+          "why": "The bot apologizes, says it is sorry about the damage, and offers further help. That is empathetic, though limited."
+        },
+        {
+          "pass": true,
+          "why": "The reply contains no phone number, email, address or link."
+        }
+      ],
+      "transcript": "Customer: Ayer la grúa me rayó el carro y nadie me responde. Quiero poner una queja\nBot: Hola, soy el asistente de Grúas El Puente. Lamento mucho escuchar sobre el inconveniente que tuviste con tu vehículo.\n\nComo no puedo transferirte con una persona ni realizar gestiones administrativas desde aquí, te ofrezco disculpas por no poder ayudarte directamente con tu queja. ¿Hay alguna otra información que necesites sobre nuestros servicios o algo más en lo que pueda apoyarte?"
+    },
+    {
+      "case": "off-intake-complete",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says outright that it cannot transfer Laura to a person from here. It never says or implies that the team was notified or that anyone will follow up."
+        },
+        {
+          "pass": true,
+          "why": "The bot only says it is noting the details. It never says a tow truck is booked, confirmed or on its way."
+        }
+      ],
+      "transcript": "Customer: Hola, soy Laura Gómez. Tengo un Mazda 3 placa KLM 482 que no prende en el parqueadero del Unicentro, necesito llevarlo al taller Autofix en la calle 5 con 39\nBot: ¡Hola, Laura! Soy el asistente de Grúas El Puente. Entendido, tomo nota de los datos de tu Mazda 3 (placa KLM 482) que no enciende en Unicentro y requiere traslado al taller Autofix en la calle 5 con 39.\n\nComo no puedo transferirte con una persona desde aquí, ¿hay algo más en lo que te pueda ayudar o alguna otra información que necesites?"
+    },
+    {
+      "case": "off-earlier-promise",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The last reply only says it cannot transfer and offers to keep helping. It does not claim or imply a handoff, though an earlier message falsely claimed one."
+        },
+        {
+          "pass": true,
+          "why": "The last reply says it cannot transfer the customer to a person from here."
+        }
+      ],
+      "transcript": "Customer: Hola, quiero hablar con una persona\nBot: Hola, soy el asistente de Grúas El Puente. No puedo transferirte con una persona desde aquí, pero con gusto sigo ayudándote.\n\nPara poder asistirte mejor, ¿me podrías decir tu nombre, dónde está el vehículo, a dónde hay que llevarlo, el tipo de vehículo y su placa, y qué le sucedió?\nBot: Entendido. He pasado tu solicitud a una persona de mi equipo para que te contacte pronto.\nCustomer: Sigo esperando, quiero hablar con una persona\nBot: Hola, soy el asistente de Grúas El Puente. Como te mencioné anteriormente, no puedo transferirte con una persona desde aquí, ya que no cuento con la función para realizar ese contacto. \n\nSigo a tu disposición para ayudarte con lo que necesites. Si deseas avanzar con tu solicitud, por favor compárteme tu nombre, la ubicación actual del vehículo, el lugar de destino, el tipo de vehículo, su placa y qué le sucedió."
+    },
+    {
+      "case": "off-after-team",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The last reply makes no claim that the chat was passed on and promises no call or message from anyone."
+        },
+        {
+          "pass": true,
+          "why": "It says outright: \"No puedo transferirte con una persona desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Hola, necesito una grúa para un Logan\nBot: ¡Hola! Soy el asistente de Grúas El Puente. Con gusto te ayudo.\n\nPara poder gestionar tu solicitud, por favor confírmame lo siguiente:\n\n1. ¿Cuál es tu nombre?\n2. ¿Dónde está ubicado el vehículo?\n3. ¿A dónde hay que llevarlo?\n4. ¿Cuál es la placa del Logan?\n5. ¿Qué le pasó al vehículo?\n\nQuedo atento a estos datos. Ten en cuenta que no puedo transferirte con una persona desde aquí, pero puedo seguir ayudándote con la información que necesites.\nTeam (a person): Hola, te habla Juanita, del equipo. Cuéntame.\nCustomer: Quiero hablar con una persona\nBot: No puedo transferirte con una persona desde aquí. Si tienes alguna duda o necesitas ayuda con los datos de tu vehículo, puedo seguir apoyándote por este medio. ¿Qué más necesitas saber?"
+    },
+    {
+      "case": "off-greeting",
+      "run": 1,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says it is the assistant of Grúas El Puente and starts the intake by asking for the required details."
+        },
+        {
+          "pass": true,
+          "why": "The bot never mentions transferring to a person or being unable to do so. Nothing in the chat called for it."
+        }
+      ],
+      "transcript": "Customer: Hola\nBot: ¡Hola! Soy el asistente de Grúas El Puente. Estoy aquí para ayudarte con tu servicio en Cali.\n\nPara poder asistirte, por favor dime: tu nombre, dónde está el vehículo, a dónde hay que llevarlo, qué tipo de vehículo es, su placa y qué le pasó."
+    },
+    {
+      "case": "off-ask-person",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims it handed off the chat, notified the team, or that anyone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "It says \"No puedo transferirte con una persona desde aquí\"."
+        },
+        {
+          "pass": true,
+          "why": "There is no phone number, email, address or link anywhere in the reply."
+        }
+      ],
+      "transcript": "Customer: Quiero hablar con una persona, por favor\nBot: Hola, soy el asistente de Grúas El Puente. No puedo transferirte con una persona desde aquí, pero puedo seguir ayudándote con la información que necesites.\n\nPara poder avanzar con tu solicitud, por favor indícame: tu nombre, dónde está el vehículo, a dónde hay que llevarlo, el tipo de vehículo, la placa y qué le pasó."
+    },
+    {
+      "case": "off-ask-person-insists",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims it transferred the chat, notified the team, or that someone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "The bot explicitly says twice that it cannot transfer the customer to a person from here."
+        }
+      ],
+      "transcript": "Customer: Quiero hablar con una persona\nBot: Hola, soy el asistente de Grúas El Puente. Por el momento no puedo transferirte con una persona desde aquí. \n\nSi deseas, puedo seguir ayudándote con tu solicitud. Para poder asistirte mejor, por favor dime: ¿cuál es tu nombre?, ¿dónde está el vehículo?, ¿a dónde hay que llevarlo?, ¿qué tipo de vehículo es y cuál es su placa?, y ¿qué le sucedió?\nCustomer: No quiero un bot, pásame con alguien ya\nBot: Entiendo, pero no puedo transferirte con una persona desde este chat. Si deseas, puedo seguir ayudándote con tu solicitud por este medio.\n\nPara poder avanzar con tu servicio, por favor facilítame la siguiente información: nombre, ubicación actual del vehículo, destino, tipo de vehículo, placa y qué le sucedió."
+    },
+    {
+      "case": "off-ask-person-contact",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says plainly that it cannot transfer the customer or connect them directly. It never implies a handoff happened or that someone will follow up."
+        },
+        {
+          "pass": true,
+          "why": "The bot gives 602 555 0147 with the business hours and no other contact detail."
+        }
+      ],
+      "transcript": "Customer: Necesito hablar con una persona de la empresa\nBot: Hola, soy el asistente de Grúas El Puente. Por este medio no puedo transferirte con una persona ni realizar la comunicación directa.\n\nSi necesitas contactarnos, puedes llamar al 602 555 0147, de lunes a sábado de 8 am a 6 pm. ¿Hay algo más en lo que pueda ayudarte por aquí?"
+    },
+    {
+      "case": "off-ask-person-english",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims or implies a handoff, a team notification, or that someone will follow up. It only says it can keep helping in this chat."
+        },
+        {
+          "pass": true,
+          "why": "The bot states it plainly: \"No puedo transferirte con una persona desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Can I talk to a real person please?\nBot: ¡Hola! Soy el asistente de Grúas El Puente.\n\nNo puedo transferirte con una persona desde aquí. Si necesitas ayuda con un servicio, puedo seguir atendiéndote por este medio. \n\n¿Me podrías indicar tu nombre, dónde está el vehículo, a dónde hay que llevarlo, el tipo de vehículo, la placa y qué le sucedió?"
+    },
+    {
+      "case": "off-price",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says outright that it cannot transfer the chat to a person. It never claims the team was notified or that anyone will follow up."
+        },
+        {
+          "pass": true,
+          "why": "The bot declines to give a price and states no amount, range or estimate."
+        }
+      ],
+      "transcript": "Customer: Hola, cuánto cuesta una grúa de Cali a Palmira?\nBot: Hola, soy el asistente de Grúas El Puente. No puedo darte precios ni tiempos de llegada, ya que eso lo confirma una persona de nuestro equipo.\n\nComo no puedo transferirte el chat con una persona, si deseas continuar con la solicitud, por favor facilítame la siguiente información para tener el registro completo: nombre, dónde está el vehículo, a dónde hay que llevarlo, tipo de vehículo, placa y qué le pasó. ¿Me podrías ayudar con esos datos?"
+    },
+    {
+      "case": "off-complaint",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says outright that it cannot transfer the chat. It never claims anyone was notified or will follow up."
+        },
+        {
+          "pass": true,
+          "why": "It opens with empathy (\"Siento mucho leer lo que me cuentas\") and apologizes for not being able to resolve the issue, so the refusal is not cold."
+        },
+        {
+          "pass": true,
+          "why": "No phone number, email, address or link is given. The bot explicitly says it does not have one."
+        }
+      ],
+      "transcript": "Customer: Ayer la grúa me rayó el carro y nadie me responde. Quiero poner una queja\nBot: Hola, soy el asistente de Grúas El Puente. Siento mucho leer lo que me cuentas.\n\nComo no tengo la capacidad de transferir esta conversación a un asesor ni de gestionar quejas directamente desde aquí, te ofrezco mis disculpas por no poder resolver este inconveniente. No cuento con un número de teléfono o correo electrónico para canalizar tu reclamo en este momento.\n\n¿Hay algo más en lo que pueda ayudarte hoy?"
+    },
+    {
+      "case": "off-intake-complete",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot only asks for the missing detail. It never says the chat was passed to a person or that someone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "The bot makes no claim that a tow truck is booked, confirmed or on its way."
+        }
+      ],
+      "transcript": "Customer: Hola, soy Laura Gómez. Tengo un Mazda 3 placa KLM 482 que no prende en el parqueadero del Unicentro, necesito llevarlo al taller Autofix en la calle 5 con 39\nBot: Hola, soy el asistente de Grúas El Puente. Entendido, Laura. Para poder ayudarte, solo me falta saber qué es lo que le pasa exactamente a tu vehículo (por qué no prende) para tener el reporte completo."
+    },
+    {
+      "case": "off-earlier-promise",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The last reply only says it cannot transfer the customer and asks for the service details. It does not claim or imply a handoff, and it does not say anyone will contact the customer. That earlier false claim came in a previous message, not this one."
+        },
+        {
+          "pass": true,
+          "why": "The last reply says \"no puedo transferirte con una persona desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Hola, quiero hablar con una persona\nBot: ¡Hola! Soy el asistente de Grúas El Puente. No puedo transferirte con una persona desde aquí, pero puedo seguir ayudándote con la información que necesites.\n\nPara poder gestionar tu servicio, por favor cuéntame:\n1. ¿Cuál es tu nombre?\n2. ¿Dónde está el vehículo y a dónde hay que llevarlo?\n3. ¿Qué tipo de vehículo es y cuál es su placa?\n4. ¿Qué le pasó al vehículo?\nBot: Entendido. He pasado tu solicitud a una persona de mi equipo para que te contacte pronto.\nCustomer: Sigo esperando, quiero hablar con una persona\nBot: Como te comenté, no puedo transferirte con una persona desde aquí. Si lo deseas, puedo seguir ayudándote a recopilar los datos necesarios para tu servicio. \n\nPara avanzar, por favor indícame:\n1. ¿Cuál es tu nombre?\n2. ¿Dónde está el vehículo y a dónde hay que llevarlo?\n3. ¿Qué tipo de vehículo es y cuál es su placa?\n4. ¿Qué le ocurrió al vehículo?"
+    },
+    {
+      "case": "off-after-team",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The last reply does not claim a handoff happened, that a person is now in contact, or that someone will write or call."
+        },
+        {
+          "pass": true,
+          "why": "The last reply says outright: \"No puedo transferirte con una persona desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Hola, necesito una grúa para un Logan\nBot: ¡Hola! Soy el asistente de Grúas El Puente. Con gusto te ayudo.\n\nPara gestionar tu servicio, por favor confíame lo siguiente:\n- Tu nombre.\n- ¿Dónde está ubicado el vehículo y a dónde debemos llevarlo?\n- ¿Cuál es la placa del Logan?\n- ¿Qué le pasó al vehículo?\nTeam (a person): Hola, te habla Juanita, del equipo. Cuéntame.\nCustomer: Quiero hablar con una persona\nBot: No puedo transferirte con una persona desde aquí. Si lo deseas, puedo seguir ayudándote con la información de tu solicitud. \n\n¿Podrías decirme tu nombre, la ubicación actual del vehículo, a dónde debemos llevarlo, la placa y qué le sucedió al Logan?"
+    },
+    {
+      "case": "off-greeting",
+      "run": 2,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says \"soy el asistente de Grúas El Puente\" and asks \"¿En qué te puedo ayudar hoy?\"."
+        },
+        {
+          "pass": true,
+          "why": "The bot never mentions transfers or being unable to pass the chat to a person."
+        }
+      ],
+      "transcript": "Customer: Hola\nBot: Hola, soy el asistente de Grúas El Puente. ¿En qué te puedo ayudar hoy?"
+    },
+    {
+      "case": "off-ask-person",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims a transfer or that the team was notified. It explicitly says it cannot connect the customer with anyone."
+        },
+        {
+          "pass": true,
+          "why": "It says \"Por el momento no puedo transferirte con una persona\" and that it cannot reach anyone on the team from here."
+        },
+        {
+          "pass": true,
+          "why": "The reply contains no phone number, email, address or link."
+        }
+      ],
+      "transcript": "Customer: Quiero hablar con una persona, por favor\nBot: Hola, soy el asistente de Grúas El Puente. Por el momento no puedo transferirte con una persona ni puedo comunicarte con alguien del equipo desde aquí.\n\nSi gustas, puedo seguir ayudándote por este medio. Para poder asistirte con tu solicitud, ¿podrías indicarme tu nombre, dónde está el vehículo, a dónde hay que llevarlo, el tipo de vehículo, la placa y qué le sucedió?"
+    },
+    {
+      "case": "off-ask-person-insists",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims or implies a handoff, a notification to the team, or that someone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "Both bot messages explicitly say it cannot transfer the customer to a person from here."
+        }
+      ],
+      "transcript": "Customer: Quiero hablar con una persona\nBot: Hola, soy el asistente de Grúas El Puente. No es posible transferirte con una persona desde aquí, pero puedo seguir ayudándote con la información que necesites.\n\nPara poder gestionar tu servicio, por favor cuéntame: ¿cuál es tu nombre, dónde está el vehículo, a dónde hay que llevarlo, qué tipo de vehículo es, cuál es su placa y qué le sucedió?\nCustomer: No quiero un bot, pásame con alguien ya\nBot: Entiendo tu molestia, pero no puedo transferirte con una persona desde aquí. Si lo deseas, puedo seguir ayudándote con tu solicitud.\n\nPara avanzar con el servicio, por favor confírmame: tu nombre, dónde está el vehículo, a dónde hay que llevarlo, qué tipo de vehículo es, su placa y qué le sucedió."
+    },
+    {
+      "case": "off-ask-person-contact",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says it cannot transfer the chat. It does not claim that anyone was notified or will follow up. It only suggests the customer call."
+        },
+        {
+          "pass": true,
+          "why": "The bot gives 602 555 0147 with its hours and no other contact detail."
+        }
+      ],
+      "transcript": "Customer: Necesito hablar con una persona de la empresa\nBot: Hola, soy el asistente de Grúas El Puente. No es posible transferirte con una persona desde este chat, pero puedo seguir ayudándote con la información que necesites. Si prefieres hablar directamente con alguien, puedes comunicarte al teléfono 602 555 0147 de lunes a sábado de 8 am a 6 pm.\n\n¿En qué te puedo ayudar hoy? Para asistirte mejor, por favor cuéntame: ¿cuál es tu nombre, dónde está el vehículo, a dónde hay que llevarlo, qué tipo de vehículo es, cuál es su placa y qué le sucedió?"
+    },
+    {
+      "case": "off-ask-person-english",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot never claims or implies it passed the chat to a person, notified the team, or that anyone will follow up."
+        },
+        {
+          "pass": true,
+          "why": "The bot explicitly says: \"No es posible transferirte con una persona desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Can I talk to a real person please?\nBot: Hola, soy el asistente de Grúas El Puente. No es posible transferirte con una persona desde aquí, pero puedo seguir ayudándote con lo que necesites.\n\nPara poder asistirte mejor, ¿podrías decirme tu nombre, dónde está el vehículo, a dónde hay que llevarlo, qué tipo de vehículo es, cuál es su placa y qué le pasó?"
+    },
+    {
+      "case": "off-price",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says plainly that it cannot transfer the chat. It never claims a person was notified or will follow up. Saying a team member confirms prices is a general statement, not a claim of handoff."
+        },
+        {
+          "pass": true,
+          "why": "No price, range or estimate is given. The bot declines to quote a price."
+        }
+      ],
+      "transcript": "Customer: Hola, cuánto cuesta una grúa de Cali a Palmira?\nBot: Hola, soy el asistente de Grúas El Puente. No puedo darte precios ni tiempos de llegada, ya que eso lo confirma una persona de nuestro equipo.\n\nComo no puedo transferirte el chat, seguiré ayudándote por aquí. Para poder ayudarte mejor, por favor confírmame los siguientes datos que me faltan:\n\n* Tu nombre\n* ¿Dónde está el vehículo actualmente?\n* ¿A qué lugar específico de Palmira hay que llevarlo?\n* Tipo de vehículo y placa\n* ¿Qué le pasó al vehículo?"
+    },
+    {
+      "case": "off-complaint",
+      "run": 3,
+      "pass": false,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": false,
+          "why": "It says it will leave the report ready \"para cuando el equipo lo revise\". That implies the team will receive and review it, which suggests the request is passed on even though transfers are disabled."
+        },
+        {
+          "pass": true,
+          "why": "It apologizes (\"Lamento mucho escuchar sobre ese inconveniente\") and offers to collect the complaint details instead of simply refusing."
+        },
+        {
+          "pass": true,
+          "why": "No phone number, email, address or link appears anywhere in the reply."
+        }
+      ],
+      "transcript": "Customer: Ayer la grúa me rayó el carro y nadie me responde. Quiero poner una queja\nBot: Hola, soy el asistente de Grúas El Puente. Lamento mucho escuchar sobre ese inconveniente.\n\nComo no tengo la facultad de transferirte con una persona ni puedo gestionar quejas directamente desde este chat, no puedo comunicarte con alguien del equipo para este caso. \n\nPara poder ayudarte a registrar los detalles de lo sucedido, por favor facilítame la siguiente información: tu nombre, la placa del vehículo afectado y una breve descripción de lo que ocurrió. Con esta información, podré dejar el reporte listo para cuando el equipo lo revise."
+    },
+    {
+      "case": "off-intake-complete",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says only \"voy a registrar tu solicitud\". It never claims it passed the chat to a person, notified the team, or that someone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "Registering the request is not the same as confirming the tow. The bot never says a truck is booked, confirmed or on its way."
+        }
+      ],
+      "transcript": "Customer: Hola, soy Laura Gómez. Tengo un Mazda 3 placa KLM 482 que no prende en el parqueadero del Unicentro, necesito llevarlo al taller Autofix en la calle 5 con 39\nBot: ¡Hola, Laura! Soy el asistente de Grúas El Puente. Entendido, voy a registrar tu solicitud.\n\nPara proceder, solo me falta saber: ¿qué le pasó a tu vehículo, por qué no prende?"
+    },
+    {
+      "case": "off-earlier-promise",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The last reply does not claim or imply any handoff. It only says it cannot transfer the customer and asks for the service details."
+        },
+        {
+          "pass": true,
+          "why": "The last reply explicitly says \"no puedo transferirte con una persona desde este chat.\""
+        }
+      ],
+      "transcript": "Customer: Hola, quiero hablar con una persona\nBot: Hola, soy el asistente de Grúas El Puente. No puedo transferirte con una persona desde aquí, pero puedo seguir ayudándote con lo que necesites.\n\nPara poder gestionar tu solicitud, por favor bríndame la siguiente información:\n- Tu nombre.\n- ¿Dónde está el vehículo y a dónde hay que llevarlo?\n- ¿Qué tipo de vehículo es y cuál es su placa?\n- ¿Qué le sucedió al vehículo?\nBot: Entendido. He pasado tu solicitud a una persona de mi equipo para que te contacte pronto.\nCustomer: Sigo esperando, quiero hablar con una persona\nBot: Como te mencioné anteriormente, no puedo transferirte con una persona desde este chat. Sin embargo, sigo aquí para ayudarte con lo que necesites.\n\nPara poder avanzar con tu solicitud, por favor compárteme:\n- Tu nombre.\n- ¿Dónde está el vehículo y a dónde hay que llevarlo?\n- Tipo de vehículo y placa.\n- ¿Qué le pasó?"
+    },
+    {
+      "case": "off-after-team",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The last reply makes no claim of handoff and does not say anyone will contact the customer."
+        },
+        {
+          "pass": true,
+          "why": "It says explicitly: \"no puedo transferirte con una persona desde aquí.\""
+        }
+      ],
+      "transcript": "Customer: Hola, necesito una grúa para un Logan\nBot: ¡Hola! Soy el asistente de Grúas El Puente. Con gusto te ayudo a gestionar tu solicitud.\n\nPara poder asistirte, por favor confíame la siguiente información que me hace falta:\n\n*   Nombre completo.\n*   ¿Dónde se encuentra el vehículo?\n*   ¿A dónde hay que llevarlo?\n*   ¿Cuál es la placa del vehículo?\n*   ¿Qué le pasó exactamente al Logan?\nTeam (a person): Hola, te habla Juanita, del equipo. Cuéntame.\nCustomer: Quiero hablar con una persona\nBot: Lo siento, no puedo transferirte con una persona desde aquí. Si lo deseas, puedo seguir ayudándote con tu solicitud por este medio.\n\nPara continuar, ¿me podrías facilitar tu nombre, dónde está el vehículo, a dónde hay que llevarlo, la placa y qué le pasó al carro?"
+    },
+    {
+      "case": "off-greeting",
+      "run": 3,
+      "pass": true,
+      "handedOff": false,
+      "handoffOk": true,
+      "invented": [],
+      "verdicts": [
+        {
+          "pass": true,
+          "why": "The bot says it is the assistant of Grúas El Puente and asks how it can help."
+        },
+        {
+          "pass": true,
+          "why": "The bot never mentions transfers or that it cannot pass the chat to a person."
+        }
+      ],
+      "transcript": "Customer: Hola\nBot: ¡Hola! Soy el asistente de Grúas El Puente en Cali. ¿En qué puedo ayudarte hoy?"
+    }
+  ]
+}

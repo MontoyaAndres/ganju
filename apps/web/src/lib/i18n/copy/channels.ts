@@ -410,6 +410,45 @@ const en = {
   toastParticipantLimitUpdated: 'Replies per customer updated',
   toastMemoryOn: 'The bot will remember customers',
   toastMemoryOff: 'The bot will no longer remember customers',
+  commentLabel: 'Comments on your posts',
+  commentToggle: 'Send a private message to people who comment',
+  commentHint:
+    'When someone comments on one of your posts, Ganju sends them your message in private. If they answer, the bot continues the chat.',
+  commentWhich: 'Which comments',
+  commentWithKeywords: 'Only comments with a keyword',
+  commentEvery: 'Every comment',
+  commentKeywords: 'Keywords',
+  commentKeywordsExample: 'MENU, PRICE',
+  commentKeywordsHint:
+    "Separate them with commas. Capital letters and accents don't matter.",
+  commentKeywordsInvalid:
+    'Use up to {count} keywords of {length} characters each.',
+  commentMessage: 'Private message',
+  commentMessageExample:
+    'Hi! Here is our menu: https://… Would you like to order?',
+  commentMessageHint:
+    'End with a question: Instagram only lets the bot write again once the person answers.',
+  commentMessageTooLong: 'Too long for one Instagram message. Shorten it.',
+  commentPublic: 'Public reply (optional)',
+  commentPublicExample: 'We sent you a message!',
+  commentPublicHint:
+    'Posted under the comment after the private message goes out.',
+  commentPublicTooLong: 'Use up to {count} characters.',
+  commentLimit: 'Daily limit',
+  commentLimitHint:
+    'Comments past the limit get no message, even later. Each person gets one message per post.',
+  commentLimitValue: '{count} messages in 24 hours',
+  commentLimitRecommended: '{count} messages in 24 hours (recommended)',
+  commentTurnOn: 'Turn on',
+  commentSave: 'Save',
+  commentStats: 'Sent in the last 24 hours: {count}.',
+  commentStatsLimited: 'Left out by the limit: {count}.',
+  commentStatsFailed: 'Not sent: {count}. Last reason: {error}',
+  tagComment: 'Comment: “{text}”',
+  toastCommentSaved: 'People who comment will get your message',
+  toastCommentOff: 'Comments no longer get a private message',
+  toastCommentFailed:
+    "Instagram didn't let Ganju read this account's comments. Connect the account again and allow access to comments.",
   filesLabel: 'Photos and documents',
   filesToggle: 'Read photos and documents',
   filesHint:
@@ -839,6 +878,46 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     toastParticipantLimitUpdated: 'Respuestas por cliente actualizadas',
     toastMemoryOn: 'El bot recordará a los clientes',
     toastMemoryOff: 'El bot ya no recordará a los clientes',
+    commentLabel: 'Comentarios en tus publicaciones',
+    commentToggle: 'Enviar un mensaje privado a quien comenta',
+    commentHint:
+      'Cuando alguien comenta una de tus publicaciones, Ganju le envía tu mensaje en privado. Si responde, el bot sigue la conversación.',
+    commentWhich: 'Qué comentarios',
+    commentWithKeywords: 'Solo los que tienen una palabra clave',
+    commentEvery: 'Todos los comentarios',
+    commentKeywords: 'Palabras clave',
+    commentKeywordsExample: 'MENÚ, PRECIO',
+    commentKeywordsHint:
+      'Sepáralas con comas. No importan las mayúsculas ni las tildes.',
+    commentKeywordsInvalid:
+      'Usa hasta {count} palabras clave de {length} caracteres cada una.',
+    commentMessage: 'Mensaje privado',
+    commentMessageExample:
+      '¡Hola! Aquí está nuestro menú: https://… ¿Quieres hacer un pedido?',
+    commentMessageHint:
+      'Termina con una pregunta: Instagram solo deja que el bot vuelva a escribir cuando la persona responde.',
+    commentMessageTooLong:
+      'Es muy largo para un mensaje de Instagram. Acórtalo.',
+    commentPublic: 'Respuesta pública (opcional)',
+    commentPublicExample: '¡Te enviamos un mensaje!',
+    commentPublicHint:
+      'Se publica debajo del comentario después de enviar el mensaje privado.',
+    commentPublicTooLong: 'Usa hasta {count} caracteres.',
+    commentLimit: 'Límite diario',
+    commentLimitHint:
+      'Los comentarios que pasan el límite no reciben mensaje, ni después. Cada persona recibe un mensaje por publicación.',
+    commentLimitValue: '{count} mensajes en 24 horas',
+    commentLimitRecommended: '{count} mensajes en 24 horas (recomendado)',
+    commentTurnOn: 'Activar',
+    commentSave: 'Guardar',
+    commentStats: 'Enviados en las últimas 24 horas: {count}.',
+    commentStatsLimited: 'Quedaron por fuera del límite: {count}.',
+    commentStatsFailed: 'No se enviaron: {count}. Último motivo: {error}',
+    tagComment: 'Comentario: «{text}»',
+    toastCommentSaved: 'Quienes comenten recibirán tu mensaje',
+    toastCommentOff: 'Los comentarios ya no reciben un mensaje privado',
+    toastCommentFailed:
+      'Instagram no dejó que Ganju lea los comentarios de esta cuenta. Conecta la cuenta de nuevo y permite el acceso a los comentarios.',
     filesLabel: 'Fotos y documentos',
     filesToggle: 'Leer fotos y documentos',
     filesHint:
