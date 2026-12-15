@@ -650,6 +650,21 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const [instructionsOpen, setInstructionsOpen] = useState(false);
   const [broadcastsOpen, setBroadcastsOpen] = useState(false);
 
+  // Off until the API says this environment can connect accounts.
+  const [instagramAvailable, setInstagramAvailable] = useState(false);
+  useEffect(() => {
+    let current = true;
+    utils
+      .fetcher({ url: '/instagram/available' })
+      .then(data => {
+        if (current) setInstagramAvailable(data?.available === true);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, []);
+
   const fetchChannels = async (signal?: AbortSignal) => {
     if (!organizationId || !projectId) return;
     setStatus('pending');
@@ -1715,25 +1730,31 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 <div className="panel-section">
                   <p className="panel-section-label">{t('platform')}</p>
                   <div className="panel-platform-grid">
-                    {PLATFORMS.map(({ id, label, Icon, enabled }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        disabled={!enabled || submitting}
-                        className={`panel-platform-option ${createValues.platform === id ? 'active' : ''}`}
-                        onClick={() =>
-                          setCreateValues(prev => ({ ...prev, platform: id }))
-                        }
-                      >
-                        <Icon />
-                        <span className="panel-platform-label">{label}</span>
-                        {!enabled && (
-                          <span className="panel-platform-soon">
-                            {t('platformSoon')}
-                          </span>
-                        )}
-                      </button>
-                    ))}
+                    {PLATFORMS.map(({ id, label, Icon, enabled: listed }) => {
+                      const enabled =
+                        listed &&
+                        (id !== utils.constants.CHANNEL_PLATFORM_INSTAGRAM ||
+                          instagramAvailable);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={!enabled || submitting}
+                          className={`panel-platform-option ${createValues.platform === id ? 'active' : ''}`}
+                          onClick={() =>
+                            setCreateValues(prev => ({ ...prev, platform: id }))
+                          }
+                        >
+                          <Icon />
+                          <span className="panel-platform-label">{label}</span>
+                          {!enabled && (
+                            <span className="panel-platform-soon">
+                              {t('platformSoon')}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 

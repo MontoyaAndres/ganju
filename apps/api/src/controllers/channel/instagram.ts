@@ -106,6 +106,11 @@ export const getInstagramAccount = async (accessToken: string) => {
 const CONNECT_COOKIE = 'ganju_ig_connect';
 
 /** Where the dashboard sends the owner to sign in with Instagram. */
+// Whether owners can connect an account here: an environment without the
+// app's keys shows Instagram as coming soon.
+const available = (c: Context<AppEnv>) =>
+  c.json({ available: appConfig(c) !== null });
+
 const connectStart = async (c: Context<AppEnv>) => {
   const app = appConfig(c);
   if (!app) {
@@ -1131,6 +1136,7 @@ const runTurnAndReply = async (
 };
 
 export const InstagramController = {
+  available,
   connectStart,
   connectCallback,
   comments,

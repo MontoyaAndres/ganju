@@ -258,6 +258,7 @@ app
 
   // Instagram Login: the sign-in's return (public, the signed state is the
   // authority) and the app's one webhook (signed by Meta).
+  .get('/instagram/available', InstagramController.available)
   .get('/instagram/callback', InstagramController.connectCallback)
   .get('/instagram/webhook', InstagramController.webhookVerify)
   .post(

@@ -1829,6 +1829,11 @@ Built 2026-12-14, not deployed or tried live yet:
   (2026-12-15, 10 cases x 3): 28/30, no invented contacts, no promise of a
   person; one complaint failed for a cold answer and one chat failed on a
   network error, not the bot. The baseline file is still the run before.
+- **Hidden where it isn't set up (2026-12-15):** the channel page asks
+  `GET /instagram/available` and shows Instagram as "Soon" unless the API
+  has `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `NEXT_PUBLIC_API_URL` and
+  `JWT_SECRET`. Production has no Instagram keys, so it stays hidden there
+  until they are added at launch; no code change needed then.
 - **Left out for now:** the bot answering the comment text instead of the
   fixed message. To decide after the live test.
 - **To do:** run the migration, subscribe the dev Meta app's Instagram
