@@ -2,7 +2,7 @@
 title: Instagram
 description: "Answer your business's Instagram direct messages: sign in with your Professional account, allow access to messages, and the bot replies in the chat."
 order: 52.5
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 On **Instagram**, the bot answers the **direct messages** people send your
@@ -57,6 +57,35 @@ a few seconds, because the bot waits for the customer to finish writing (see
 
 There's no command menu on Instagram: [prompts](/docs/prompts/) can't be run
 with **/**, and `/link` isn't available.
+
+## Message people who comment
+
+When someone comments on one of your posts, Ganju can send them a private
+message. If they answer it, the bot carries on the chat like any other.
+
+1. Open the channel's **Overview** and find **Comments on your posts**.
+2. Turn on **Send a private message to people who comment**.
+3. Under **Which comments**, choose **Only comments with a keyword** or
+   **Every comment**. Keywords are separated by commas, like `MENU, PRICE`.
+   They match whole words, and capital letters and accents don't matter:
+   `menu` matches "¿Me pasas el MENÚ?" but not "menudo".
+4. Write the **Private message**, in one Instagram message. **End it with a
+   question**: Instagram lets the bot write again only once the person
+   answers.
+5. Optionally, add a **Public reply**, posted under the comment after the
+   private message goes out, like "We sent you a message!".
+6. Pick a **Daily limit** (500 messages in 24 hours is recommended) and select
+   **Turn on**.
+
+Each person gets one message per post, and comments past the daily limit get
+none, even later. Comments from your own account are skipped. The section shows
+how many messages went out in the last 24 hours, how many the limit left out,
+and why any failed.
+
+The conversation shows in Ganju with the comment it came from. To change what
+the bot says once they answer, edit your
+[bot instructions](/docs/channels/#tell-your-bot-how-to-answer) or ask the
+[Assistant](/docs/assistant/).
 
 ## Answer a customer yourself
 

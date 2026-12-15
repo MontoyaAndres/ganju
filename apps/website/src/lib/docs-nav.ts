@@ -188,6 +188,10 @@ const SPEC: DocNavSpec[] = [
         slug: 'channels/instagram',
         label: { en: 'Instagram', es: 'Instagram' }
       },
+      {
+        slug: 'channels/messenger',
+        label: { en: 'Messenger', es: 'Messenger' }
+      },
       { slug: 'channels/slack', label: { en: 'Slack', es: 'Slack' } },
       { slug: 'channels/discord', label: { en: 'Discord', es: 'Discord' } },
       {

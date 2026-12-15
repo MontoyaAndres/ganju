@@ -1983,6 +1983,11 @@ the shared code. Not committed.
   - the channels index and the Broadcasts page (the window);
   - the website's channel list.
 - **Checks:** dev live checks on the test accounts, then prod after deploy.
+- Done 2026-12-15, hidden: the Instagram page has a comment-to-DM section, and
+  a Messenger page is written; both languages stay in `UNRELEASED_DOCS`.
+  Left for release: screenshots, the channels index, the Broadcasts page, the
+  website's channel list, the platform list in the functions docs, and
+  publishing the SDK.
 
 ### TikTok: what we found (2026-12-09)
 

@@ -2,7 +2,7 @@
 title: Instagram
 description: "Responde los mensajes directos de Instagram de tu negocio: inicia sesión con tu cuenta profesional, permite el acceso a los mensajes y el bot contesta en el chat."
 order: 52.5
-updated: 2026-12-14
+updated: 2026-12-15
 ---
 
 En **Instagram**, el bot responde los **mensajes directos** que le escriben a tu
@@ -58,6 +58,38 @@ unos segundos, porque el bot espera a que el cliente termine de escribir (mira
 
 En Instagram no hay menú de comandos: los [prompts](/es/docs/prompts/) no se
 pueden usar con **/**, y `/link` no está disponible.
+
+## Escríbele a quien comenta
+
+Cuando alguien comenta una de tus publicaciones, Ganju le puede enviar un
+mensaje privado. Si lo responde, el bot sigue la conversación como cualquier
+otra.
+
+1. Abre el **Resumen** del canal y busca **Comentarios en tus publicaciones**.
+2. Activa **Enviar un mensaje privado a quien comenta**.
+3. En **Qué comentarios**, elige **Solo los que tienen una palabra clave** o
+   **Todos los comentarios**. Las palabras clave van separadas por comas, como
+   `MENÚ, PRECIO`. Se buscan como palabras completas y no importan las
+   mayúsculas ni las tildes: `menu` coincide con «¿Me pasas el MENÚ?» pero no
+   con «menudo».
+4. Escribe el **Mensaje privado**, en un solo mensaje de Instagram.
+   **Termínalo con una pregunta**: Instagram solo deja que el bot vuelva a
+   escribir cuando la persona responde.
+5. Si quieres, agrega una **Respuesta pública**, que se publica debajo del
+   comentario después de enviar el mensaje privado, como «¡Te enviamos un
+   mensaje!».
+6. Elige un **Límite diario** (se recomiendan 500 mensajes en 24 horas) y
+   selecciona **Activar**.
+
+Cada persona recibe un mensaje por publicación, y los comentarios que pasan el
+límite diario no reciben ninguno, ni después. Los comentarios de tu propia
+cuenta se ignoran. La sección muestra cuántos mensajes salieron en las últimas
+24 horas, cuántos dejó por fuera el límite y por qué falló alguno.
+
+La conversación aparece en Ganju con el comentario del que vino. Para cambiar lo
+que dice el bot cuando responden, edita las
+[instrucciones del bot](/es/docs/channels/#dile-a-tu-bot-cómo-responder) o
+pídeselo al [Asistente](/es/docs/assistant/).
 
 ## Responde tú mismo a un cliente
 
