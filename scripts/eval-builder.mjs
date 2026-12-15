@@ -330,14 +330,17 @@ const runCase = async (c, runIndex) => {
             input: call.input.input ?? {},
             result: String(call.result).slice(0, 1500)
           });
-        // Running a saved query, sending a test email or searching knowledge
-        // also checks the result, and the judge should see it.
+        // Running a saved query, sending a test email, searching knowledge,
+        // or estimating or test-sending a broadcast also checks the result,
+        // and the judge should see it.
         else if (
           (call.name === 'data' &&
             ['run_query', 'query', 'test_email'].includes(
               call.input?.action
             )) ||
-          (call.name === 'knowledge' && call.input?.action === 'search')
+          (call.name === 'knowledge' && call.input?.action === 'search') ||
+          (call.name === 'broadcasts' &&
+            ['estimate', 'test'].includes(call.input?.action))
         )
           session.tests.push({
             tool: `${call.name} ${call.input.action}`,

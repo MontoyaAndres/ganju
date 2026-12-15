@@ -470,6 +470,20 @@ const toolHealth = async (ctx: BuilderToolContext) => {
     .groupBy(db.schema.mcpRequest.toolName);
 };
 
+// Instagram and Messenger show only where the app's keys are set.
+const channelsToConnect = (ctx: BuilderToolContext): string[] => {
+  const has = (...keys: string[]) =>
+    keys.every(key => !!utils.getEnv({ env: ctx.env }, key));
+  return [
+    'WhatsApp',
+    ...(has('INSTAGRAM_APP_ID', 'INSTAGRAM_APP_SECRET') ? ['Instagram'] : []),
+    ...(has('MESSENGER_APP_ID', 'MESSENGER_APP_SECRET') ? ['Messenger'] : []),
+    'Telegram',
+    'Slack',
+    'Discord'
+  ];
+};
+
 // The bot's handle or number, as the owner sees the channel.
 const channelName = (metadata: unknown): string | null => {
   const m = (metadata ?? {}) as Record<
@@ -614,6 +628,7 @@ const overview = async (ctx: BuilderToolContext) => {
           ? 'Try it as a customer (reaches only the owner)'
           : channelName(metadata)
     })),
+    channelsToConnect: channelsToConnect(ctx),
     broadcasts
   };
 };

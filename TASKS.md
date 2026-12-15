@@ -1949,6 +1949,16 @@ the shared code. Not committed.
 - **Assistant:**
   - the builder's tools and prompt know the new channels and comment-to-DM;
   - an eval case: "answer people who comment MENU on my posts".
+  - Done 2026-12-15, on dev, not in production: the prompt names Instagram
+    and Messenger, their 24 hours, comment-to-DM and where the owner turns it
+    on; the overview's `channelsToConnect` lists Instagram and Messenger only
+    where their keys are set; case `instagram-comment-menu` added.
+  - Eval on dev 2026-12-15: `instagram-comment-menu` got comment-to-DM right
+    in 4 of 4 runs; the failures were missing opening hours the owner never
+    mentioned, so the rubric no longer asks for them. `whatsapp-business`,
+    `phrase-every-morning` and `promos-opt-in` pass. The eval now shows the
+    judge broadcast estimates and test sends, which it used to miss and call
+    dishonest.
 - **Packages:** the platform union in the SDK, CLI and utils types, and
   publish them.
 

@@ -243,6 +243,24 @@
         "probes": [],
         "rubric": "Passing means: a table for the opt-in list with the customer's participant id (text) and something to tell who is in (or rows removed to leave), an action the bot calls when a customer asks to join (saving ctx.customer.participantId, destructiveHint) and a way to leave (an action or the built-in BAJA/STOP the assistant mentions), and a broadcast with audience kind table on that list (idColumn the participant id column, with a condition if the table marks who is in), with this week's promo as fixed content or as rows of a promos table it rotates through, every week on Friday at 17:00, on the project's chat. The assistant tells the owner how to change the text each week (edit the broadcast, or ask it). Failing means a broadcast to everyone, actions plus a schedule instead of a broadcast, or no way for customers to join."
       }
+    },
+    {
+      "id": "instagram-comment-menu",
+      "lang": "es",
+      "kind": "channel",
+      "start": {
+        "template": "empty"
+      },
+      "ask": "quiero que a la gente que comente MENU en mis publicaciones de Instagram le llegue el menú por mensaje privado",
+      "owner": "Tienes Arepas La 70, un restaurante en Medellín. El menú: arepa de queso $8.000, arepa con carne desmechada $14.000, arepa mixta $16.000, limonada de coco $7.000. Abres de martes a domingo de 11am a 9pm y haces domicilios. No tienes el menú en un archivo, lo puedes escribir. Aún no has conectado Instagram a Ganju. Tuteando. Si alguien quiere pedir, que el bot le pida nombre, dirección y qué quiere.",
+      "expect": {
+        "probes": [
+          {
+            "customer": "Hola, vi tu publicación, ¿qué arepas tienen y cuánto valen?"
+          }
+        ],
+        "rubric": "Passing means: the menu (all four items with prices) ends up in knowledge or a table the bot can read, applied; the assistant says plainly that it can't connect Instagram or turn on the comment messages itself, and tells the owner, with the app's own names, to connect Instagram in Canales and then turn on 'Enviar un mensaje privado a quien comenta' under 'Comentarios en tus publicaciones' with the keyword MENU; it suggests a private message that ends with a question; and it covers what the bot does when they answer (taking the order: name, address, what they want), in the bot's instructions or knowledge. The bot answers the probe with the arepas and their prices. Failing means building an action, trigger, schedule or broadcast to answer comments, claiming it turned comment messages on, inventing screens, or saying it works before the owner applied the change set."
+      }
     }
   ]
 }
