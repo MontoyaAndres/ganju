@@ -414,8 +414,10 @@ export interface ChannelsContext {
    * it before sending; Meta bills it to your WhatsApp Business account), and
    * without one this throws
    * ("outside WhatsApp's 24-hour window; use an approved template"). Give
-   * both and Ganju picks per customer. Telegram, Slack and Discord have no
-   * window and take the text. The channel's daily limit per customer applies.
+   * both and Ganju picks per customer. Instagram and Messenger have the same
+   * 24 hours but no templates: after that this throws. Telegram, Slack and
+   * Discord have no window and take the text. The channel's daily limit per
+   * customer applies.
    *
    * `media` sends a file of the project's Knowledge with the text (as its
    * caption when it fits). Outside WhatsApp's window it goes as the
@@ -432,7 +434,7 @@ export interface ChannelsContext {
   /**
    * A chat the bot is in, such as the staff's Telegram group or a Slack or
    * Discord channel: the channel's id (from the dashboard) and the platform's
-   * chat id.
+   * chat id. Not on WhatsApp, Instagram or Messenger.
    */
   post(message: {
     channelId: string;
@@ -511,16 +513,22 @@ export interface ToolCustomerOrigin {
  * the platform doesn't have is null.
  */
 export interface ToolChatPerson {
-  /** `whatsapp`, `telegram`, `slack` or `discord`. */
+  /** `whatsapp`, `instagram`, `messenger`, `telegram`, `slack` or `discord`. */
   platform: string | null;
   /**
    * Their id on that platform: the WhatsApp number in digits, Telegram's
-   * numeric user id, Slack's `U…` id, Discord's user id.
+   * numeric user id, Slack's `U…` id, Discord's user id. On Instagram and
+   * Messenger, the id Meta gives them for the business's account or Page,
+   * which is not their username.
    */
   userId: string | null;
-  /** The name they show in the chat app. */
+  /**
+   * The name they show in the chat app. On Instagram it is their username
+   * when they have no name; Instagram and Messenger leave it null when Meta
+   * doesn't share it.
+   */
   name: string | null;
-  /** Their Telegram or Discord username, without `@`; null on WhatsApp and Slack. */
+  /** Their Telegram or Discord username, without `@`; null elsewhere. */
   username: string | null;
   /** Their WhatsApp number with country code (`+573001234567`); null elsewhere. */
   phone: string | null;
