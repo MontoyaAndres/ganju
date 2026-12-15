@@ -1934,6 +1934,12 @@ the shared code. Not committed.
 - **Optional:** comment-to-DM on the Page's posts through the `feed`
   webhook, if phase 2 is a hit.
 
+- Checked on dev 2026-12-15: Instagram on the shared code (a 👍 and two
+  photos got one reply, photos read); Meta's Instant reply is ignored (its
+  echo comes from app 858628327152616) and the bot still answers; the 👍
+  button from the phone is saved once. Not checked: reconnecting with a
+  different Page.
+
 ### Phase 4: everything built on channels
 
 - **Broadcasts:**

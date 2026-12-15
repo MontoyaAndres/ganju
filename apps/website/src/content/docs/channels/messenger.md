@@ -103,6 +103,10 @@ but its conversations stay. To bring it back, open the channel, select
   the Page wasn't selected. Sign in again and select it.
 - **"Facebook didn't share any Page you can answer messages for."** Select the
   Page when Facebook asks, and check your role on it.
+- **Customers get two greetings.** Meta's **Instant reply** is on for the
+  Page. Ganju ignores Meta's automatic replies, so the bot keeps answering,
+  but the customer reads both. Turn it off in Meta Business Suite, under
+  **Inbox → Automations**.
 - **"That Page is already connected to another project."** Remove that channel
   first.
 - **The bot doesn't say what's in a photo or document.** Turn on **Read photos

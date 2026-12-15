@@ -109,6 +109,11 @@ canal, selecciona **Conectar con Facebook** y elige la misma página.
 - **«Facebook no compartió ninguna página en la que puedas responder
   mensajes».** Selecciona la página cuando Facebook lo pida y revisa tu rol en
   ella.
+- **Los clientes reciben dos saludos.** La **respuesta instantánea** de Meta
+  está activada en la página. Ganju ignora las respuestas automáticas de
+  Meta, así que el bot sigue respondiendo, pero el cliente lee las dos.
+  Desactívala en Meta Business Suite, en **Bandeja de entrada →
+  Automatizaciones**.
 - **«Esa página ya está conectada a otro proyecto».** Elimina ese canal
   primero.
 - **El bot no dice qué hay en una foto o documento.** Activa **Leer fotos y
