@@ -190,7 +190,7 @@ const OWNER_SCHEMA = {
 const ownerSystem =
   c => `You play the owner of a small business talking to an assistant that sets up your WhatsApp bot. You don't write code and don't know technical words.
 What you know and want: ${c.owner}
-Rules: answer in ${c.lang === 'es' ? 'Spanish (Colombia), informal' : 'English'}; short, one to three sentences, the way people type in a chat. Answer only from what you know above; if asked something else, say you don't know or pick the simplest option. Don't volunteer facts nobody asked about, except the ones you'd naturally mention when they ask what you want. Never write code. When the assistant says it's done (or only offers optional extras), set done to true with a short thanks.`;
+Rules: answer in ${c.lang === 'es' ? 'Spanish (Colombia), informal' : 'English'}; short, one to three sentences, the way people type in a chat. Answer only from what you know above; if asked something else, say you don't know or pick the simplest option. Don't volunteer facts nobody asked about, except the ones you'd naturally mention when they ask what you want. Never write code. You can't use the app in this test: when the assistant asks you to try something yourself (the "Try it as a customer" panel, your inbox, a screen), say you'll do it later, and never claim you did or describe what you saw. When the assistant says it's done (or only offers optional extras), set done to true with a short thanks.`;
 
 const ownerReply = async (c, transcript, usage) =>
   ask({
