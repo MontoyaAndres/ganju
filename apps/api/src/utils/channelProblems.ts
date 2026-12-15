@@ -13,7 +13,8 @@ const PLATFORM_NAMES: Record<string, string> = {
   [utils.constants.CHANNEL_PLATFORM_TELEGRAM]: 'Telegram',
   [utils.constants.CHANNEL_PLATFORM_SLACK]: 'Slack',
   [utils.constants.CHANNEL_PLATFORM_DISCORD]: 'Discord',
-  [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: 'Instagram'
+  [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: 'Instagram',
+  [utils.constants.CHANNEL_PLATFORM_MESSENGER]: 'Messenger'
 };
 
 const FIXES: Record<ChannelProblemKind, string> = {
@@ -24,7 +25,17 @@ const FIXES: Record<ChannelProblemKind, string> = {
   blocked:
     "Meta blocked or locked the WhatsApp Business account. Check its status and any notices in Meta's Business Support Home.",
   unregistered:
-    "Register the number on WhatsApp's Cloud API in Meta's WhatsApp Manager."
+    "Register the number on WhatsApp's Cloud API in Meta's WhatsApp Manager.",
+  [utils.CHANNEL_NOT_RECEIVING]: 'Connect the channel again in Ganju.'
+};
+
+// Channels connected by signing in have no token to paste: whatever broke,
+// the way back is signing in again.
+const SIGN_IN_FIXES: Record<string, string> = {
+  [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]:
+    'Open the channel in Ganju, press Connect with Instagram and sign in with the same account.',
+  [utils.constants.CHANNEL_PLATFORM_MESSENGER]:
+    'Open the channel in Ganju, press Connect with Facebook and allow the same Page.'
 };
 
 /**
@@ -62,19 +73,20 @@ export const runChannelProblemAlerts = async (
       const to = await organizationAdminEmails(executor, row.organization_id);
       const platform = PLATFORM_NAMES[row.platform] ?? row.platform;
       const link = `${web}/organization/${row.organization_id}/project/${row.project_id}/channels?${new URLSearchParams({ channel: row.id })}`;
+      const deaf = problem.kind === utils.CHANNEL_NOT_RECEIVING;
       if (to.length > 0) {
         const failed = await emailEach(source, to, {
-          subject: `Ganju: your ${platform} channel on ${row.project_name} stopped sending`,
+          subject: `Ganju: your ${platform} channel on ${row.project_name} ${deaf ? "isn't receiving messages" : 'stopped sending'}`,
           text: [
-            `The bot on ${row.project_name} can't send messages on ${platform}, so customers who write get no answer until this is fixed.`,
+            `The bot on ${row.project_name} ${deaf ? "isn't receiving" : "can't send"} messages on ${platform}, so customers who write get no answer until this is fixed.`,
             '',
             problem.text,
             '',
-            FIXES[problem.kind],
+            SIGN_IN_FIXES[row.platform] ?? FIXES[problem.kind],
             '',
             `Open the channel: ${link}`,
             '',
-            "You won't get this email again for the same problem. Once a message goes out, the channel shows as working."
+            `You won't get this email again for the same problem. Once ${deaf ? 'you connect it again' : 'a message goes out'}, the channel shows as working.`
           ].join('\n')
         });
         // Retried on the next run when nobody could be emailed.

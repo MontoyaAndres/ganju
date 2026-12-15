@@ -74,6 +74,7 @@ declare module '@emotion/react' {
       slack: string;
       discord: string;
       instagram: string;
+      messenger: string;
       fallback: string;
       mcp: string;
       mcpPalette: string[];

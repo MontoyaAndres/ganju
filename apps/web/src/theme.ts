@@ -40,6 +40,7 @@ const basicConfig = {
     slack: '#C9A0DC',
     discord: '#9AA6F2',
     instagram: '#E9A1C3',
+    messenger: '#F2B38F',
     fallback: '#9AA0A6',
     mcp: '#1C1825',
     mcpPalette: [

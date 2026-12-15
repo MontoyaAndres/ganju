@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import {
   readChannelProblem,
   slackChannelProblem,
-  whatsappChannelProblem
+  whatsappChannelProblem,
+  messengerChannelProblem
 } from '../src/channelHealth.ts';
 
 test('a revoked WhatsApp token or a blocked account breaks the channel', () => {
@@ -62,6 +63,26 @@ test('the stored problem is read back, an unknown kind as a token one', () => {
     readChannelProblem({ problem: { kind: 'other', text: 'x' } })?.kind,
     'token'
   );
+  assert.equal(
+    readChannelProblem({ problem: { kind: 'not_receiving', text: 'x' } })?.kind,
+    'not_receiving'
+  );
   assert.equal(readChannelProblem({ problem: { text: '' } }), null);
   assert.equal(readChannelProblem(null), null);
+});
+
+test("a Messenger permission error flags the channel, one customer's doesn't", () => {
+  assert.equal(messengerChannelProblem({ code: 190 })?.kind, 'token');
+  for (const code of [10, 200, 230]) {
+    assert.equal(messengerChannelProblem({ code })?.kind, 'permission');
+  }
+  // Outside the 24 hours; the person isn't available.
+  for (const error of [
+    { code: 10, error_subcode: 2018278 },
+    { code: 200, error_subcode: 1545041 },
+    { code: 551 },
+    undefined
+  ]) {
+    assert.equal(messengerChannelProblem(error), null);
+  }
 });

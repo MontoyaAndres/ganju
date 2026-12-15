@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import {
   instagramMessageEvents,
+  messengerMessageEvents,
   instagramPayloadShape,
   splitByBytes
 } from '../src/instagram.ts';
@@ -33,7 +34,8 @@ test("a customer's message is read with its account and customer", () => {
     isEcho: false,
     attachments: [],
     storyReply: null,
-    timestamp: 1700
+    timestamp: 1700,
+    appId: null
   });
 });
 
@@ -150,4 +152,91 @@ test('a signed token verifies only for its purpose and before it expires', async
   assert.equal(await verifySignedToken(token, 'a', 'other', 1000), null);
   assert.equal(await verifySignedToken(token, 'a', 'secret', 120_000), null);
   assert.equal(await verifySignedToken('junk', 'a', 'secret'), null);
+});
+
+const pagePayload = (messaging: object[]) => ({
+  object: 'page',
+  entry: [{ id: '1050000000000001', time: 1, messaging }]
+});
+
+test("Messenger's page events are read, and not as Instagram's", () => {
+  const body = pagePayload([
+    {
+      sender: { id: '7001' },
+      recipient: { id: '1050000000000001' },
+      message: { mid: 'm.1', text: 'Hola' }
+    }
+  ]);
+  assert.equal(instagramMessageEvents(body).length, 0);
+  const [event] = messengerMessageEvents(body);
+  assert.equal(event.accountId, '1050000000000001');
+  assert.equal(event.customerId, '7001');
+  assert.equal(event.text, 'Hola');
+  assert.equal(messengerMessageEvents(payload([])).length, 0);
+});
+
+test("a Messenger echo carries the app that sent it, and a person's none", () => {
+  const [ours, person] = messengerMessageEvents(
+    pagePayload([
+      {
+        sender: { id: '1050000000000001' },
+        recipient: { id: '7001' },
+        message: { mid: 'm.2', text: 'Listo', is_echo: true, app_id: 858 }
+      },
+      {
+        sender: { id: '1050000000000001' },
+        recipient: { id: '7001' },
+        message: { mid: 'm.3', text: 'Te llamo', is_echo: true }
+      }
+    ])
+  );
+  assert.equal(ours.isEcho, true);
+  assert.equal(ours.customerId, '7001');
+  assert.equal(ours.appId, '858');
+  assert.equal(person.appId, null);
+});
+
+test('a button tap is read as its title on Messenger only', () => {
+  const tap = {
+    sender: { id: '7001' },
+    recipient: { id: '1050000000000001' },
+    postback: { mid: 'm.4', title: 'Empezar', payload: 'GET_STARTED' }
+  };
+  const [event] = messengerMessageEvents(pagePayload([tap]));
+  assert.equal(event.text, 'Empezar');
+  assert.equal(event.mid, 'm.4');
+  assert.equal(event.isEcho, false);
+  assert.equal(
+    instagramMessageEvents({ ...pagePayload([tap]), object: 'instagram' })
+      .length,
+    0
+  );
+  assert.equal(
+    messengerMessageEvents(pagePayload([{ ...tap, postback: { title: 'x' } }]))
+      .length,
+    0
+  );
+});
+
+test("Messenger's thumbs-up is told apart from a photo", () => {
+  const url = 'https://cdn.example/a.png';
+  const [event] = messengerMessageEvents(
+    pagePayload([
+      {
+        sender: { id: '7001' },
+        recipient: { id: '1050000000000001' },
+        message: {
+          mid: 'm.5',
+          attachments: [
+            { type: 'image', payload: { url, sticker_id: 369239263222822 } },
+            { type: 'image', payload: { url } }
+          ]
+        }
+      }
+    ])
+  );
+  assert.deepEqual(event.attachments, [
+    { type: 'image', url, stickerId: '369239263222822' },
+    { type: 'image', url }
+  ]);
 });

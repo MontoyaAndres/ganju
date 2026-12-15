@@ -585,8 +585,8 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     '{0} no son funciones de este proyecto; publícalas primero.',
   'There is no channel {0} in this project.':
     'No hay ningún canal {0} en este proyecto.',
-  "A chat message goes to a Telegram group or a Slack or Discord channel; on WhatsApp and Instagram, message the row's customer instead.":
-    'Un mensaje de chat va a un grupo de Telegram o a un canal de Slack o Discord; en WhatsApp e Instagram, escríbele al cliente de la fila.',
+  "A chat message goes to a Telegram group or a Slack or Discord channel; on WhatsApp, Instagram and Messenger, message the row's customer instead.":
+    'Un mensaje de chat va a un grupo de Telegram o a un canal de Slack o Discord; en WhatsApp, Instagram y Messenger, escríbele al cliente de la fila.',
   'A table needs a name.': 'Una tabla necesita un nombre.',
   'A column needs a name.': 'Una columna necesita un nombre.',
   '"{0}" isn\'t a valid table name: use lowercase letters, digits and _, starting with a letter, up to 63 characters.':
@@ -735,8 +735,10 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
     'Este cliente ya recibió los {0} mensajes del canal de las últimas 24 horas.',
   "Outside WhatsApp's 24-hour window (this customer last wrote more than 24 hours ago); use an approved template.":
     'Fuera de la ventana de 24 horas de WhatsApp (este cliente escribió por última vez hace más de 24 horas); usa una plantilla aprobada.',
-  "Outside Instagram's 24-hour window (this customer last wrote more than 24 hours ago), and Instagram has no templates.":
+  "Outside Instagram's 24-hour window (this customer last wrote more than 24 hours ago), and it has no templates.":
     'Fuera de la ventana de 24 horas de Instagram (este cliente escribió por última vez hace más de 24 horas), e Instagram no tiene plantillas.',
+  "Outside Messenger's 24-hour window (this customer last wrote more than 24 hours ago), and it has no templates.":
+    'Fuera de la ventana de 24 horas de Messenger (este cliente escribió por última vez hace más de 24 horas), y Messenger no tiene plantillas.',
   'Instagram takes images, videos, audio and PDFs only.':
     'Instagram solo recibe imágenes, videos, audio y PDF.',
   'Templates are for WhatsApp; {0} takes "text" or "media".':
@@ -816,7 +818,9 @@ export const DATA_ERROR_MESSAGES_ES: Record<string, string | Render> = {
   'WhatsApp has no group chats for bots; message a customer with send().':
     'WhatsApp no tiene chats de grupo para bots; escríbele a un cliente con send().',
   'Instagram has no group chats for bots; message a customer with send().':
-    'Instagram no tiene chats de grupo para bots; escríbele a un cliente con send().'
+    'Instagram no tiene chats de grupo para bots; escríbele a un cliente con send().',
+  'Messenger has no group chats for bots; message a customer with send().':
+    'Messenger no tiene chats de grupo para bots; escríbele a un cliente con send().'
 };
 
 interface Compiled {

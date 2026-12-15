@@ -1,14 +1,17 @@
-// Instagram messaging (Instagram API with Instagram Login): reading the
-// webhook's payload and fitting replies to Meta's limits. Imports nothing, so
-// the tests can load it on their own.
+// Instagram and Messenger messaging: reading the webhook's payload and
+// fitting replies to Meta's limits. Both send the same `messaging` items.
+// Imports nothing, so the tests can load it on their own.
 
 export interface InstagramAttachment {
   type: string;
   url: string | null;
+  // Messenger sends stickers, its thumbs-up among them, as images.
+  stickerId?: string;
 }
 
 export interface InstagramMessageEvent {
-  // The professional account the event is for: the channel's account id.
+  // The account (Instagram) or Page (Messenger) the event is for: the
+  // channel's id on Meta.
   accountId: string;
   // The customer's Instagram-scoped id. On an echo, the one it was sent to.
   customerId: string;
@@ -20,6 +23,8 @@ export interface InstagramMessageEvent {
   // Set when the customer answered one of the account's stories.
   storyReply: { id: string | null; url: string | null } | null;
   timestamp: number | null;
+  // On an echo, the app that sent it: absent when a person did.
+  appId: string | null;
 }
 
 interface RawMessaging {
@@ -30,12 +35,18 @@ interface RawMessaging {
     mid?: string;
     text?: string;
     is_echo?: boolean;
+    app_id?: string | number;
     is_deleted?: boolean;
     is_unsupported?: boolean;
     is_self?: boolean;
-    attachments?: Array<{ type?: string; payload?: { url?: string } }>;
+    attachments?: Array<{
+      type?: string;
+      payload?: { url?: string; sticker_id?: string | number };
+    }>;
     reply_to?: { mid?: string; story?: { id?: string; url?: string } };
   };
+  // A tap on a button the business sent (Messenger's "Get Started" too).
+  postback?: { mid?: string; title?: string; payload?: string };
 }
 
 interface RawPayload {
@@ -51,15 +62,17 @@ const str = (value: unknown): string =>
       : '';
 
 /**
- * The messages in a webhook call, one per `messaging` item. Deleted,
- * unsupported and self-sent ones are left out; reactions, reads and postbacks
- * carry no `message` and are left out too.
+ * The messages in a webhook call, one per `messaging` item, for `object`
+ * ('instagram' or Messenger's 'page'). Deleted, unsupported and self-sent
+ * ones are left out; reactions and reads carry no `message` and are left out
+ * too. A button tap is read as its title on Messenger only.
  */
-export const instagramMessageEvents = (
-  payload: unknown
+export const metaMessageEvents = (
+  payload: unknown,
+  object: 'instagram' | 'page'
 ): InstagramMessageEvent[] => {
   const body = payload as RawPayload | null;
-  if (!body || body.object !== 'instagram' || !Array.isArray(body.entry)) {
+  if (!body || body.object !== object || !Array.isArray(body.entry)) {
     return [];
   }
   const events: InstagramMessageEvent[] = [];
@@ -67,6 +80,25 @@ export const instagramMessageEvents = (
     const accountId = str(entry?.id);
     if (!accountId || !Array.isArray(entry.messaging)) continue;
     for (const item of entry.messaging) {
+      const tap = object === 'page' ? item?.postback : undefined;
+      if (tap && !item?.message) {
+        const tapMid = str(tap.mid);
+        const tapper = str(item.sender?.id);
+        const title = str(tap.title) || str(tap.payload);
+        if (!tapMid || !tapper || tapper === accountId || !title) continue;
+        events.push({
+          accountId,
+          customerId: tapper,
+          mid: tapMid,
+          text: title,
+          isEcho: false,
+          attachments: [],
+          storyReply: null,
+          timestamp: typeof item.timestamp === 'number' ? item.timestamp : null,
+          appId: null
+        });
+        continue;
+      }
       const message = item?.message;
       const mid = str(message?.mid);
       if (!message || !mid) continue;
@@ -86,16 +118,32 @@ export const instagramMessageEvents = (
         isEcho,
         attachments: (message.attachments ?? [])
           .filter(a => !!a && typeof a.type === 'string')
-          .map(a => ({ type: a.type!, url: str(a.payload?.url) || null })),
+          .map(a => {
+            const stickerId = str(a.payload?.sticker_id);
+            return {
+              type: a.type!,
+              url: str(a.payload?.url) || null,
+              ...(stickerId ? { stickerId } : {})
+            };
+          }),
         storyReply: story
           ? { id: str(story.id) || null, url: str(story.url) || null }
           : null,
-        timestamp: typeof item.timestamp === 'number' ? item.timestamp : null
+        timestamp: typeof item.timestamp === 'number' ? item.timestamp : null,
+        appId: str(message.app_id) || null
       });
     }
   }
   return events;
 };
+
+export const instagramMessageEvents = (
+  payload: unknown
+): InstagramMessageEvent[] => metaMessageEvents(payload, 'instagram');
+
+export const messengerMessageEvents = (
+  payload: unknown
+): InstagramMessageEvent[] => metaMessageEvents(payload, 'page');
 
 /**
  * What a webhook call carries, as key names only (never a text or an id), to

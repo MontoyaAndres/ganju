@@ -12,15 +12,15 @@ interface Props {
   projectBase: string;
   llmId: string | null;
   disabled?: boolean;
-  // Only the button, to sign in again on a channel that exists.
-  compact?: boolean;
+  // To sign in again on this channel: only the button.
+  channelId?: string;
 }
 
 export const InstagramConnect = ({
   projectBase,
   llmId,
   disabled,
-  compact
+  channelId
 }: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const snackbar = UI.Alert.useSnackbar();
@@ -36,7 +36,7 @@ export const InstagramConnect = ({
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ llmId })
+          body: JSON.stringify({ llmId, channelId })
         }
       });
       if (!data?.url) {
@@ -55,7 +55,7 @@ export const InstagramConnect = ({
 
   return (
     <>
-      {!compact && <p className="panel-toggle-hint">{t('instagramHelp')}</p>}
+      {!channelId && <p className="panel-toggle-hint">{t('instagramHelp')}</p>}
       <UI.Button
         variant="contained"
         size="small"
@@ -66,7 +66,7 @@ export const InstagramConnect = ({
           {busy ? t('connecting') : t('instagramConnect')}
         </span>
       </UI.Button>
-      {!compact && (
+      {!channelId && (
         <p className="panel-toggle-hint">{t('instagramRequirements')}</p>
       )}
     </>

@@ -178,7 +178,8 @@ const PLATFORM_LABEL: Record<string, string> = {
   whatsapp: 'WhatsApp',
   slack: 'Slack',
   discord: 'Discord',
-  instagram: 'Instagram'
+  instagram: 'Instagram',
+  messenger: 'Messenger'
 };
 
 const platformLabel = (platform: string | null) =>

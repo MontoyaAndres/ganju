@@ -23,7 +23,8 @@ const KIND_COPY = {
   token: 'problemToken',
   permission: 'problemPermission',
   blocked: 'problemBlocked',
-  unregistered: 'problemUnregistered'
+  unregistered: 'problemUnregistered',
+  [utils.CHANNEL_NOT_RECEIVING]: 'problemNotReceiving'
 } as const satisfies Record<ChannelProblemKind, string>;
 
 export const ChannelProblemBox = ({
@@ -35,11 +36,14 @@ export const ChannelProblemBox = ({
   const t = i18n.useT(i18n.copy.CHANNELS);
   const f = i18n.useFormat();
   const wantsToken = problem.kind === 'token' || problem.kind === 'permission';
+  const deaf = problem.kind === utils.CHANNEL_NOT_RECEIVING;
   const since = problem.at ? new Date(problem.at) : null;
 
   return (
     <div className="channel-problem" role="alert">
-      <p className="channel-problem-title">{t('problemTitle')}</p>
+      <p className="channel-problem-title">
+        {t(deaf ? 'problemNotReceivingTitle' : 'problemTitle')}
+      </p>
       <p className="channel-problem-text">
         {wantsToken && reconnect ? reconnect.text : t(KIND_COPY[problem.kind])}
       </p>
@@ -49,7 +53,7 @@ export const ChannelProblemBox = ({
           : ''}
         {problem.text}
       </p>
-      {wantsToken &&
+      {(wantsToken || deaf) &&
         (reconnect ? (
           reconnect.action
         ) : (

@@ -22,9 +22,9 @@ const REVOKED: ChannelProblemFound = {
 
 const readRequest = async (
   c: Context<AppEnv>,
-  secretNames: ('META_APP_SECRET' | 'INSTAGRAM_APP_SECRET')[] = [
-    'META_APP_SECRET'
-  ]
+  secretNames: (
+    'META_APP_SECRET' | 'INSTAGRAM_APP_SECRET' | 'MESSENGER_APP_SECRET'
+  )[] = ['META_APP_SECRET']
 ) => {
   const body = await c.req.parseBody().catch(() => ({}));
   const signed = (body as Record<string, unknown>).signed_request;
@@ -147,19 +147,45 @@ const INSTAGRAM_REVOKED: ChannelProblemFound = {
 // Meta's code for a token it no longer accepts.
 const INVALID_TOKEN_CODE = 190;
 
-// True only when Instagram answered that the token is no longer accepted
-// before its time ran out: no answer at all leaves the channel alone.
-const instagramTokenRevoked = async (
+const MESSENGER_REVOKED: ChannelProblemFound = {
+  kind: 'token',
+  text: "Messenger: Ganju's access to this Page was removed, so the bot can't read or answer its messages. Connect the Page again with Connect with Facebook."
+};
+
+// How each platform's chats ask Meta about a token.
+interface ChatSweep {
+  platform: string;
+  // Asks who the token is; Meta answers with an error once it's revoked.
+  whoAmI: string;
+  problem: ChannelProblemFound;
+  source: string;
+}
+
+const INSTAGRAM_SWEEP: ChatSweep = {
+  platform: utils.constants.CHANNEL_PLATFORM_INSTAGRAM,
+  whoAmI: `${INSTAGRAM_GRAPH}/me?fields=user_id`,
+  problem: INSTAGRAM_REVOKED,
+  source: 'instagram-callback-sweep'
+};
+
+const MESSENGER_SWEEP: ChatSweep = {
+  platform: utils.constants.CHANNEL_PLATFORM_MESSENGER,
+  whoAmI: `${utils.constants.FACEBOOK_GRAPH_BASE}/${utils.constants.MESSENGER_API_VERSION}/me?fields=id`,
+  problem: MESSENGER_REVOKED,
+  source: 'messenger-callback-sweep'
+};
+
+// True only when Meta answered that the token is no longer accepted before
+// its time ran out: no answer at all leaves the channel alone.
+const chatTokenRevoked = async (
+  sweep: ChatSweep,
   token: string,
   expiresAt: unknown
 ): Promise<boolean> => {
   const expiry = typeof expiresAt === 'string' ? Date.parse(expiresAt) : NaN;
   if (Number.isFinite(expiry) && expiry < Date.now()) return false;
   const response = await fetch(
-    `${INSTAGRAM_GRAPH}/me?${new URLSearchParams({
-      fields: 'user_id',
-      access_token: token
-    })}`
+    `${sweep.whoAmI}&${new URLSearchParams({ access_token: token })}`
   );
   if (response.ok) {
     await response.body?.cancel();
@@ -175,12 +201,13 @@ const instagramTokenRevoked = async (
 };
 
 /**
- * Instagram channels whose access Instagram no longer accepts. The request
- * names a user, but which of an account's ids it carries isn't something to
- * lean on, so every Instagram token is asked about instead.
+ * Instagram or Messenger channels whose access Meta no longer accepts. The
+ * request names a user, but which of their ids it carries isn't something to
+ * lean on, so every token of the platform is asked about instead.
  */
-const sweepInstagramRevoked = async (
+const sweepChatRevoked = async (
   c: Context<AppEnv>,
+  sweep: ChatSweep,
   { removeToken }: { removeToken: boolean }
 ) => {
   const executor = db.create(c);
@@ -192,9 +219,7 @@ const sweepInstagramRevoked = async (
       metadata: db.schema.channel.metadata
     })
     .from(db.schema.channel)
-    .where(
-      eq(db.schema.channel.platform, utils.constants.CHANNEL_PLATFORM_INSTAGRAM)
-    );
+    .where(eq(db.schema.channel.platform, sweep.platform));
 
   for (const row of rows) {
     try {
@@ -205,10 +230,12 @@ const sweepInstagramRevoked = async (
       const expiresAt = (
         row.metadata as { instagram?: { tokenExpiresAt?: unknown } } | null
       )?.instagram?.tokenExpiresAt;
-      if (!(await instagramTokenRevoked(credentials.accessToken, expiresAt))) {
+      if (
+        !(await chatTokenRevoked(sweep, credentials.accessToken, expiresAt))
+      ) {
         continue;
       }
-      // The owner may have signed in again while Instagram was being asked.
+      // The owner may have signed in again while Meta was being asked.
       const unchanged = and(
         eq(db.schema.channel.id, row.id),
         eq(db.schema.channel.credentials, row.credentials)
@@ -218,7 +245,7 @@ const sweepInstagramRevoked = async (
         .from(db.schema.channel)
         .where(unchanged);
       if (!current) continue;
-      await db.channels.markChannelProblem(executor, row.id, INSTAGRAM_REVOKED);
+      await db.channels.markChannelProblem(executor, row.id, sweep.problem);
       if (removeToken) {
         await executor
           .update(db.schema.channel)
@@ -233,7 +260,7 @@ const sweepInstagramRevoked = async (
     } catch (error) {
       await dbUtils.handleError(c, error, {
         service: utils.constants.SERVICE_NAME_API,
-        metadata: { source: 'instagram-callback-sweep', channelId: row.id }
+        metadata: { source: sweep.source, channelId: row.id }
       });
     }
   }
@@ -245,7 +272,9 @@ const instagramDeauthorize = async (c: Context<AppEnv>) => {
   const request = await readRequest(c, [...INSTAGRAM_SECRETS]);
   if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
   console.log('instagram-deauthorize-signed-with', request.name);
-  c.executionCtx.waitUntil(sweepInstagramRevoked(c, { removeToken: false }));
+  c.executionCtx.waitUntil(
+    sweepChatRevoked(c, INSTAGRAM_SWEEP, { removeToken: false })
+  );
   return c.json({ ok: true });
 };
 
@@ -255,7 +284,9 @@ const instagramDataDeletion = async (c: Context<AppEnv>) => {
   console.log('instagram-data-deletion-signed-with', request.name);
   const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
   if (!apiUrl) throw new Error('Missing env: NEXT_PUBLIC_API_URL');
-  c.executionCtx.waitUntil(sweepInstagramRevoked(c, { removeToken: true }));
+  c.executionCtx.waitUntil(
+    sweepChatRevoked(c, INSTAGRAM_SWEEP, { removeToken: true })
+  );
   const code = utils.generateRandomToken(16);
   return c.json({
     url: `${apiUrl}/meta/data-deletion/${code}`,
@@ -263,19 +294,33 @@ const instagramDataDeletion = async (c: Context<AppEnv>) => {
   });
 };
 
+// Ganju's Meta app runs WhatsApp and Messenger; a separate Messenger app
+// (a test one) only its Pages.
+const sweepFor = (
+  c: Context<AppEnv>,
+  name: string,
+  options: { removeToken: boolean }
+) =>
+  Promise.all([
+    name === 'META_APP_SECRET' ? sweepRevoked(c, options) : null,
+    sweepChatRevoked(c, MESSENGER_SWEEP, options)
+  ]);
+
+const APP_SECRETS = ['META_APP_SECRET', 'MESSENGER_APP_SECRET'] as const;
+
 const deauthorize = async (c: Context<AppEnv>) => {
-  const request = await readRequest(c);
+  const request = await readRequest(c, [...APP_SECRETS]);
   if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
-  c.executionCtx.waitUntil(sweepRevoked(c, { removeToken: false }));
+  c.executionCtx.waitUntil(sweepFor(c, request.name, { removeToken: false }));
   return c.json({ ok: true });
 };
 
 const dataDeletion = async (c: Context<AppEnv>) => {
-  const request = await readRequest(c);
+  const request = await readRequest(c, [...APP_SECRETS]);
   if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
   const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
   if (!apiUrl) throw new Error('Missing env: NEXT_PUBLIC_API_URL');
-  c.executionCtx.waitUntil(sweepRevoked(c, { removeToken: true }));
+  c.executionCtx.waitUntil(sweepFor(c, request.name, { removeToken: true }));
   const code = utils.generateRandomToken(16);
   return c.json({
     url: `${apiUrl}/meta/data-deletion/${code}`,

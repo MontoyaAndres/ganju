@@ -41,7 +41,8 @@ const bufferStub = (
   );
 };
 
-// Hand one inbound message to the buffer. It waits for the burst to settle,
+// Hand one inbound message to the buffer, or the several an album of photos is
+// stored as, which then always share a turn. It waits for the burst to settle,
 // unless the message is `immediate` or the channel has buffering turned off
 // (`config.debounceMs === 0`), in which case it flushes at once — with any text
 // the participant typed just before it. Returns false only when the buffer
@@ -51,17 +52,18 @@ export const bufferChannelMessage = async (
   c: Context<AppEnv>,
   channelConfig: unknown,
   envelope: ChannelBufferEnvelope,
-  message: BufferedChannelMessage
+  incoming: BufferedChannelMessage | BufferedChannelMessage[]
 ): Promise<boolean> => {
   const debounceMs = utils.resolveDebounceMs(channelConfig);
-  const immediate =
-    message.immediate === true ||
-    debounceMs === utils.constants.CHANNEL_DEBOUNCE_DISABLED;
+  const unbuffered = debounceMs === utils.constants.CHANNEL_DEBOUNCE_DISABLED;
 
   try {
     await bufferStub(c, envelope).push(
       envelope,
-      { ...message, immediate },
+      [incoming].flat().map(message => ({
+        ...message,
+        immediate: message.immediate === true || unbuffered
+      })),
       debounceMs
     );
     return true;

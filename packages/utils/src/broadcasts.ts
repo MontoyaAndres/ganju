@@ -413,7 +413,10 @@ export const broadcastRoute = (input: {
   if (input.platform === 'discord' && input.audience !== 'table') {
     return { route: 'skipped', reason: 'discord_needs_list' };
   }
-  if (input.platform === 'instagram' && !input.insideWindow) {
+  if (
+    (input.platform === 'instagram' || input.platform === 'messenger') &&
+    !input.insideWindow
+  ) {
     return { route: 'skipped', reason: 'outside_window' };
   }
   if (input.platform !== 'whatsapp' || input.insideWindow) {

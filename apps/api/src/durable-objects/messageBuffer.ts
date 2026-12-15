@@ -42,11 +42,12 @@ export class MessageBufferDO extends DurableObject<Bindings> {
     super(ctx, env);
   }
 
-  // Append one inbound message and (re)arm the flush. Called from the webhook
-  // handler, which has already verified the platform signature.
+  // Append inbound messages and (re)arm the flush: one, or the several an album
+  // of photos is stored as, which have to land in the same batch. Called from
+  // the webhook handler, which has already verified the platform signature.
   async push(
     envelope: ChannelBufferEnvelope,
-    message: BufferedChannelMessage,
+    incoming: BufferedChannelMessage | BufferedChannelMessage[],
     debounceMs: number
   ): Promise<void> {
     const messages =
@@ -55,16 +56,18 @@ export class MessageBufferDO extends DurableObject<Bindings> {
     // Platform webhook resends repeat a message we may already hold (Slack
     // retries, Meta resends). Same id = same message, so drop the repeat rather
     // than answering it twice within one batch.
-    if (
-      message.externalMessageId &&
-      messages.some(
-        existing => existing.externalMessageId === message.externalMessageId
-      )
-    ) {
-      return;
-    }
+    const fresh = [incoming]
+      .flat()
+      .filter(
+        message =>
+          !message.externalMessageId ||
+          !messages.some(
+            existing => existing.externalMessageId === message.externalMessageId
+          )
+      );
+    if (fresh.length === 0) return;
 
-    messages.push(message);
+    messages.push(...fresh);
 
     const now = Date.now();
     const firstAt = (await this.ctx.storage.get<number>('firstAt')) ?? now;

@@ -75,6 +75,6 @@ export const noteChannelSend = async (
   await (
     problem
       ? db.channels.markChannelProblem(executor, channelId, problem)
-      : db.channels.clearChannelProblem(executor, channelId)
+      : db.channels.clearSendProblem(executor, channelId)
   ).catch(error => console.error('channel-health-failed', channelId, error));
 };

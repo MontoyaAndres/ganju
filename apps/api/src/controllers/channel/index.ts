@@ -47,6 +47,7 @@ import {
   handleInstagramDebouncedBatch,
   syncInstagramComments
 } from './instagram';
+import { getMessengerPage, handleMessengerDebouncedBatch } from './messenger';
 import { loadProjectChannel } from './projectChannel';
 import { channelFilePrefix } from './channelFiles';
 import { subscribeWhatsappApp } from './whatsappTemplates';
@@ -102,6 +103,12 @@ const create = async (c: Context<AppEnv>) => {
   if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM) {
     return c.json(
       { error: 'Instagram is connected with Connect with Instagram.' },
+      400
+    );
+  }
+  if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_MESSENGER) {
+    return c.json(
+      { error: 'Messenger is connected with Connect with Facebook.' },
       400
     );
   }
@@ -231,6 +238,22 @@ export const createChannel = async (
     };
   }
 
+  let messengerPage: Awaited<ReturnType<typeof getMessengerPage>> | null = null;
+  if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_MESSENGER) {
+    // Only made by the Facebook sign-in, which hands over the Page's token.
+    const { accessToken, pageId, pageName } = currentValues.credentials;
+    if (!accessToken || !pageId) {
+      throw new Error('Messenger channels are connected with Facebook Login.');
+    }
+    messengerPage = await getMessengerPage(
+      accessToken,
+      pageId,
+      pageName ?? null
+    );
+    platformMetadata = { messenger: { bot: messengerPage } };
+    currentValues.credentials = { accessToken, pageId: messengerPage.id };
+  }
+
   const encryptedCredentials = utils.encryptString(
     JSON.stringify(currentValues.credentials),
     encryptionKey
@@ -321,6 +344,21 @@ export const createChannel = async (
           ? `WhatsApp number ${whatsappBotInfo.displayPhoneNumber}`
           : 'this WhatsApp number',
         noun: 'number',
+        userId: currentValues.userId,
+        organizationId: currentValues.organizationId
+      });
+    }
+
+    if (messengerPage) {
+      await assertNoChannelConflict(tx, {
+        platform: utils.constants.CHANNEL_PLATFORM_MESSENGER,
+        match: [
+          sql`${db.schema.channel.metadata}->'messenger'->'bot'->>'id' = ${messengerPage.id}`
+        ],
+        subject: messengerPage.name
+          ? `Facebook Page ${messengerPage.name}`
+          : 'this Facebook Page',
+        noun: 'Page',
         userId: currentValues.userId,
         organizationId: currentValues.organizationId
       });
@@ -1541,7 +1579,8 @@ const debouncedIngest = async (c: Context<AppEnv>) => {
     [utils.constants.CHANNEL_PLATFORM_SLACK]: handleSlackDebouncedBatch,
     [utils.constants.CHANNEL_PLATFORM_WHATSAPP]: handleWhatsappDebouncedBatch,
     [utils.constants.CHANNEL_PLATFORM_DISCORD]: handleDiscordDebouncedBatch,
-    [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: handleInstagramDebouncedBatch
+    [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: handleInstagramDebouncedBatch,
+    [utils.constants.CHANNEL_PLATFORM_MESSENGER]: handleMessengerDebouncedBatch
   }[channelRow.platform];
 
   if (!runBatch) {

@@ -128,6 +128,7 @@ import type { ContainmentTokenPayload } from './containmentToken';
 import { parseMetaSignedRequest } from './metaSignedRequest';
 import {
   instagramMessageEvents,
+  messengerMessageEvents,
   instagramPayloadShape,
   splitByBytes
 } from './instagram';
@@ -542,9 +543,11 @@ import {
 import type { ConversationOrigin, WhatsappReferral } from './channelOrigin';
 import {
   CHANNEL_PROBLEM_KEY,
+  CHANNEL_NOT_RECEIVING,
   CHANNEL_MESSAGE_NOT_SENT_KEY,
   CHANNEL_MESSAGE_NOT_DELIVERED,
   whatsappChannelProblem,
+  messengerChannelProblem,
   TELEGRAM_TOKEN_PROBLEM,
   slackChannelProblem,
   DISCORD_TOKEN_PROBLEM,
@@ -631,9 +634,11 @@ export const utils = {
   formatOriginPrompt,
   originLabel,
   CHANNEL_PROBLEM_KEY,
+  CHANNEL_NOT_RECEIVING,
   CHANNEL_MESSAGE_NOT_SENT_KEY,
   CHANNEL_MESSAGE_NOT_DELIVERED,
   whatsappChannelProblem,
+  messengerChannelProblem,
   TELEGRAM_TOKEN_PROBLEM,
   slackChannelProblem,
   DISCORD_TOKEN_PROBLEM,
@@ -650,6 +655,7 @@ export const utils = {
   matchedCommentKeyword,
   instagramCommentEvents,
   instagramMessageEvents,
+  messengerMessageEvents,
   instagramPayloadShape,
   splitByBytes,
   mintSignedToken,

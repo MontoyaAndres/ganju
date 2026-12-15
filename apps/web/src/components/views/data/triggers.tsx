@@ -1473,6 +1473,7 @@ interface TestSent {
 const PLATFORM_NAMES: Record<string, string> = {
   whatsapp: 'WhatsApp',
   instagram: 'Instagram',
+  messenger: 'Messenger',
   ...CHAT_PLATFORMS
 };
 

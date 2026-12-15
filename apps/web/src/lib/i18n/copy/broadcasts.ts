@@ -120,7 +120,7 @@ const en = {
   skip_no_chat: 'Never wrote privately',
   skip_not_on_channels: 'In the table but not a customer of these channels',
   skip_outside_window:
-    'Instagram: wrote more than 24 hours ago, and Instagram has no templates',
+    'Instagram or Messenger: wrote more than 24 hours ago, and they have no templates',
   confirmContent: 'This run sends',
   confirmCost:
     'Meta will charge your WhatsApp Business account about US${usd} ({date} rates, before any free messages). Ganju doesn’t charge for broadcasts.',
@@ -288,7 +288,7 @@ export const BROADCASTS: Catalog<BroadcastsCopy> = {
     skip_not_on_channels:
       'Están en la tabla pero no son clientes de estos canales',
     skip_outside_window:
-      'Instagram: escribieron hace más de 24 horas, e Instagram no tiene plantillas',
+      'Instagram o Messenger: escribieron hace más de 24 horas, y no tienen plantillas',
     confirmContent: 'Este envío manda',
     confirmCost:
       'Meta le cobrará a tu cuenta de WhatsApp Business unos US${usd} (tarifas del {date}, antes de los mensajes gratis). Ganju no cobra las difusiones.',

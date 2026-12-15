@@ -22,6 +22,7 @@ import {
   WhatsappSignupController,
   MetaCallbackController,
   InstagramController,
+  MessengerController,
   ChannelFileLinkController,
   GoogleDriveController,
   GoogleCalendarController,
@@ -259,6 +260,15 @@ app
   // Instagram Login: the sign-in's return (public, the signed state is the
   // authority) and the app's one webhook (signed by Meta).
   .get('/instagram/available', InstagramController.available)
+  // Messenger (Facebook Login): the same, by Page.
+  .get('/messenger/available', MessengerController.available)
+  .get('/messenger/callback', MessengerController.connectCallback)
+  .get('/messenger/webhook', MessengerController.webhookVerify)
+  .post(
+    '/messenger/webhook',
+    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
+    MessengerController.webhook
+  )
   .get('/instagram/callback', InstagramController.connectCallback)
   .get('/instagram/webhook', InstagramController.webhookVerify)
   .post(
@@ -930,6 +940,21 @@ app
     '/organization/:organizationId/project/:projectId/instagram-connect',
     UserMiddleware.verify,
     InstagramController.connectStart
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/messenger-connect',
+    UserMiddleware.verify,
+    MessengerController.connectStart
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/messenger-connect/pages',
+    UserMiddleware.verify,
+    MessengerController.pages
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/messenger-connect/pick',
+    UserMiddleware.verify,
+    MessengerController.pick
   )
   .post(
     '/organization/:organizationId/project/:projectId/channel/:channelId/conversation/:conversationId/reply',

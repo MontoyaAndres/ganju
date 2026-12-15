@@ -481,13 +481,18 @@ const channelName = (metadata: unknown): string | null => {
     'slack',
     'discord',
     'whatsapp',
-    'instagram'
+    'instagram',
+    'messenger'
   ]) {
     const bot = m[platform]?.bot;
     const name =
       bot?.username ?? bot?.displayPhoneNumber ?? bot?.verifiedName ?? null;
     if (typeof name === 'string' && name) {
       return platform === 'whatsapp' ? name : `@${name}`;
+    }
+    // A Facebook Page without a username goes by its name.
+    if (platform === 'messenger' && typeof bot?.name === 'string' && bot.name) {
+      return bot.name;
     }
   }
   return null;

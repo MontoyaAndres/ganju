@@ -907,6 +907,13 @@ export const Wrapper = styled.div<IProps>`
           }
         }
 
+        .messenger-pages {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          align-items: flex-start;
+        }
+
         .comment-reply {
           display: flex;
           flex-direction: column;

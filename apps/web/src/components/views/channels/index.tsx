@@ -35,6 +35,7 @@ import { Broadcasts } from './broadcasts';
 import { CustomerFile } from './customer-file';
 import { WhatsappSignup } from './whatsapp-signup';
 import { InstagramConnect } from './instagram-connect';
+import { MessengerConnect, MessengerPagePicker } from './messenger-connect';
 import { CommentReply } from './comment-reply';
 import { ReplyBox } from './reply-box';
 import { HandoffAlerts } from './handoff-alerts';
@@ -90,6 +91,9 @@ interface Channel {
     instagram?: {
       bot?: { id: string; username: string | null; name: string | null };
       tokenExpiresAt?: string | null;
+    };
+    messenger?: {
+      bot?: { id: string; username: string | null; name: string | null };
     };
     problem?: unknown;
   } | null;
@@ -229,6 +233,12 @@ const PLATFORMS = [
     label: 'Instagram',
     Icon: Instagram,
     enabled: true
+  },
+  {
+    id: utils.constants.CHANNEL_PLATFORM_MESSENGER,
+    label: 'Messenger',
+    Icon: () => <UI.Icons.Messenger width={20} height={20} />,
+    enabled: true
   }
 ];
 
@@ -247,6 +257,9 @@ const platformIcon = (platform: string) => {
 
   if (platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM)
     return <Instagram />;
+
+  if (platform === utils.constants.CHANNEL_PLATFORM_MESSENGER)
+    return <UI.Icons.Messenger width={20} height={20} />;
 
   return <ForumOutlined />;
 };
@@ -276,6 +289,11 @@ const channelLabel = (channel: Channel): string => {
     const bot = channel.metadata?.instagram?.bot;
     if (bot?.username) return `@${bot.username}`;
     if (bot?.name) return bot.name;
+  }
+  if (channel.platform === utils.constants.CHANNEL_PLATFORM_MESSENGER) {
+    const bot = channel.metadata?.messenger?.bot;
+    if (bot?.name) return bot.name;
+    if (bot?.username) return `@${bot.username}`;
   }
   return channel.platform;
 };
@@ -652,14 +670,18 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
 
   // Off until the API says this environment can connect accounts.
   const [instagramAvailable, setInstagramAvailable] = useState(false);
+  const [messengerAvailable, setMessengerAvailable] = useState(false);
   useEffect(() => {
     let current = true;
-    utils
-      .fetcher({ url: '/instagram/available' })
-      .then(data => {
-        if (current) setInstagramAvailable(data?.available === true);
-      })
-      .catch(() => undefined);
+    const ask = (platform: string, set: (value: boolean) => void) =>
+      utils
+        .fetcher({ url: `/${platform}/available` })
+        .then(data => {
+          if (current) set(data?.available === true);
+        })
+        .catch(() => undefined);
+    ask('instagram', setInstagramAvailable);
+    ask('messenger', setMessengerAvailable);
     return () => {
       current = false;
     };
@@ -890,12 +912,55 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
       snackbar.error(t('instagramCanceled'));
     } else if (outcome === 'conflict') {
       snackbar.error(t('instagramConflict'));
+    } else if (outcome === 'other_account') {
+      snackbar.error(t('instagramOtherAccount'));
     } else if (outcome === 'limit') {
       snackbar.error(t('instagramLimit'));
     } else if (outcome === 'expired' || outcome === 'failed') {
       snackbar.error(t('instagramFailed'));
     }
   }, [router.query.instagram]);
+
+  // Messenger's sign-in comes back the same way, or with ?messenger=pick and
+  // the Pages to pick from.
+  const [messengerPages, setMessengerPages] = useState<string | null>(null);
+  const messengerOutcome = (outcome: string) => {
+    setMessengerPages(null);
+    if (outcome === 'connected') {
+      snackbar.success(t('toastChannelConnected'));
+      fetchChannels();
+    } else if (outcome === 'subscribe_failed') {
+      snackbar.error(t('messengerSubscribeFailed'));
+      fetchChannels();
+    } else if (outcome === 'canceled') {
+      snackbar.error(t('messengerCanceled'));
+    } else if (outcome === 'conflict') {
+      snackbar.error(t('messengerConflict'));
+    } else if (outcome === 'other_page') {
+      snackbar.error(t('messengerOtherPage'));
+    } else if (outcome === 'limit') {
+      snackbar.error(t('messengerLimit'));
+    } else if (outcome === 'no_pages') {
+      snackbar.error(t('messengerNoPages'));
+    } else if (outcome === 'expired' || outcome === 'failed') {
+      snackbar.error(t('messengerFailed'));
+    }
+  };
+  useEffect(() => {
+    const outcome = router.query.messenger;
+    if (typeof outcome !== 'string' || !outcome) return;
+    const pages = router.query.pages;
+    router.replace(
+      { pathname: router.pathname, query: { id: organizationId, projectId } },
+      undefined,
+      { shallow: true }
+    );
+    if (outcome === 'pick' && typeof pages === 'string' && pages) {
+      setMessengerPages(pages);
+    } else {
+      messengerOutcome(outcome);
+    }
+  }, [router.query.messenger]);
 
   // A chat opens at its newest message, where the reply box is.
   const messageCount = messages.length;
@@ -1521,6 +1586,13 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
 
   return (
     <Wrapper panelWidth={panelWidth}>
+      {messengerPages && (
+        <MessengerPagePicker
+          projectBase={`/organization/${organizationId}/project/${projectId}`}
+          pagesToken={messengerPages}
+          onDone={messengerOutcome}
+        />
+      )}
       <div className={`channels-list ${showRightPanel ? 'has-selection' : ''}`}>
         <div className="channels-header">
           <div className="channels-header-text">
@@ -1734,7 +1806,9 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                       const enabled =
                         listed &&
                         (id !== utils.constants.CHANNEL_PLATFORM_INSTAGRAM ||
-                          instagramAvailable);
+                          instagramAvailable) &&
+                        (id !== utils.constants.CHANNEL_PLATFORM_MESSENGER ||
+                          messengerAvailable);
                       return (
                         <button
                           key={id}
@@ -2087,6 +2161,19 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 )}
 
                 {createValues.platform ===
+                  utils.constants.CHANNEL_PLATFORM_MESSENGER && (
+                  <MessengerConnect
+                    projectBase={`/organization/${organizationId}/project/${projectId}`}
+                    llmId={
+                      createValues.llmId === utils.constants.LLM_SYSTEM_DEFAULT
+                        ? null
+                        : createValues.llmId
+                    }
+                    disabled={submitting}
+                  />
+                )}
+
+                {createValues.platform ===
                   utils.constants.CHANNEL_PLATFORM_INSTAGRAM && (
                   <InstagramConnect
                     projectBase={`/organization/${organizationId}/project/${projectId}`}
@@ -2101,10 +2188,12 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
 
                 <div className="panel-edit-actions">
                   {/* With Meta's window offered, the form's own Connect is
-                      for the token fields only. Instagram connects only by
-                      signing in. */}
+                      for the token fields only. Instagram and Messenger
+                      connect only by signing in. */}
                   {createValues.platform !==
                     utils.constants.CHANNEL_PLATFORM_INSTAGRAM &&
+                    createValues.platform !==
+                      utils.constants.CHANNEL_PLATFORM_MESSENGER &&
                     (createValues.platform !==
                       utils.constants.CHANNEL_PLATFORM_WHATSAPP ||
                       !signupAvailable ||
@@ -2299,11 +2388,23 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                                 <InstagramConnect
                                   projectBase={`/organization/${organizationId}/project/${projectId}`}
                                   llmId={null}
-                                  compact
+                                  channelId={selectedChannel.id}
                                 />
                               )
                             }
-                          : undefined
+                          : selectedChannel.platform ===
+                              utils.constants.CHANNEL_PLATFORM_MESSENGER
+                            ? {
+                                text: t('problemMessenger'),
+                                action: (
+                                  <MessengerConnect
+                                    projectBase={`/organization/${organizationId}/project/${projectId}`}
+                                    llmId={null}
+                                    channelId={selectedChannel.id}
+                                  />
+                                )
+                              }
+                            : undefined
                       }
                       onFixed={() => {
                         const clear = (channel: Channel): Channel => ({
@@ -2345,6 +2446,8 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 {!selectedProblem &&
                   selectedChannel.platform !==
                     utils.constants.CHANNEL_PLATFORM_INSTAGRAM &&
+                  selectedChannel.platform !==
+                    utils.constants.CHANNEL_PLATFORM_MESSENGER &&
                   selectedChannel.platform !==
                     utils.constants.CHANNEL_PLATFORM_TEST && (
                     <div className="panel-section">

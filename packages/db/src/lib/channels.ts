@@ -107,6 +107,8 @@ interface Credentials {
   businessAccountId?: string;
   // Instagram: the professional account the token acts for.
   accountId?: string;
+  // Messenger: the Page the token acts for.
+  pageId?: string;
 }
 
 const credentialsOf = (
@@ -298,9 +300,51 @@ const sendText = async (
     }
     return lastId;
   }
+  if (channel.platform === constants.CHANNEL_PLATFORM_MESSENGER) {
+    for (const piece of utils.splitByBytes(
+      text,
+      constants.MESSENGER_MESSAGE_BYTES
+    )) {
+      lastId = await postMessenger(credentials, {
+        recipient: { id: chatId },
+        message: { text: piece }
+      });
+    }
+    return lastId;
+  }
   throw new ChannelSendError(
     `Ganju can't send messages on ${channel.platform} channels.`
   );
+};
+
+// Messenger's send API, with the Page's token. The message's id. Only
+// answers inside the 24 hours: Ganju sends no message tags.
+export const postMessenger = async (
+  credentials: { accessToken?: string; pageId?: string },
+  payload: Record<string, unknown>
+): Promise<string> => {
+  const response = await fetch(
+    `${constants.FACEBOOK_GRAPH_BASE}/${constants.MESSENGER_API_VERSION}/${credentials.pageId}/messages`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${credentials.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ messaging_type: 'RESPONSE', ...payload })
+    }
+  ).catch(() => null);
+  const body = await readJson(response);
+  if (!response?.ok || body.error) {
+    const error = body.error as
+      { code?: number; error_subcode?: number; message?: string } | undefined;
+    throw failed(
+      'Messenger',
+      error?.message,
+      utils.messengerChannelProblem(error)
+    );
+  }
+  return String(body.message_id ?? '');
 };
 
 // Instagram's send API, with the account's token. The message's id.
@@ -357,6 +401,17 @@ const instagramAttachmentType = (mimeType: string): string => {
     'Instagram takes images, videos, audio and PDFs only.',
     409
   );
+};
+
+const MESSENGER_IMAGES = new Set(['image/jpeg', 'image/png', 'image/gif']);
+
+// Messenger takes any file, but refuses other images sent as one.
+export const messengerAttachmentType = (mimeType: string): string => {
+  const type = mimeType.split(';')[0].trim().toLowerCase();
+  if (MESSENGER_IMAGES.has(type)) return 'image';
+  if (type.startsWith('video/')) return 'video';
+  if (type.startsWith('audio/')) return 'audio';
+  return 'file';
 };
 
 const postWhatsapp = async (
@@ -423,6 +478,26 @@ export const markChannelProblem = async (
   return rows.length > 0;
 };
 
+/** After a send that worked: a channel that receives nothing stays flagged. */
+export const clearSendProblem = async (
+  executor: DbExecutor,
+  channelId: string
+): Promise<void> => {
+  await executor
+    .update(schema.channel)
+    .set({
+      metadata: sql`(${schema.channel.metadata}::jsonb - ${utils.CHANNEL_PROBLEM_KEY}::text)::json`
+    })
+    .where(
+      and(
+        eq(schema.channel.id, channelId),
+        sql`(${schema.channel.metadata}::jsonb -> ${utils.CHANNEL_PROBLEM_KEY}) IS NOT NULL`,
+        sql`${schema.channel.metadata}::jsonb -> ${utils.CHANNEL_PROBLEM_KEY} ->> 'kind' IS DISTINCT FROM ${utils.CHANNEL_NOT_RECEIVING}`
+      )
+    );
+};
+
+/** The owner connected the channel again. */
 export const clearChannelProblem = async (
   executor: DbExecutor,
   channelId: string
@@ -470,7 +545,7 @@ const watchSend = async <T>(
   try {
     const out = await send();
     if (utils.readChannelProblem(channel.metadata)) {
-      await clearChannelProblem(executor, channel.id).catch(() => undefined);
+      await clearSendProblem(executor, channel.id).catch(() => undefined);
     }
     return out;
   } catch (error) {
@@ -1132,8 +1207,9 @@ const CAPTION_MAX: Record<string, number> = {
   [constants.CHANNEL_PLATFORM_TELEGRAM]: 1024,
   [constants.CHANNEL_PLATFORM_DISCORD]: constants.DISCORD_MESSAGE_LIMIT,
   [constants.CHANNEL_PLATFORM_SLACK]: 4000,
-  // A file on Instagram carries no caption: the text follows it.
-  [constants.CHANNEL_PLATFORM_INSTAGRAM]: 0
+  // A file on Instagram or Messenger carries no caption: the text follows it.
+  [constants.CHANNEL_PLATFORM_INSTAGRAM]: 0,
+  [constants.CHANNEL_PLATFORM_MESSENGER]: 0
 };
 
 const mediaFile = async (
@@ -1264,6 +1340,19 @@ const sendMedia = async (
     id = await postInstagram(credentials, {
       recipient: { id: chatId },
       message: { attachment: { type, payload: { url } } }
+    });
+  } else if (channel.platform === constants.CHANNEL_PLATFORM_MESSENGER) {
+    const url = await sender.fileLink(file).catch(error => {
+      throw mediaError(error);
+    });
+    id = await postMessenger(credentials, {
+      recipient: { id: chatId },
+      message: {
+        attachment: {
+          type: messengerAttachmentType(file.mimeType),
+          payload: { url, is_reusable: false }
+        }
+      }
     });
   } else {
     throw new ChannelSendError(
@@ -1448,8 +1537,11 @@ export const sendToParticipant = async (
     throw new ChannelSendError(
       `Templates are for WhatsApp; ${channel.platform} takes "text" or "media".`
     );
-  } else if (channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM) {
-    // Instagram has no templates: outside the window nothing can go out.
+  } else if (
+    channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM ||
+    channel.platform === constants.CHANNEL_PLATFORM_MESSENGER
+  ) {
+    // No templates here: outside the window nothing can go out.
     const [last] = await executor
       .select({ at: schema.channelMessage.createdAt })
       .from(schema.channelMessage)
@@ -1466,7 +1558,7 @@ export const sendToParticipant = async (
       now.getTime() - new Date(last.at).getTime() >= WHATSAPP_WINDOW_MS
     ) {
       throw new ChannelSendError(
-        "Outside Instagram's 24-hour window (this customer last wrote more than 24 hours ago), and Instagram has no templates.",
+        `Outside ${channel.platform === constants.CHANNEL_PLATFORM_MESSENGER ? 'Messenger' : 'Instagram'}'s 24-hour window (this customer last wrote more than 24 hours ago), and it has no templates.`,
         409
       );
     }
@@ -1854,9 +1946,12 @@ export const postToChat = async (
       'WhatsApp has no group chats for bots; message a customer with send().'
     );
   }
-  if (channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM) {
+  if (
+    channel.platform === constants.CHANNEL_PLATFORM_INSTAGRAM ||
+    channel.platform === constants.CHANNEL_PLATFORM_MESSENGER
+  ) {
     throw new ChannelSendError(
-      'Instagram has no group chats for bots; message a customer with send().'
+      `${channel.platform === constants.CHANNEL_PLATFORM_MESSENGER ? 'Messenger' : 'Instagram'} has no group chats for bots; message a customer with send().`
     );
   }
   const credentials = credentialsOf(channel, input.encryptionKey);

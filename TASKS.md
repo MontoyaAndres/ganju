@@ -1857,6 +1857,68 @@ The plan:
 
 ### Phase 3: Messenger
 
+Built 2026-12-15; live test on dev the same day on the test Page "Ganju
+test" (app "creador-de-contenido-test"): connect, text, the customer's name,
+voice note, photo with file reading on, the bot's own echoes skipped, a
+reply from the Page inbox handing the chat to the team, and removal from
+Facebook flagging the channel. Not yet seen: a photo with reading off (the
+"can't see it" note), several Pages in the picker, a PDF, Instagram again on
+the shared code. Not committed.
+
+- **Shared with Instagram:** `controllers/channel/metaChat.ts` holds what
+  both do the same (echoes, the buffer, voice notes, files, replies, the
+  webhook check); `instagram.ts` and `messenger.ts` describe what differs.
+  Instagram now runs on it too, so it needs a quick live check again.
+- **Connect:** Facebook Login (`config_id` from `MESSENGER_LOGIN_CONFIG_ID`
+  when set, scopes otherwise), long-lived user token, `/me/accounts`. One
+  Page connects at once; several show a picker on the channels page (the
+  user token waits in an encrypted cookie, never in the URL). The Page is
+  subscribed to `messages`, `messaging_postbacks`, `message_echoes`.
+- **Webhook:** `/messenger/webhook` (`object: page`), signed with
+  `MESSENGER_APP_SECRET` or `META_APP_SECRET`; verify token
+  `MESSENGER_WEBHOOK_VERIFY_TOKEN`. Button taps ("Get Started") are read as
+  their title. Only echoes with no app id or
+  Meta's Page inbox's (263902037430900) are the team's replies; any other
+  app's (Ganju's, an automatic message) are skipped and logged as
+  `messenger-echo-not-a-person`.
+- **Sends:** text up to 2,000 bytes per message, any file type; only inside
+  the 24 hours (no message tags), broadcasts skip the rest.
+- **Removal:** `/meta/deauthorize` and `/meta/data-deletion` also accept
+  `MESSENGER_APP_SECRET` and flag Messenger channels whose Page token Meta
+  no longer accepts.
+- **Hidden** where `MESSENGER_APP_ID`/`MESSENGER_APP_SECRET` aren't set
+  (`/messenger/available`), like Instagram.
+- **Review fixes (2026-12-15, on dev):** automatic messages no
+  longer pause the bot, likes and stickers aren't photos, SVG/WebP/HEIC go as
+  files, the picker lists every Page, link previews leave no `[fallback]`,
+  every photo of an album is read, a lost permission flags the channel.
+  Checked on dev the same day: an inbox reply hands the chat to the team, an
+  album's photos are each read, a link leaves no `[fallback]`. A sticker
+  arrives as a sticker, but Meta lists it twice, so it was noted twice; fixed
+  and checked on dev. Still to check: Instant Reply, the classic thumbs-up (not
+  offered on facebook.com).
+- **Second review's fixes (2026-12-15, on dev):** an album goes to
+  the buffer in one call, so a channel with no wait answers it once; the
+  admins' email tells Messenger and Instagram owners to sign in again;
+  signing in again from a channel only takes that channel's Page or account;
+  a channel that receives nothing has its own problem (`not_receiving`),
+  which a working send doesn't clear. MCP and tool-broker send messages too,
+  so they need the deploy as well.
+  Checked on dev: one reply to an album with no wait, the email, and signing
+  in again on the same channel with no picker.
+- **App setup (once per Meta app):** the Page webhook needs its fields
+  (`messages`, `messaging_postbacks`, `message_echoes`) subscribed at the
+  app level too; with none, Meta sends nothing even though each Page is
+  subscribed. Done on the test app 2026-12-15 through
+  `POST /{app-id}/subscriptions`; needed again on the Ganju app.
+- **Page lookup:** reading a Page needs `pages_read_engagement`, which the
+  sign-in doesn't ask for, so the channel uses the name from the Page list
+  and shows no @username.
+- **To do:** dev secrets; on the test Meta app "creador-de-contenido-test",
+  the Messenger use case, its webhook and the Login for Business
+  configuration; a test Facebook Page; then a live test (connect, text,
+  voice note, photo, a reply from the Page inbox, removal). Help pages.
+
 - **Platform:** `CHANNEL_PLATFORM_MESSENGER`.
 - **Connect:** Facebook Login for Business, pick a Page, keep the Page token,
   and subscribe the Page with `subscribed_apps`.

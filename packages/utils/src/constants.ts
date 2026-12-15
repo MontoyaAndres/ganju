@@ -656,6 +656,7 @@ const CHANNEL_PLATFORM_SLACK = 'slack' as 'slack';
 const CHANNEL_PLATFORM_WHATSAPP = 'whatsapp' as 'whatsapp';
 const CHANNEL_PLATFORM_DISCORD = 'discord' as 'discord';
 const CHANNEL_PLATFORM_INSTAGRAM = 'instagram' as 'instagram';
+const CHANNEL_PLATFORM_MESSENGER = 'messenger' as 'messenger';
 // The project's hidden channel for the owner's "Try it as a customer" chat in
 // the assistant tab. Never listed, never connected to a platform.
 const CHANNEL_PLATFORM_TEST = 'test' as 'test';
@@ -664,7 +665,8 @@ const CHANNEL_PLATFORMS = [
   CHANNEL_PLATFORM_SLACK,
   CHANNEL_PLATFORM_WHATSAPP,
   CHANNEL_PLATFORM_DISCORD,
-  CHANNEL_PLATFORM_INSTAGRAM
+  CHANNEL_PLATFORM_INSTAGRAM,
+  CHANNEL_PLATFORM_MESSENGER
 ];
 
 const CHANNEL_CONVERSATION_SCOPE_PRIVATE = 'private' as 'private';
@@ -1030,6 +1032,23 @@ const INSTAGRAM_CONNECT_STATE_TTL_MS = 15 * 60 * 1000;
 // link found later is useless.
 const CHANNEL_FILE_LINK_TTL_MS = 60 * 60 * 1000;
 const SIGNED_PURPOSE_INSTAGRAM_CONNECT = 'instagram-connect';
+const SIGNED_PURPOSE_MESSENGER_CONNECT = 'messenger-connect';
+// The Pages an owner can pick from, between the sign-in and the pick.
+const SIGNED_PURPOSE_MESSENGER_PAGES = 'messenger-pages';
+
+// Messenger through Facebook Login for Business: the owner picks a Page,
+// whose token doesn't expire.
+const FACEBOOK_GRAPH_BASE = 'https://graph.facebook.com';
+const MESSENGER_API_VERSION = 'v25.0';
+const FACEBOOK_DIALOG_URL = `https://www.facebook.com/${MESSENGER_API_VERSION}/dialog/oauth`;
+const MESSENGER_SCOPES = [
+  'pages_show_list',
+  'pages_messaging',
+  'pages_manage_metadata'
+];
+// Meta caps a text at 2,000 characters; counting bytes keeps under it.
+const MESSENGER_MESSAGE_BYTES = 2000;
+const MESSENGER_CONNECT_STATE_TTL_MS = 15 * 60 * 1000;
 const SIGNED_PURPOSE_CHANNEL_FILE = 'channel-file';
 // The body of an interactive (reply-button) message holds at most this much.
 const WHATSAPP_INTERACTIVE_BODY_LIMIT = 1024;
@@ -2920,6 +2939,14 @@ export const constants = {
   INSTAGRAM_CONNECT_STATE_TTL_MS,
   CHANNEL_FILE_LINK_TTL_MS,
   SIGNED_PURPOSE_INSTAGRAM_CONNECT,
+  SIGNED_PURPOSE_MESSENGER_CONNECT,
+  SIGNED_PURPOSE_MESSENGER_PAGES,
+  FACEBOOK_GRAPH_BASE,
+  MESSENGER_API_VERSION,
+  FACEBOOK_DIALOG_URL,
+  MESSENGER_SCOPES,
+  MESSENGER_MESSAGE_BYTES,
+  MESSENGER_CONNECT_STATE_TTL_MS,
   SIGNED_PURPOSE_CHANNEL_FILE,
   CONTAINMENT_PURPOSE_DISABLE_CUSTOM_CODE,
   CONTAINMENT_TOKEN_TTL_MS,
@@ -3134,6 +3161,7 @@ export const constants = {
   CHANNEL_PLATFORM_WHATSAPP,
   CHANNEL_PLATFORM_DISCORD,
   CHANNEL_PLATFORM_INSTAGRAM,
+  CHANNEL_PLATFORM_MESSENGER,
   CHANNEL_PLATFORM_TEST,
   CHANNEL_PLATFORMS,
   CHANNEL_CONVERSATION_SCOPE_PRIVATE,

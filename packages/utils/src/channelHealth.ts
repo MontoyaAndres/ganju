@@ -12,9 +12,17 @@ export const CHANNEL_PROBLEM_KEY = 'problem';
 export const CHANNEL_MESSAGE_NOT_SENT_KEY = 'notSent';
 export const CHANNEL_MESSAGE_NOT_DELIVERED = 'failed';
 
+export const CHANNEL_NOT_RECEIVING = 'not_receiving' as const;
+
 // What the owner has to do: the dashboard words each one in their language.
 export type ChannelProblemKind =
-  'token' | 'permission' | 'blocked' | 'unregistered';
+  | 'token'
+  | 'permission'
+  | 'blocked'
+  | 'unregistered'
+  // Sends still work, but the platform posts no messages: only connecting
+  // again fixes it, so a working send doesn't clear it.
+  | typeof CHANNEL_NOT_RECEIVING;
 
 export interface ChannelProblemFound {
   kind: ChannelProblemKind;
@@ -50,6 +58,30 @@ export const whatsappChannelProblem = (
   return kind ? { kind, text: `WhatsApp: ${text}` } : null;
 };
 
+// Messenger uses 10 and 200 both for a Page that lost the permission and for
+// one customer who can't be written to (the closed 24 hours, a block): only
+// the second comes with a subcode.
+export const messengerChannelProblem = (
+  error: { code?: number; error_subcode?: number; message?: string } | undefined
+): ChannelProblemFound | null => {
+  const again = 'Connect the Page again with Connect with Facebook.';
+  if (error?.code === 190) {
+    return {
+      kind: 'token',
+      text: `Messenger: ${error.message ?? 'the access was removed or expired.'} ${again}`
+    };
+  }
+  const refused =
+    error?.code === 230 ||
+    ((error?.code === 10 || error?.code === 200) && !error.error_subcode);
+  return refused
+    ? {
+        kind: 'permission',
+        text: `Messenger: ${error?.message ?? "Ganju isn't allowed to answer this Page's messages."} ${again}`
+      }
+    : null;
+};
+
 export const TELEGRAM_TOKEN_PROBLEM: ChannelProblemFound = {
   kind: 'token',
   text: 'Telegram rejected the bot token: it was revoked or replaced in BotFather.'
@@ -83,7 +115,8 @@ const KINDS = new Set<string>([
   'token',
   'permission',
   'blocked',
-  'unregistered'
+  'unregistered',
+  CHANNEL_NOT_RECEIVING
 ]);
 
 export const readChannelProblem = (

@@ -12,7 +12,8 @@ const PLATFORM_NAMES: Record<string, string> = {
   [utils.constants.CHANNEL_PLATFORM_TELEGRAM]: 'Telegram',
   [utils.constants.CHANNEL_PLATFORM_SLACK]: 'Slack',
   [utils.constants.CHANNEL_PLATFORM_DISCORD]: 'Discord',
-  [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: 'Instagram'
+  [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]: 'Instagram',
+  [utils.constants.CHANNEL_PLATFORM_MESSENGER]: 'Messenger'
 };
 
 /**

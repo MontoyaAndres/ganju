@@ -172,9 +172,14 @@ const en = {
   statusReceivingHint: 'Incoming webhook events are processed by the agent.',
   statusProblem: 'Not working',
   problemTitle: 'Not sending messages',
+  problemNotReceivingTitle: 'Not receiving messages',
+  problemNotReceiving:
+    "The messages customers write aren't reaching Ganju, so the bot can't answer them. Connect the channel again.",
   problemSince: 'Since {date}:',
   problemToken:
     "The platform no longer accepts this channel's token, so customers who write get no answer. Paste a new token for the same bot or number.",
+  problemMessenger:
+    "Facebook no longer accepts Ganju's access to this Page, so customers who write get no answer. Sign in with Facebook again.",
   problemInstagram:
     "Instagram no longer accepts Ganju's access to this account, so customers who write get no answer. Sign in with the account again.",
   problemPermission:
@@ -474,10 +479,32 @@ const en = {
   instagramFailed: "Instagram couldn't be connected. Try again.",
   instagramConflict:
     'That Instagram account is already connected to another project. Remove it there first.',
+  instagramOtherAccount:
+    "You signed in with another Instagram account, so nothing changed. Sign in with this channel's account.",
   instagramLimit:
     "Your plan's channels are all in use. Remove one or change your plan to connect Instagram.",
   instagramSubscribeFailed:
     "Instagram was connected, but Ganju couldn't subscribe to its messages. Connect it again.",
+  messengerConnect: 'Connect with Facebook',
+  messengerHelp:
+    "Sign in with Facebook and pick the business's Page. Facebook asks you to allow Ganju to read and answer the Page's messages.",
+  messengerRequirements:
+    'You must be an admin of the Page, or have a role on it that can manage messages.',
+  messengerCanceled: 'Messenger was not connected.',
+  messengerFailed: "Messenger couldn't be connected. Try again.",
+  messengerConflict:
+    'That Page is already connected to another project. Remove it there first.',
+  messengerOtherPage:
+    "Facebook didn't share this channel's Page, so nothing changed. Sign in again and select that Page.",
+  messengerLimit:
+    "Your plan's channels are all in use. Remove one or change your plan to connect Messenger.",
+  messengerNoPages:
+    "Facebook didn't share any Page you can answer messages for. Sign in again and select the Page.",
+  messengerSubscribeFailed:
+    "Messenger was connected, but Ganju couldn't subscribe to the Page's messages. Connect it again.",
+  messengerPickTitle: 'Which Page answers on Messenger?',
+  messengerPickHint:
+    'You manage several Pages. Pick the one the bot answers for.',
   toastChannelCreateFailed: 'Failed to create channel',
   toastChannelEnabled: 'Channel enabled',
   toastChannelDisabled: 'Channel disabled',
@@ -647,9 +674,14 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     statusReceivingHint: 'El agente procesa los eventos que llegan al webhook.',
     statusProblem: 'No funciona',
     problemTitle: 'No está enviando mensajes',
+    problemNotReceivingTitle: 'No está recibiendo mensajes',
+    problemNotReceiving:
+      'Los mensajes que escriben los clientes no le llegan a Ganju, así que el bot no puede responderlos. Conecta el canal de nuevo.',
     problemSince: 'Desde {date}:',
     problemToken:
       'La plataforma ya no acepta el token de este canal, así que los clientes que escriben no reciben respuesta. Pega un token nuevo del mismo bot o número.',
+    problemMessenger:
+      'Facebook ya no acepta el acceso de Ganju a esta página, así que los clientes que escriben no reciben respuesta. Vuelve a iniciar sesión con Facebook.',
     problemInstagram:
       'Instagram ya no acepta el acceso de Ganju a esta cuenta, así que los clientes que escriben no reciben respuesta. Vuelve a iniciar sesión con la cuenta.',
     problemPermission:
@@ -942,10 +974,32 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     instagramFailed: 'No se pudo conectar Instagram. Inténtalo de nuevo.',
     instagramConflict:
       'Esa cuenta de Instagram ya está conectada a otro proyecto. Quítala allá primero.',
+    instagramOtherAccount:
+      'Iniciaste sesión con otra cuenta de Instagram, así que no se cambió nada. Entra con la cuenta de este canal.',
     instagramLimit:
       'Ya usaste todos los canales de tu plan. Quita uno o cambia de plan para conectar Instagram.',
     instagramSubscribeFailed:
       'Instagram quedó conectado, pero Ganju no pudo suscribirse a sus mensajes. Conéctalo de nuevo.',
+    messengerConnect: 'Conectar con Facebook',
+    messengerHelp:
+      'Inicia sesión con Facebook y elige la página del negocio. Facebook te pide permitir que Ganju lea y responda los mensajes de la página.',
+    messengerRequirements:
+      'Debes ser administrador de la página, o tener en ella un rol que pueda gestionar mensajes.',
+    messengerCanceled: 'No se conectó Messenger.',
+    messengerFailed: 'No se pudo conectar Messenger. Inténtalo de nuevo.',
+    messengerConflict:
+      'Esa página ya está conectada a otro proyecto. Quítala allá primero.',
+    messengerOtherPage:
+      'Facebook no compartió la página de este canal, así que no se cambió nada. Inicia sesión de nuevo y selecciona esa página.',
+    messengerLimit:
+      'Ya usaste todos los canales de tu plan. Quita uno o cambia de plan para conectar Messenger.',
+    messengerNoPages:
+      'Facebook no compartió ninguna página en la que puedas responder mensajes. Inicia sesión de nuevo y selecciona la página.',
+    messengerSubscribeFailed:
+      'Messenger quedó conectado, pero Ganju no pudo suscribirse a los mensajes de la página. Conéctalo de nuevo.',
+    messengerPickTitle: '¿Qué página responde en Messenger?',
+    messengerPickHint:
+      'Administras varias páginas. Elige la que atiende el bot.',
     toastChannelCreateFailed: 'No pudimos crear el canal',
     toastChannelEnabled: 'Canal activado',
     toastChannelDisabled: 'Canal desactivado',
