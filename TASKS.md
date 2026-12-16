@@ -2105,7 +2105,9 @@ and out, webhooks), but:
      policies.
    - Get a vulnerability scan.
 3. Send the intake form (non-US), answer the DDQ with those documents, and
-   watch the contact email for follow-ups.
+   watch the contact email for follow-ups. The answers are drafted in
+   `~/Documents/ganju-tiktok/business-messaging-intake-form.md`; only the
+   App ID and the contact's legal name are missing.
 4. Build TikTok after Instagram ships: it would reuse phase 1's shape
    (OAuth, webhook, window, debounce), with a 48-hour window and no
    broadcasts outside it. Read the API reference once the app is approved.
