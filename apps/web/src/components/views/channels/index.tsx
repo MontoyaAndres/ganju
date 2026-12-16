@@ -562,6 +562,10 @@ const CONVERSATIONS_PAGE = 200;
 // How often an open inbox checks for new messages and who took which chat.
 const INBOX_REFRESH_MS = 5000;
 
+// How often the cards' chat and message counts refresh while a channel is
+// open.
+const COUNTS_REFRESH_MS = 15000;
+
 export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const router = useRouter();
   const snackbar = UI.Alert.useSnackbar();
@@ -709,6 +713,44 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
     fetchChannels(controller.signal);
     return () => controller.abort();
   }, [organizationId, projectId]);
+
+  // Only the counts are taken: the rest of a channel may be mid-edit in the
+  // drawer.
+  const refreshCounts = async () => {
+    if (!organizationId || !projectId) return;
+    try {
+      const data = await utils.fetcher({
+        url: apiBase,
+        config: { credentials: 'include' }
+      });
+      if (!Array.isArray(data)) return;
+      const counts = new Map<string, Channel>(
+        data.map((c: Channel) => [c.id, c])
+      );
+      const withCounts = (c: Channel): Channel => {
+        const fresh = counts.get(c.id);
+        return fresh
+          ? {
+              ...c,
+              conversationCount: fresh.conversationCount,
+              messageCount: fresh.messageCount
+            }
+          : c;
+      };
+      setChannels(prev => prev.map(withCounts));
+      setSelectedChannel(prev => (prev ? withCounts(prev) : prev));
+    } catch {
+      // The next refresh tries again.
+    }
+  };
+
+  useEffect(() => {
+    if (!selectedChannel) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') refreshCounts();
+    }, COUNTS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [selectedChannel?.id]);
 
   // The chat on screen is being read, whatever the list said a moment
   // before the server recorded it.
@@ -1041,6 +1083,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   };
 
   const handleClose = () => {
+    if (selectedChannel) refreshCounts();
     setSelectedChannel(null);
     setIsCreating(false);
     setActiveConversation(null);

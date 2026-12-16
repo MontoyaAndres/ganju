@@ -1937,8 +1937,8 @@ the shared code. Not committed.
 - Checked on dev 2026-12-15: Instagram on the shared code (a 👍 and two
   photos got one reply, photos read); Meta's Instant reply is ignored (its
   echo comes from app 858628327152616) and the bot still answers; the 👍
-  button from the phone is saved once. Not checked: reconnecting with a
-  different Page.
+  button from the phone is saved once. Reconnecting with a different Page
+  wasn't tried; the owner decided it isn't needed.
 
 ### Phase 4: everything built on channels
 
@@ -2078,6 +2078,16 @@ and out, webhooks), but:
   - an individual contact on a company domain (not a shared inbox such as
     hello@): andres@ganju.ai, created 2026-12-09;
   - the regions: LATAM, APAC, METAP, North America without the US.
+
+**Done 2026-12-16:**
+
+- **Accounts API Access Application Form** (Lark) submitted, for the "TikTok
+  Accounts" scope. TikTok wants it before an app or scope review that
+  includes that scope.
+- **Its screen recording** shows Ganju's Instagram channel as a similar
+  feature that already exists, captioned as a stand-in for TikTok. It covers
+  Account user, Account comment and Business Messaging. The ad scopes have
+  no screen in Ganju.
 
 **Next steps (owner):**
 
