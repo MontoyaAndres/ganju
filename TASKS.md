@@ -2088,6 +2088,11 @@ and out, webhooks), but:
   feature that already exists, captioned as a stand-in for TikTok. It covers
   Account user, Account comment and Business Messaging. The ad scopes have
   no screen in Ganju.
+- **App "Ganju" resubmitted.** TikTok had rejected it because no Accounts
+  API form was found yet (the app went in on 2026-12-09, the form on
+  2026-12-16). Same scopes, the ad scopes kept for Business Messaging. If it
+  is rejected again for the form, reply that it was sent on 2026-12-16 from
+  hello@ganju.ai; don't send the form twice.
 
 **Next steps (owner):**
 
