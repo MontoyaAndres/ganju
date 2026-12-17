@@ -2,7 +2,7 @@
 title: Instagram
 description: "Responde los mensajes directos de Instagram de tu negocio: inicia sesión con tu cuenta profesional, permite el acceso a los mensajes y el bot contesta en el chat."
 order: 52.5
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 En **Instagram**, el bot responde los **mensajes directos** que le escriben a tu
@@ -53,8 +53,12 @@ unos segundos, porque el bot espera a que el cliente termine de escribir (mira
   bot sabe que el cliente envió uno, pero no ve su contenido.
 - **Archivos que envía el bot**: imágenes JPG y PNG, videos, audios y PDF de tus
   [recursos](/es/docs/resources/).
-- **Confirmaciones**: antes de que una herramienta cambie algo, el bot pregunta
-  en el chat y el cliente responde sí o no en un mensaje.
+- **Confirmaciones**: activa
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  (viene desactivado) y el bot pregunta antes de una acción sensible,
+  y el cliente responde sí o no en un mensaje.
+  Aunque esté desactivado, el bot pregunta si en el chat ya se leyó contenido
+  externo, como una página web o un archivo.
 
 En Instagram no hay menú de comandos: los [prompts](/es/docs/prompts/) no se
 pueden usar con **/**, y `/link` no está disponible.

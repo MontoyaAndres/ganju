@@ -133,6 +133,15 @@ declare module 'astro:content' {
   filePath?: string;
   digest?: string | number;
 }>;
+"blogEs": Record<string, {
+  id: string;
+  body?: string;
+  collection: "blogEs";
+  data: InferEntrySchema<"blogEs">;
+  rendered?: RenderedContent;
+  filePath?: string;
+  digest?: string | number;
+}>;
 "docs": Record<string, {
   id: string;
   body?: string;

@@ -1,10 +1,8 @@
 /**
  * Site chrome in every language we publish.
  *
- * Everything is translated except the blog, whose posts are dated and would
- * double the work of every future one — the Spanish nav points at the English
- * blog on purpose. Adding a language means adding a key here plus the pages
- * themselves; nothing else reads locale.
+ * Everything is translated. Adding a language means adding a key here plus
+ * the pages themselves; nothing else reads locale.
  */
 import { utils } from './utils';
 
@@ -90,7 +88,7 @@ export const UI = {
     getStarted: 'Empezar',
     nav: [
       { label: 'Docs', href: '/es/docs/' },
-      { label: 'Blog', href: '/blog/' },
+      { label: 'Blog', href: '/es/blog/' },
       { label: 'Precios', href: '/es/precios/' },
       { label: 'Contacto', href: '/es/contacto/' }
     ],
@@ -108,7 +106,7 @@ export const UI = {
         title: 'Recursos',
         links: [
           { label: 'Docs', href: '/es/docs/' },
-          { label: 'Blog', href: '/blog/' },
+          { label: 'Blog', href: '/es/blog/' },
           { label: 'Contacto', href: '/es/contacto/' }
         ]
       },

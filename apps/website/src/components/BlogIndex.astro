@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import { BLOG, blogPosts, formatPostDate, postPath } from '../lib/blog';
+import type { Lang } from '../lib/i18n';
+import { SITE, blogSchema, breadcrumbSchema } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = BLOG[lang];
+const posts = await blogPosts(lang);
+
+const jsonLd = [
+  blogSchema(
+    posts.map((post) => ({
+      title: post.data.title,
+      description: post.data.description,
+      url: new URL(postPath(lang, post.id), SITE.url).href,
+      date: post.data.date
+    })),
+    {
+      name: t.name,
+      url: new URL(t.root, SITE.url).href,
+      description: t.description,
+      lang
+    }
+  ),
+  breadcrumbSchema([
+    { label: t.home, href: lang === 'es' ? '/es/' : '/' },
+    { label: t.title, href: t.root }
+  ])
+];
+---
+
+<Base
+  title={t.title}
+  description={t.description}
+  mdPath={t.md}
+  {jsonLd}
+  {lang}
+  alternates={{ en: BLOG.en.root, es: BLOG.es.root }}
+>
+  <section class="section">
+    <div class="container narrow">
+      <div class="section-head reveal">
+        <span class="eyebrow">{t.title}</span>
+        <h1>{t.heading}</h1>
+        <p>{t.intro}</p>
+      </div>
+
+      <ul class="doc-list reveal">
+        {posts.map((post) => (
+          <li>
+            <a href={postPath(lang, post.id)}>
+              <strong>{post.data.title}</strong>
+              <span>
+                <time datetime={post.data.date.toISOString()}>
+                  {formatPostDate(lang, post.data.date)}
+                </time>
+                {' · '}
+                {post.data.description}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>

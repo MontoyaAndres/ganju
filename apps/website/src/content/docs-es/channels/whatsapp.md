@@ -2,7 +2,7 @@
 title: WhatsApp
 description: "Conecta la Cloud API de WhatsApp Business (Meta): crea un token permanente de usuario del sistema, toma tu Phone number ID, apunta el webhook a Ganju y administra las plantillas de mensaje."
 order: 52
-updated: 2026-12-01
+updated: 2026-12-17
 ---
 
 **WhatsApp** funciona sobre la **Cloud API de WhatsApp Business** de Meta. La
@@ -135,8 +135,12 @@ curl -X POST "https://graph.facebook.com/v25.0/<WABA_ID>/subscribed_apps" \
 - **Archivos**: el bot puede enviar recursos guardados como adjuntos, dentro de
   los tamaños de Meta: documentos hasta 100 MB, imágenes hasta 5 MB, video y
   audio hasta 16 MB.
-- **Confirmaciones**: antes de que una herramienta cambie algo, el bot pregunta
+- **Confirmaciones**: activa
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  (viene desactivado) y el bot pregunta antes de una acción sensible,
   con botones de respuesta Sí / No que solo ese cliente puede usar.
+  Aunque esté desactivado, el bot pregunta si en el chat ya se leyó contenido
+  externo, como una página web o un archivo.
 
 Las respuestas largas se dividen en varios mensajes.
 

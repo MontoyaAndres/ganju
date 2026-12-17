@@ -2,7 +2,7 @@
 title: Telegram
 description: "Conecta un bot de Telegram en un minuto: créalo con @BotFather, pega el token y Ganju registra el webhook y el menú de comandos por ti."
 order: 51
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 **Telegram** es el canal más rápido de configurar. Creas un bot con
@@ -64,8 +64,12 @@ envía un mensaje. Responde usando tus recursos, herramientas e
   la respuesta llega con un botón por fuente debajo.
 - **Archivos**: el bot puede enviar recursos guardados (un menú en PDF, una lista
   de precios) como adjuntos.
-- **Confirmaciones**: antes de que una herramienta cambie algo, el bot pregunta
-  con botones Sí / No.
+- **Confirmaciones**: activa
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  (viene desactivado) y el bot pregunta antes de una acción sensible,
+  con botones Sí / No en los chats privados.
+  Aunque esté desactivado, el bot pregunta si en el chat ya se leyó contenido
+  externo, como una página web o un archivo.
 
 Las respuestas largas se dividen en varios mensajes.
 

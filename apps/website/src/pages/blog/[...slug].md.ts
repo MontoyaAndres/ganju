@@ -1,17 +1,13 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
+import { blogPosts, type BlogPost } from '../../lib/blog';
+import { postMarkdown } from '../../lib/llms';
 
 export async function getStaticPaths() {
-  const posts = (await getCollection('blog')).filter(p => !p.data.draft);
+  const posts = await blogPosts('en');
   return posts.map(entry => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
-export const GET: APIRoute = ({ props }) => {
-  const { entry } = props as {
-    entry: Awaited<ReturnType<typeof getCollection>>[number];
-  };
-  const body = `# ${entry.data.title}\n\n${entry.data.description}\n\n${entry.body ?? ''}`;
-  return new Response(body, {
+export const GET: APIRoute = ({ props }) =>
+  new Response(postMarkdown((props as { entry: BlogPost }).entry), {
     headers: { 'Content-Type': 'text/markdown; charset=utf-8' }
   });
-};

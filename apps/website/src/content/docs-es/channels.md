@@ -2,7 +2,7 @@
 title: Canales
 description: Lleva tu asistente a personas reales en las apps que ya usan (Telegram, WhatsApp, Slack y Discord), ajusta cómo responde y mira cada conversación.
 order: 5
-updated: 2026-11-27
+updated: 2026-12-17
 ---
 
 Los **canales** son la forma de poner tu asistente frente a otras personas. Todo
@@ -150,8 +150,8 @@ Llama a los clientes por su nombre.
   defecto.
 - En un modelo con su propio system prompt, se agregan después de él.
 - Las reglas propias de Ganju van primero, así que las instrucciones no pueden
-  desactivar, por ejemplo, que el bot le pregunte a un cliente antes de cambiar
-  algo.
+  desactivar, por ejemplo, la pregunta que hace el bot antes de una acción
+  sensible.
 - Los datos como precios y horarios van en [Recursos](/es/docs/resources/).
 
 El [asistente](/es/docs/assistant/) del proyecto también puede escribirlas por ti
@@ -176,9 +176,12 @@ siempre ves la versión más reciente.
   o dicen, junto con lo que el cliente escriba con ellos. Los demás archivos se
   guardan para ti, pero el bot no los lee y le pide al cliente una foto, un PDF
   o un mensaje. Viene apagado en cada canal hasta que lo activas.
-- **Confirmar acciones sensibles.** Antes de que una herramienta cambie algo, el
-  bot pregunta, con botones **Sí / No** donde la app los tiene, y solo la
-  persona a la que le preguntó puede contestar.
+- **Confirmar acciones sensibles.** Con
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  activado (viene desactivado), el bot pregunta antes de una acción sensible, con
+  botones **Sí / No** donde la app los tiene, y solo la persona a la que le
+  preguntó puede contestar. Aunque esté desactivado, el bot pregunta si en el
+  chat ya se leyó contenido externo, como una página web o un archivo.
 - **Vincular su cuenta.** `/link` está reservado: le da a la persona un código
   para conectar su cuenta del chat con su cuenta de Ganju. Por seguridad solo
   funciona en un chat privado (como slash command de Slack o Discord, la

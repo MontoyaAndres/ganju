@@ -40,16 +40,24 @@ const docsEs = defineCollection({
   })
 });
 
-const blog = defineCollection({
-  loader: glob({ base: './src/content/blog', pattern: '**/*.md' }),
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    date: z.coerce.date(),
-    updated: z.coerce.date().optional(),
-    author: z.string().default('Ganju'),
-    draft: z.boolean().default(false)
-  })
+const postSchema = z.object({
+  title: z.string(),
+  description: z.string(),
+  date: z.coerce.date(),
+  updated: z.coerce.date().optional(),
+  author: z.string().default('Ganju'),
+  draft: z.boolean().default(false)
 });
 
-export const collections = { docs, docsEs, blog };
+const blog = defineCollection({
+  loader: glob({ base: './src/content/blog', pattern: '**/*.md' }),
+  schema: postSchema
+});
+
+// File ids match the English posts one-to-one, which pairs them for hreflang.
+const blogEs = defineCollection({
+  loader: glob({ base: './src/content/blog-es', pattern: '**/*.md' }),
+  schema: postSchema
+});
+
+export const collections = { docs, docsEs, blog, blogEs };

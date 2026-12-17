@@ -13,7 +13,8 @@ export const SITE = {
   social: {
     x: 'https://x.com/Ganju1123',
     instagram: 'https://www.instagram.com/ganju1123/',
-    github: 'https://github.com/MontoyaAndres/ganju'
+    github: 'https://github.com/MontoyaAndres/ganju',
+    npm: 'https://www.npmjs.com/package/@ganju/cli'
   }
 } as const;
 
@@ -59,7 +60,12 @@ export const ORGANIZATION_SCHEMA = {
   logo: `${SITE.url}/icons/favicon.svg`,
   description: SITE.description,
   email: SITE.email,
-  sameAs: [SITE.social.x, SITE.social.instagram, SITE.social.github]
+  sameAs: [
+    SITE.social.x,
+    SITE.social.instagram,
+    SITE.social.github,
+    SITE.social.npm
+  ]
 } as const;
 
 export const WEBSITE_SCHEMA = {
@@ -192,17 +198,18 @@ export function techArticleSchema(doc: {
 
 /** Build a Blog schema listing the posts, for the blog index. */
 export function blogSchema(
-  posts: { title: string; description: string; url: string; date: Date }[]
+  posts: { title: string; description: string; url: string; date: Date }[],
+  blog: { name: string; url: string; description: string; lang: string }
 ) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    '@id': `${SITE.url}/blog#blog`,
-    name: `${SITE.name} Blog`,
-    url: `${SITE.url}/blog/`,
-    description: 'Updates, guides, and stories from the Ganju team.',
+    '@id': `${blog.url}#blog`,
+    name: blog.name,
+    url: blog.url,
+    description: blog.description,
     publisher: { '@id': ORG_ID },
-    inLanguage: 'en',
+    inLanguage: blog.lang,
     blogPost: posts.map(post => ({
       '@type': 'BlogPosting',
       headline: post.title,
@@ -235,6 +242,7 @@ export function blogPostingSchema(post: {
   updated?: Date;
   author: string;
   image: string;
+  lang?: string;
 }) {
   return {
     '@context': 'https://schema.org',
@@ -248,6 +256,6 @@ export function blogPostingSchema(post: {
     image: post.image,
     author: { '@type': 'Organization', name: post.author, url: SITE.url },
     publisher: { '@id': ORG_ID },
-    inLanguage: 'en'
+    inLanguage: post.lang ?? 'en'
   };
 }

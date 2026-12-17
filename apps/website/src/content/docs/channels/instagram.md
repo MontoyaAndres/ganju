@@ -2,7 +2,7 @@
 title: Instagram
 description: "Answer your business's Instagram direct messages: sign in with your Professional account, allow access to messages, and the bot replies in the chat."
 order: 52.5
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 On **Instagram**, the bot answers the **direct messages** people send your
@@ -52,8 +52,12 @@ a few seconds, because the bot waits for the customer to finish writing (see
   customer sent one, but doesn't see what's in it.
 - **Files from the bot**: JPG and PNG images, videos, audio and PDFs from your
   [resources](/docs/resources/).
-- **Confirmations**: before a tool changes something, the bot asks in the chat
+- **Confirmations**: turn on
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  (off by default) and the bot asks before a sensitive action,
   and the customer answers yes or no in a message.
+  Even with it off, the bot asks if the chat has read outside content, such as
+  a web page or a file.
 
 There's no command menu on Instagram: [prompts](/docs/prompts/) can't be run
 with **/**, and `/link` isn't available.

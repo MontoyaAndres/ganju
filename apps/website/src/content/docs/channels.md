@@ -2,7 +2,7 @@
 title: Channels
 description: Deliver your assistant to real people on the apps they already use (Telegram, WhatsApp, Slack, and Discord), tune how it answers, and watch every conversation.
 order: 5
-updated: 2026-11-27
+updated: 2026-12-17
 ---
 
 **Channels** are how you put your assistant in front of other people. Everything
@@ -141,7 +141,7 @@ Call customers by their first name.
   you've used) and work on any model, including the system default.
 - On a model with its own system prompt, they're added after it.
 - Ganju's own rules come first, so the instructions can't turn off, for example,
-  the bot asking a customer before it changes something.
+  the question the bot asks before a sensitive action.
 - Keep facts like prices and hours in [Resources](/docs/resources/) instead.
 
 The project [assistant](/docs/assistant/) can also write them for you ("answer
@@ -166,9 +166,12 @@ latest version.
   together with anything written with them. Other files are kept for you but not
   read, and the bot asks for a photo, a PDF or a message instead. It's off on
   every channel until you turn it on.
-- **Confirm sensitive actions.** Before a tool changes something, the bot asks,
-  with **Yes / No** buttons where the app has them, and only the person asked
-  can answer.
+- **Confirm sensitive actions.** With
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  on (it's off by default), the bot asks before a sensitive action, with
+  **Yes / No** buttons where the app has them, and only the person asked can
+  answer. Even with it off, the bot asks if the chat has read outside content,
+  such as a web page or a file.
 - **Link their account.** `/link` is reserved: it gives the person a code to
   connect their chat account to their Ganju account. For safety it works only
   in a private chat (on Slack and Discord the reply is visible only to them).

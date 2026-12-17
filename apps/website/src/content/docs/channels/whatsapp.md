@@ -2,7 +2,7 @@
 title: WhatsApp
 description: "Connect the WhatsApp Business (Meta) Cloud API: create a permanent System User token, grab your phone number ID, point the webhook at Ganju, and manage message templates."
 order: 52
-updated: 2026-12-01
+updated: 2026-12-17
 ---
 
 **WhatsApp** runs on Meta's **WhatsApp Business Cloud API**. Setup has a few more
@@ -130,8 +130,12 @@ curl -X POST "https://graph.facebook.com/v25.0/<WABA_ID>/subscribed_apps" \
   **Sources** list of links follows the answer.
 - **Files**: the bot can send stored resources as attachments, within Meta's
   sizes: documents up to 100 MB, images up to 5 MB, video and audio up to 16 MB.
-- **Confirmations**: before a tool changes something, the bot asks with Yes / No
-  reply buttons that only that customer can use.
+- **Confirmations**: turn on
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  (off by default) and the bot asks before a sensitive action,
+  with Yes / No reply buttons that only that customer can use.
+  Even with it off, the bot asks if the chat has read outside content, such as
+  a web page or a file.
 
 Long answers are split into several messages.
 

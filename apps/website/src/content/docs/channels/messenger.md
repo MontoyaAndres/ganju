@@ -2,7 +2,7 @@
 title: Messenger
 description: "Answer your Facebook Page's Messenger chats: sign in with Facebook, pick the Page, and the bot replies in the chat."
 order: 52.7
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 On **Messenger**, the bot answers the messages people send your business's
@@ -51,8 +51,12 @@ few seconds, because the bot waits for the customer to finish writing (see
   as a like.
 - **Files from the bot**: images, videos, audio and documents from your
   [resources](/docs/resources/).
-- **Confirmations**: before a tool changes something, the bot asks in the chat
+- **Confirmations**: turn on
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  (off by default) and the bot asks before a sensitive action,
   and the customer answers yes or no in a message.
+  Even with it off, the bot asks if the chat has read outside content, such as
+  a web page or a file.
 
 There's no command menu on Messenger: [prompts](/docs/prompts/) can't be run
 with **/**, and `/link` isn't available.

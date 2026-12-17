@@ -1,6 +1,8 @@
 ---
 import { SITE, SITE_ES, ORGANIZATION_SCHEMA, WEBSITE_SCHEMA } from '../lib/site';
 import Schema from './Schema.astro';
+import { BLOG } from '../lib/blog';
+import { toLang } from '../lib/i18n';
 
 interface Props {
   title: string;
@@ -39,6 +41,8 @@ const {
   lang = 'en',
   alternates
 } = Astro.props;
+
+const feed = BLOG[toLang(lang)];
 
 /**
  * Astro builds directory-style, so canonical URLs end in a slash. Callers may
@@ -96,8 +100,8 @@ const schema = [...globalSchema, ...pageSchema];
 <link
   rel="alternate"
   type="application/rss+xml"
-  title={`${SITE.name} Blog`}
-  href={new URL('/rss.xml', SITE.url).href}
+  title={feed.name}
+  href={new URL(feed.feed, SITE.url).href}
 />
 
 {/* Open Graph */}

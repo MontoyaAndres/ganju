@@ -2,7 +2,7 @@
 title: Discord
 description: "Connect a Discord application: reset the bot token, enable the message intents, invite the bot, paste the token, application ID and public key, then set the interactions endpoint for slash commands."
 order: 54
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 **Discord** connects through an application you create in the Discord Developer
@@ -73,8 +73,12 @@ The answer to a slash command arrives in the same conversation once it's ready.
   come as link buttons under the answer.
 - **Files**: the bot can attach stored resources, up to 25 MB each (Discord's
   limit for bots on servers without boosts).
-- **Confirmations**: before a tool changes something, the bot asks with Yes / No
-  buttons that only the person asked can use.
+- **Confirmations**: turn on
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  (off by default) and the bot asks before a sensitive action,
+  with Yes / No buttons that only the person asked can use.
+  Even with it off, the bot asks if the chat has read outside content, such as
+  a web page or a file.
 
 Long answers are split into several messages (Discord allows 2,000 characters per
 message).

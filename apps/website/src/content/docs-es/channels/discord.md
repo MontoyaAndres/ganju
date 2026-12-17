@@ -2,7 +2,7 @@
 title: Discord
 description: "Conecta una aplicación de Discord: reinicia el token del bot, activa los intents de mensajes, invita al bot, pega el token, el application ID y la public key, y define el endpoint de interacciones para los comandos."
 order: 54
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 **Discord** se conecta con una aplicación que creas en el Discord Developer
@@ -73,8 +73,12 @@ La respuesta a un slash command llega a la misma conversación cuando está list
   las fuentes llegan como botones de enlace debajo de la respuesta.
 - **Archivos**: el bot puede adjuntar recursos guardados, de hasta 25 MB cada uno
   (el límite de Discord para bots en servidores sin mejoras).
-- **Confirmaciones**: antes de que una herramienta cambie algo, el bot pregunta
+- **Confirmaciones**: activa
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  (viene desactivado) y el bot pregunta antes de una acción sensible,
   con botones Sí / No que solo puede usar la persona a la que le preguntó.
+  Aunque esté desactivado, el bot pregunta si en el chat ya se leyó contenido
+  externo, como una página web o un archivo.
 
 Las respuestas largas se dividen en varios mensajes (Discord admite 2.000
 caracteres por mensaje).

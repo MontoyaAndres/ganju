@@ -50,11 +50,16 @@ function buildLastmod() {
     }
   }
 
-  for (const file of markdownFiles(join(root, 'src/content/blog'))) {
-    const path = join(root, 'src/content/blog', file);
-    const date =
-      frontmatterDate(path, 'updated') ?? frontmatterDate(path, 'date');
-    if (date) lastmod.set(`/blog/${slug(file)}`, date);
+  for (const [dir, prefix] of [
+    ['src/content/blog', '/blog'],
+    ['src/content/blog-es', '/es/blog']
+  ]) {
+    for (const file of markdownFiles(join(root, dir))) {
+      const path = join(root, dir, file);
+      const date =
+        frontmatterDate(path, 'updated') ?? frontmatterDate(path, 'date');
+      if (date) lastmod.set(`${prefix}/${slug(file)}`, date);
+    }
   }
 
   // A listing page is only as fresh as the newest thing it lists.
@@ -70,6 +75,8 @@ function buildLastmod() {
     .sort((a, b) => b - a)[0];
 
   if (newestPost) lastmod.set('/blog', newestPost);
+  const newestPostEs = newestUnder('/es/blog');
+  if (newestPostEs) lastmod.set('/es/blog', newestPostEs);
   if (newestAny) lastmod.set('/', newestAny);
 
   return lastmod;

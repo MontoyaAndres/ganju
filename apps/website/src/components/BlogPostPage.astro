@@ -1,0 +1,66 @@
+---
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import {
+  BLOG,
+  type BlogPost,
+  formatPostDate,
+  postAlternates,
+  postPath
+} from '../lib/blog';
+import type { Lang } from '../lib/i18n';
+import { SITE, blogPostingSchema, breadcrumbSchema } from '../lib/site';
+
+interface Props {
+  lang: Lang;
+  entry: BlogPost;
+}
+
+const { lang, entry } = Astro.props;
+const t = BLOG[lang];
+const { Content } = await render(entry);
+const path = postPath(lang, entry.id);
+const alternates = await postAlternates(entry.id);
+
+const jsonLd = [
+  blogPostingSchema({
+    title: entry.data.title,
+    description: entry.data.description,
+    url: new URL(path, SITE.url).href,
+    date: entry.data.date,
+    updated: entry.data.updated,
+    author: entry.data.author,
+    image: new URL('/images/hero.png', SITE.url).href,
+    lang
+  }),
+  breadcrumbSchema([
+    { label: t.home, href: lang === 'es' ? '/es/' : '/' },
+    { label: t.title, href: t.root },
+    { label: entry.data.title, href: path }
+  ])
+];
+---
+
+<Base
+  title={entry.data.title}
+  description={entry.data.description}
+  ogType="article"
+  mdPath={`${t.root}${entry.id}.md`}
+  {jsonLd}
+  {lang}
+  {alternates}
+>
+  <section class="section">
+    <article class="container narrow prose">
+      <p class="eyebrow"><a href={t.root}>{t.back}</a></p>
+      <h1>{entry.data.title}</h1>
+      <p class="post-meta">
+        <time datetime={entry.data.date.toISOString()}>
+          {formatPostDate(lang, entry.data.date)}
+        </time>
+        {' · '}{entry.data.author}
+      </p>
+      <Content />
+    </article>
+  </section>
+</Base>

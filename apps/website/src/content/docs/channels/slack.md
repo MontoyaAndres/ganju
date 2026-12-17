@@ -2,7 +2,7 @@
 title: Slack
 description: "Connect a Slack app: add the bot scopes, install it to your workspace, paste the bot token and signing secret, then set the Request URL for events and slash commands."
 order: 53
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 **Slack** connects through a Slack app you create once. You'll add a few bot
@@ -90,8 +90,12 @@ posted in the conversation where the command was used. You can also add
 - **Sources**: with [citations](/docs/resources/#cite-your-sources) on, a short
   list of source links follows the answer.
 - **Files**: the bot can upload stored resources as attachments.
-- **Confirmations**: before a tool changes something, the bot asks; reply yes or
-  no.
+- **Confirmations**: turn on
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  (off by default) and the bot asks before a sensitive action,
+  and the person replies yes or no.
+  Even with it off, the bot asks if the chat has read outside content, such as
+  a web page or a file.
 
 ## Troubleshooting
 

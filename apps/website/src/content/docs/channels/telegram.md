@@ -2,7 +2,7 @@
 title: Telegram
 description: "Connect a Telegram bot in a minute: create it with @BotFather, paste the token, and Ganju registers the webhook and the command menu for you."
 order: 51
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 **Telegram** is the quickest channel to set up. You create a bot with Telegram's
@@ -65,8 +65,12 @@ send a message. It replies using your resources, tools and
   answer comes with one button per source under it.
 - **Files**: the bot can send stored resources (a PDF menu, a price list) as
   attachments.
-- **Confirmations**: before a tool changes something, the bot asks with Yes / No
-  buttons.
+- **Confirmations**: turn on
+  [Confirm sensitive actions](/docs/settings/#confirm-sensitive-actions)
+  (off by default) and the bot asks before a sensitive action,
+  with Yes / No buttons in private chats.
+  Even with it off, the bot asks if the chat has read outside content, such as
+  a web page or a file.
 
 Long answers are split into several messages.
 

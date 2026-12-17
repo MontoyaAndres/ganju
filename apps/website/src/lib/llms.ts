@@ -7,6 +7,7 @@ import {
   type DocNavNode
 } from './docs-nav';
 import type { Lang } from './i18n';
+import { BLOG, type BlogPost, blogPosts } from './blog';
 
 // Site paths in the markdown point at HTML routes. An agent reading the .md
 // export is better served by the .md twin, and by absolute URLs, since it may
@@ -27,6 +28,25 @@ type Doc = Awaited<ReturnType<typeof getCollection<'docs'>>>[number];
 
 const docsOf = async (lang: Lang): Promise<Doc[]> =>
   (await getCollection(lang === 'es' ? 'docsEs' : 'docs')) as Doc[];
+
+export function postMarkdown(entry: BlogPost): string {
+  return toMarkdownLinks(
+    `# ${entry.data.title}\n\n${entry.data.description}\n\n${entry.body ?? ''}`
+  );
+}
+
+async function blogSection(lang: Lang): Promise<string> {
+  const posts = await blogPosts(lang);
+  if (!posts.length) return '';
+  const links = posts.map(p =>
+    link(
+      `${SITE.url}${BLOG[lang].root}${p.id}.md`,
+      p.data.title,
+      p.data.description
+    )
+  );
+  return `## ${BLOG[lang].title}\n\n${links.join('\n')}\n\n`;
+}
 
 export function docMarkdown(entry: Doc, lang: Lang): string {
   const body = `# ${entry.data.title}\n\n${entry.data.description}\n\n${(entry.body ?? '').trimEnd()}${gettingStartedNext(entry.id, lang)}`;
@@ -217,10 +237,11 @@ export async function llmsTxt(lang: Lang): Promise<string> {
   if (lang === 'es') {
     return `# ${SITE.name}
 
-> Crea software completo que funciona dentro de cualquier IA. Con Ganju construyes
-> aplicaciones que funcionan, con su propio conocimiento, herramientas, datos y lógica,
-> y las llevas a cualquier asistente de IA por MCP (Claude, ChatGPT, Cursor, Gemini CLI)
-> o directo a las personas por apps de chat (WhatsApp, Telegram, Slack y Discord).
+> Ganju conecta asistentes de IA como Claude, ChatGPT y Gemini, además de tus bots de
+> WhatsApp, Telegram, Slack y Discord, con tus propios archivos, herramientas y
+> aplicaciones. Se configura en minutos, sin programar. Cada proyecto trae su propio
+> conocimiento, datos, herramientas y lógica, y llega a cualquier asistente por MCP
+> (Claude, ChatGPT, Cursor, Gemini CLI) o directo a las personas por apps de chat.
 > Código abierto (Apache-2.0), en la nube o instalado por tu cuenta.
 
 En vez de construir un frontend, un backend y un chatbot por separado, construyes una
@@ -261,9 +282,9 @@ ${link(`${SITE.url}/es/precios.md`, 'Precios', 'Planes, límites e instalación 
 
 ${docs}
 
-## Optional
+${await blogSection(lang)}## Optional
 
-${link(`${SITE.url}/llms.txt`, 'English', 'The same index in English, with the blog')}
+${link(`${SITE.url}/llms.txt`, 'English', 'The same index in English')}
 ${link(`${SITE.url}/es/privacidad.md`, 'Política de Privacidad', 'Versión en español, autoritativa para titulares en Colombia')}
 ${link(`${SITE.url}/es/terminos.md`, 'Términos y Condiciones', 'Versión en español, autoritativa para usuarios en Colombia')}
 ${link(`${SITE.url}/es/subencargados.md`, 'Subencargados', 'Cada proveedor que puede tratar datos por cuenta nuestra')}
@@ -271,16 +292,13 @@ ${link(`${SITE.url}/es/dpa.md`, 'Acuerdo de Tratamiento de Datos', 'Aplica autom
 `;
   }
 
-  const posts = (await getCollection('blog'))
-    .filter(p => !p.data.draft)
-    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
-
   return `# ${SITE.name}
 
-> Build complete software that runs inside any AI. Ganju lets you create working
-> applications, with their own knowledge, tools, data, and logic, and deliver them
-> to any AI assistant through MCP (Claude, ChatGPT, Cursor, Gemini CLI) or to people
-> directly through chat apps (WhatsApp, Telegram, Slack, and Discord).
+> Ganju connects AI assistants like Claude, ChatGPT and Gemini, plus your WhatsApp,
+> Telegram, Slack and Discord bots, to your own files, tools and apps. Set it up in
+> minutes, no coding required. Each project carries its own knowledge, data, tools
+> and logic, and reaches any assistant through MCP (Claude, ChatGPT, Cursor, Gemini
+> CLI) or people directly through chat apps.
 > Open source (Apache-2.0), hosted or self-hosted.
 
 Instead of building a separate frontend, backend, and chatbot, you build once in Ganju
@@ -319,14 +337,13 @@ ${link(`${SITE.url}/pricing.md`, 'Pricing', 'Plans, limits, and self-hosting')}
 
 ${docs}
 
-## Optional
+${await blogSection(lang)}## Optional
 
-${link(`${SITE.url}/es/llms.txt`, 'Español', 'The same index in Spanish; the whole site except the blog is under /es')}
+${link(`${SITE.url}/es/llms.txt`, 'Español', 'The same index in Spanish; the whole site is also under /es')}
 ${link(`${SITE.url}/privacy.md`, 'Privacy Policy', 'What the hosted service collects, who it is shared with, and how to delete it')}
 ${link(`${SITE.url}/terms.md`, 'Terms of Service', 'Terms for the hosted service; the source code is Apache-2.0')}
 ${link(`${SITE.url}/subprocessors.md`, 'Subprocessors', 'Every provider that may process data on our behalf, and how changes are announced')}
 ${link(`${SITE.url}/dpa.md`, 'Data Processing Agreement', 'Applies automatically to every customer; includes SCCs and security measures')}
-${posts.map(p => link(`${SITE.url}/blog/${p.id}.md`, p.data.title, p.data.description)).join('\n')}
 `;
 }
 

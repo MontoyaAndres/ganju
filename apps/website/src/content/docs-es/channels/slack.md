@@ -2,7 +2,7 @@
 title: Slack
 description: "Conecta una app de Slack: agrega los scopes del bot, instálala en tu espacio de trabajo, pega el bot token y el signing secret, y define la Request URL para eventos y slash commands."
 order: 53
-updated: 2026-11-13
+updated: 2026-12-17
 ---
 
 **Slack** se conecta con una app de Slack que creas una sola vez. Agregarás
@@ -98,8 +98,12 @@ tú.
 - **Fuentes**: con las [citas](/es/docs/resources/#cita-tus-fuentes) activadas,
   después de la respuesta llega una lista corta de enlaces a las fuentes.
 - **Archivos**: el bot puede subir recursos guardados como adjuntos.
-- **Confirmaciones**: antes de que una herramienta cambie algo, el bot pregunta;
-  responde sí o no.
+- **Confirmaciones**: activa
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  (viene desactivado) y el bot pregunta antes de una acción sensible,
+  y la persona responde sí o no.
+  Aunque esté desactivado, el bot pregunta si en el chat ya se leyó contenido
+  externo, como una página web o un archivo.
 
 ## Solución de problemas
 

@@ -2,7 +2,7 @@
 title: Messenger
 description: 'Responde los chats de Messenger de tu página de Facebook: inicia sesión con Facebook, elige la página y el bot contesta en el chat.'
 order: 52.7
-updated: 2026-12-15
+updated: 2026-12-17
 ---
 
 En **Messenger**, el bot responde los mensajes que le escriben a la **página de
@@ -54,8 +54,12 @@ unos segundos, porque el bot espera a que el cliente termine de escribir (mira
   como un me gusta.
 - **Archivos del bot**: imágenes, videos, audios y documentos de tus
   [recursos](/es/docs/resources/).
-- **Confirmaciones**: antes de que una herramienta cambie algo, el bot pregunta
-  en el chat y el cliente responde sí o no en un mensaje.
+- **Confirmaciones**: activa
+  [Confirmar acciones sensibles](/es/docs/settings/#confirmar-acciones-sensibles)
+  (viene desactivado) y el bot pregunta antes de una acción sensible,
+  y el cliente responde sí o no en un mensaje.
+  Aunque esté desactivado, el bot pregunta si en el chat ya se leyó contenido
+  externo, como una página web o un archivo.
 
 Messenger no tiene menú de comandos: los [prompts](/es/docs/prompts/) no se
 pueden ejecutar con **/**, y `/link` no está disponible.
