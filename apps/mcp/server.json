@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "ai.ganju/ganju",
+  "title": "Ganju",
+  "description": "Your files, tools, database and apps in one hosted MCP server per project. No code.",
+  "websiteUrl": "https://ganju.ai",
+  "repository": {
+    "url": "https://github.com/MontoyaAndres/ganju",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.ganju.ai/{project_slug}",
+      "variables": {
+        "project_slug": {
+          "description": "Your Ganju project's slug, shown with its MCP URL on the project's Home page at app.ganju.ai",
+          "isRequired": true
+        }
+      }
+    }
+  ]
+}
