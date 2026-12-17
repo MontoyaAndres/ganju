@@ -12,6 +12,7 @@ import { Breadcrumbs } from './breadcrumbs';
 import { Modal } from './modal';
 import { CloudDriveBrowser } from './cloud-drive-browser';
 import { TruncatedText } from './truncated-text';
+import { ChatComposer } from './chat-composer';
 
 export const UI = {
   Input,
@@ -27,7 +28,8 @@ export const UI = {
   Breadcrumbs,
   Modal,
   CloudDriveBrowser,
-  TruncatedText
+  TruncatedText,
+  ChatComposer
 };
 
 export type { BreadcrumbItem } from './breadcrumbs';

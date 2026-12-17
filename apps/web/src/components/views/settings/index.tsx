@@ -128,35 +128,60 @@ export const Settings = (props: SettingsProps) => {
   const accountRef = useRef<HTMLElement | null>(null);
   const dangerRef = useRef<HTMLElement | null>(null);
 
+  const navRef = useRef<HTMLElement | null>(null);
+
+  const sectionEls = (): Array<{ id: Section; el: HTMLElement | null }> => [
+    { id: 'organization', el: organizationRef.current },
+    { id: 'billing', el: billingRef.current },
+    { id: 'members', el: membersRef.current },
+    { id: 'projects', el: projectsRef.current },
+    { id: 'models', el: modelsRef.current },
+    { id: 'account', el: accountRef.current },
+    { id: 'danger', el: dangerRef.current }
+  ];
+
+  // A click scrolls smoothly past other sections; the nav shouldn't follow.
+  const spyPausedUntil = useRef(0);
+
+  // The current section is the last one whose top has passed a line a little
+  // below the nav. Read on every scroll, so sections that appear later (once
+  // access loads) count too.
   useEffect(() => {
-    const refs: Array<{ id: Section; el: HTMLElement | null }> = [
-      { id: 'organization', el: organizationRef.current },
-      { id: 'billing', el: billingRef.current },
-      { id: 'members', el: membersRef.current },
-      { id: 'projects', el: projectsRef.current },
-      { id: 'models', el: modelsRef.current },
-      { id: 'account', el: accountRef.current },
-      { id: 'danger', el: dangerRef.current }
-    ];
-    const observer = new IntersectionObserver(
-      entries => {
-        const visible = entries
-          .filter(e => e.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]) {
-          const target = refs.find(r => r.el === visible[0].target);
-          if (target) setSection(target.id);
-        }
-      },
-      { rootMargin: '-30% 0px -55% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] }
-    );
-    refs.forEach(r => r.el && observer.observe(r.el));
-    return () => observer.disconnect();
+    const pick = () => {
+      if (Date.now() < spyPausedUntil.current) return;
+      const nav = navRef.current;
+      // On a phone the nav is a row stuck to the top; on a wide screen it's
+      // a column beside the content.
+      const navBottom =
+        nav && getComputedStyle(nav).flexDirection === 'row'
+          ? nav.getBoundingClientRect().bottom
+          : 0;
+      const line = navBottom + window.innerHeight * 0.2;
+      const present = sectionEls().filter(item => item.el);
+      let current: Section | null = null;
+      for (const { id, el } of present) {
+        if (el && el.getBoundingClientRect().top <= line) current = id;
+      }
+      // At the end of the page the last sections never reach the line.
+      const last = present[present.length - 1];
+      if (
+        last?.el &&
+        last.el.getBoundingClientRect().bottom <= window.innerHeight + 2
+      ) {
+        current = last.id;
+      }
+      if (current) setSection(current);
+    };
+    document.addEventListener('scroll', pick, { capture: true, passive: true });
+    window.addEventListener('resize', pick);
+    return () => {
+      document.removeEventListener('scroll', pick, { capture: true });
+      window.removeEventListener('resize', pick);
+    };
   }, []);
 
   // On a phone the nav is one scrolling row; keep the current section's tab
   // in view instead of leaving it cut off at the edge.
-  const navRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const nav = navRef.current;
     const active = nav?.querySelector<HTMLElement>('.settings-nav-item.active');
@@ -168,18 +193,10 @@ export const Settings = (props: SettingsProps) => {
   }, [section]);
 
   const scrollToSection = (id: Section) => {
-    const map: Record<Section, HTMLElement | null> = {
-      organization: organizationRef.current,
-      billing: billingRef.current,
-      members: membersRef.current,
-      projects: projectsRef.current,
-      models: modelsRef.current,
-      account: accountRef.current,
-      danger: dangerRef.current
-    };
-    const el = map[id];
+    const el = sectionEls().find(item => item.id === id)?.el;
     if (!el) return;
     setSection(id);
+    spyPausedUntil.current = Date.now() + 1000;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -258,8 +275,7 @@ export const Settings = (props: SettingsProps) => {
       if (signal?.aborted) return;
       const found = Array.isArray(list)
         ? (list.find((item: Organization) => item.id === organizationId) as
-            | Organization
-            | undefined)
+            Organization | undefined)
         : undefined;
       if (found) {
         setOrganization(found);

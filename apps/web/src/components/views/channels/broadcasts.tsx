@@ -6,9 +6,20 @@ import Autocomplete from '@mui/material/Autocomplete';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
-import { Add, Close } from '@mui/icons-material';
+import {
+  Add,
+  AssessmentOutlined,
+  Close,
+  DeleteOutlined,
+  EditOutlined,
+  MoreVert,
+  SendOutlined
+} from '@mui/icons-material';
 
 import { BroadcastsContent } from './broadcastsStyles';
 import { i18n } from '../../../lib';
@@ -405,6 +416,11 @@ const BroadcastRow = ({
   onDelete: () => void;
 }) => {
   const repeating = !!b.schedule && 'every' in b.schedule;
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const pick = (action: () => void) => () => {
+    setMenuAnchor(null);
+    action();
+  };
   return (
     <div className="broadcast-row">
       <div className="broadcast-row-text">
@@ -442,20 +458,51 @@ const BroadcastRow = ({
             label={b.enabled ? t('on') : t('off')}
           />
         )}
-        {b.schedule && (
-          <UI.Button size="small" disabled={busy} onClick={onEdit}>
-            {t('edit')}
-          </UI.Button>
-        )}
-        <UI.Button size="small" disabled={busy} onClick={onSendNow}>
-          {t('sendNow')}
-        </UI.Button>
-        <UI.Button size="small" disabled={busy} onClick={onReport}>
-          {t('report')}
-        </UI.Button>
-        <UI.Button size="small" disabled={busy} onClick={onDelete}>
-          {t('delete')}
-        </UI.Button>
+        <IconButton
+          size="small"
+          aria-label={t('moreActions')}
+          aria-haspopup="menu"
+          disabled={busy}
+          onClick={event => setMenuAnchor(event.currentTarget)}
+        >
+          <MoreVert fontSize="small" />
+        </IconButton>
+        <Menu
+          anchorEl={menuAnchor}
+          open={!!menuAnchor}
+          onClose={() => setMenuAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          // Above the broadcasts modal.
+          style={{ zIndex: 1400 }}
+        >
+          {b.schedule && (
+            <MenuItem onClick={pick(onEdit)}>
+              <ListItemIcon>
+                <EditOutlined fontSize="small" />
+              </ListItemIcon>
+              {t('edit')}
+            </MenuItem>
+          )}
+          <MenuItem onClick={pick(onSendNow)}>
+            <ListItemIcon>
+              <SendOutlined fontSize="small" />
+            </ListItemIcon>
+            {t('sendNow')}
+          </MenuItem>
+          <MenuItem onClick={pick(onReport)}>
+            <ListItemIcon>
+              <AssessmentOutlined fontSize="small" />
+            </ListItemIcon>
+            {t('report')}
+          </MenuItem>
+          <MenuItem sx={{ color: 'error.main' }} onClick={pick(onDelete)}>
+            <ListItemIcon sx={{ color: 'inherit' }}>
+              <DeleteOutlined fontSize="small" />
+            </ListItemIcon>
+            {t('delete')}
+          </MenuItem>
+        </Menu>
       </div>
     </div>
   );

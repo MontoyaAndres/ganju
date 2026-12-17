@@ -38,8 +38,9 @@ import { InstagramConnect } from './instagram-connect';
 import { MessengerConnect, MessengerPagePicker } from './messenger-connect';
 import { CommentReply } from './comment-reply';
 import { ReplyBox } from './reply-box';
+import { ChatStatus, ChatStatusToggle } from './chat-status';
 import { HandoffAlerts } from './handoff-alerts';
-import { holderOf, InboxStatusActions, matchesFilter } from './inbox';
+import { holderOf, matchesFilter } from './inbox';
 import type { InboxFilter, InboxHolder, InboxMember } from './inbox';
 import { ChannelProblemBox, ChannelTokenForm } from './channel-problem';
 import { i18n } from '../../../lib';
@@ -566,6 +567,16 @@ const INBOX_REFRESH_MS = 5000;
 // open.
 const COUNTS_REFRESH_MS = 15000;
 
+// Placeholder bubbles while a chat loads: the customer on the left, the
+// replies on the right.
+const THREAD_SKELETON = [
+  { user: true, width: '62%', lines: 2 },
+  { user: false, width: '74%', lines: 3 },
+  { user: true, width: '40%', lines: 1 },
+  { user: false, width: '68%', lines: 2 },
+  { user: true, width: '52%', lines: 2 }
+];
+
 export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   const router = useRouter();
   const snackbar = UI.Alert.useSnackbar();
@@ -613,6 +624,15 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   viewRef.current.conversationId = activeConversation?.id ?? null;
   const contentRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  // The reply box has focus; on a phone the status card makes way for the
+  // keyboard.
+  const [typingReply, setTypingReply] = useState(false);
+  // The card with who answers the chat, hidden until asked for.
+  const [statusOpen, setStatusOpen] = useState(false);
+  useEffect(() => {
+    setTypingReply(false);
+    setStatusOpen(false);
+  }, [activeConversation?.id]);
   const [messagesStatus, setMessagesStatus] = useState<
     'idle' | 'pending' | 'resolved' | 'rejected'
   >('idle');
@@ -1648,20 +1668,26 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                 <TuneOutlined />
                 <span className="button-text">{t('botInstructions')}</span>
               </UI.Button>
+              {/* With no channels, the empty state has its own Add button. */}
               {channels.length > 0 && (
-                <UI.Button size="small" onClick={() => setBroadcastsOpen(true)}>
-                  <CampaignOutlined />
-                  <span className="button-text">{tBroadcasts('open')}</span>
-                </UI.Button>
+                <>
+                  <UI.Button
+                    size="small"
+                    onClick={() => setBroadcastsOpen(true)}
+                  >
+                    <CampaignOutlined />
+                    <span className="button-text">{tBroadcasts('open')}</span>
+                  </UI.Button>
+                  <UI.Button
+                    variant="contained"
+                    size="small"
+                    onClick={handleCreate}
+                  >
+                    <Add />
+                    <span className="button-text">{t('addChannel')}</span>
+                  </UI.Button>
+                </>
               )}
-              <UI.Button
-                variant="contained"
-                size="small"
-                onClick={handleCreate}
-              >
-                <Add />
-                <span className="button-text">{t('addChannel')}</span>
-              </UI.Button>
             </div>
           )}
         </div>
@@ -1773,7 +1799,9 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
       </div>
 
       {showRightPanel && (
-        <div className="channel-panel">
+        <div
+          className={`channel-panel ${activeConversation ? 'has-conversation' : ''}`}
+        >
           <div
             className="panel-resize-handle"
             onMouseDown={handleResizeStart}
@@ -1801,6 +1829,18 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                     : ''}
             </h2>
             <div className="panel-actions">
+              {selectedChannel && activeConversation && (
+                <ChatStatusToggle
+                  holder={holderOf(
+                    activeConversation,
+                    selectedChannel.config,
+                    currentUserId,
+                    t('inboxSomeone')
+                  )}
+                  open={statusOpen}
+                  onToggle={() => setStatusOpen(open => !open)}
+                />
+              )}
               <IconButton className="panel-close-btn" onClick={handleClose}>
                 <Close />
               </IconButton>
@@ -3053,156 +3093,157 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
               )}
 
             {selectedChannel && activeConversation && (
-              <div className="panel-messages-thread">
-                {messagesStatus === 'pending' && (
-                  <p className="panel-empty">{t('loadingMessages')}</p>
-                )}
-                {messagesStatus !== 'pending' && messages.length === 0 && (
-                  <p className="panel-empty">{t('threadEmpty')}</p>
-                )}
-                {(() => {
-                  const holder = holderOf(
-                    activeConversation,
-                    selectedChannel.config,
-                    currentUserId,
-                    t('inboxSomeone')
-                  );
-                  const handling = holder.kind !== 'bot';
-                  // What the bot told the team when it handed the chat over.
-                  const handoff = utils.readHandoff(
-                    activeConversation.metadata
-                  );
-                  const origin = utils.readConversationOrigin(
-                    activeConversation.metadata
-                  );
-                  return (
-                    <div className="panel-memory">
-                      <div className="panel-memory-header">
-                        <div>
-                          <p className="panel-section-label">
-                            {holder.kind === 'bot'
-                              ? t('botAnswering')
-                              : holder.kind === 'me'
-                                ? t('inboxYouHandling')
-                                : holder.kind === 'other'
-                                  ? t('inboxOtherHandling', {
-                                      name: holder.name
-                                    })
-                                  : t('inboxNobodyHandling')}
-                          </p>
-                          {handling && (
-                            <p className="panel-toggle-hint">
-                              {t('personHandlingHint')}
-                            </p>
-                          )}
-                          {origin && (
-                            <p className="panel-toggle-hint">
-                              {t(
+              <div
+                className={`panel-messages-thread ${typingReply ? 'is-typing' : ''}`}
+              >
+                {!statusOpen ? null : messagesStatus === 'pending' ? (
+                  <div className="thread-status">
+                    <div className="chat-status is-loading">
+                      <div className="chat-status-holder">
+                        <UI.Skeleton
+                          variant="circular"
+                          width={32}
+                          height={32}
+                        />
+                        <div className="chat-status-text">
+                          <UI.Skeleton variant="text" width="55%" height={16} />
+                          <UI.Skeleton variant="text" width="80%" height={12} />
+                        </div>
+                      </div>
+                      <UI.Skeleton variant="rounded" width="45%" height={30} />
+                    </div>
+                  </div>
+                ) : (
+                  (() => {
+                    const holder = holderOf(
+                      activeConversation,
+                      selectedChannel.config,
+                      currentUserId,
+                      t('inboxSomeone')
+                    );
+                    // What the bot told the team when it handed the chat over.
+                    const handoff =
+                      holder.kind !== 'bot' &&
+                      utils.readHandoff(activeConversation.metadata);
+                    const origin = utils.readConversationOrigin(
+                      activeConversation.metadata
+                    );
+                    // Promotions are broadcasts and Marketing templates.
+                    const participant =
+                      activeConversation.scope ===
+                      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
+                        ? messages.find(
+                            m =>
+                              m.role === utils.constants.ROLE_MESSAGE_USER &&
+                              m.participant
+                          )?.participant
+                        : null;
+                    return (
+                      <>
+                        <div className="thread-status">
+                          <ChatStatus
+                            holder={holder}
+                            origin={
+                              origin &&
+                              t(
                                 origin.kind === 'code'
                                   ? 'originCode'
                                   : 'originAd',
                                 { label: utils.originLabel(origin) }
-                              )}
-                            </p>
-                          )}
-                        </div>
-                        <InboxStatusActions
-                          holder={holder}
-                          members={members}
-                          currentUserId={currentUserId}
-                          saving={savingHandler}
-                          onTake={takeOver =>
-                            handleConversationHandler(
-                              selectedChannel.id,
-                              activeConversation.id,
-                              'human',
-                              { takeOver }
-                            )
-                          }
-                          onAssign={assigneeId =>
-                            handleConversationHandler(
-                              selectedChannel.id,
-                              activeConversation.id,
-                              'human',
-                              { assigneeId }
-                            )
-                          }
-                          onGiveBack={() =>
-                            handleConversationHandler(
-                              selectedChannel.id,
-                              activeConversation.id,
-                              'bot'
-                            )
-                          }
-                        />
-                      </div>
-                      {handling && handoff && (
-                        <dl className="panel-memory-facts">
-                          {handoff.reason && (
-                            <div>
-                              <dt>{t('handoffReason')}</dt>
-                              <dd>{handoff.reason}</dd>
-                            </div>
-                          )}
-                          <div>
-                            <dt>{t('handoffSummary')}</dt>
-                            <dd>{handoff.summary}</dd>
-                          </div>
-                        </dl>
-                      )}
-                    </div>
-                  );
-                })()}
-                {(() => {
-                  // Whether the customer gets promotions (broadcasts and
-                  // Marketing templates), and the owner's switch for it.
-                  const participant = messages.find(
-                    m =>
-                      m.role === utils.constants.ROLE_MESSAGE_USER &&
-                      m.participant
-                  )?.participant;
-                  if (
-                    !participant ||
-                    activeConversation.scope !==
-                      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE
-                  ) {
-                    return null;
-                  }
-                  const stoppedAt = participant.marketingOptOutAt;
-                  return (
-                    <div className="panel-memory">
-                      <div className="panel-memory-header">
-                        <p className="panel-section-label">
-                          {stoppedAt
-                            ? t('marketingStopped', {
-                                date: new Date(stoppedAt).toLocaleDateString()
-                              })
-                            : t('marketingOn')}
-                        </p>
-                        {!isSupport && (
-                          <UI.Button
-                            size="small"
-                            variant="outlined"
-                            disabled={savingMarketing}
-                            onClick={() =>
-                              handleMarketing(
-                                selectedChannel.id,
-                                participant.id,
-                                !stoppedAt
                               )
                             }
-                          >
-                            <span className="button-text">
-                              {stoppedAt
-                                ? t('marketingResume')
-                                : t('marketingStop')}
-                            </span>
-                          </UI.Button>
+                            members={members}
+                            currentUserId={currentUserId}
+                            saving={savingHandler}
+                            onTake={takeOver =>
+                              handleConversationHandler(
+                                selectedChannel.id,
+                                activeConversation.id,
+                                'human',
+                                { takeOver }
+                              )
+                            }
+                            onAssign={assigneeId =>
+                              handleConversationHandler(
+                                selectedChannel.id,
+                                activeConversation.id,
+                                'human',
+                                { assigneeId }
+                              )
+                            }
+                            onGiveBack={() =>
+                              handleConversationHandler(
+                                selectedChannel.id,
+                                activeConversation.id,
+                                'bot'
+                              )
+                            }
+                            promotions={
+                              participant
+                                ? {
+                                    stoppedAt:
+                                      participant.marketingOptOutAt ?? null,
+                                    saving: savingMarketing,
+                                    readOnly: isSupport,
+                                    onToggle: () =>
+                                      handleMarketing(
+                                        selectedChannel.id,
+                                        participant.id,
+                                        !participant.marketingOptOutAt
+                                      )
+                                  }
+                                : null
+                            }
+                          />
+                        </div>
+                        {handoff && (
+                          <div className="panel-memory">
+                            <dl className="panel-memory-facts">
+                              {handoff.reason && (
+                                <div>
+                                  <dt>{t('handoffReason')}</dt>
+                                  <dd>{handoff.reason}</dd>
+                                </div>
+                              )}
+                              <div>
+                                <dt>{t('handoffSummary')}</dt>
+                                <dd>{handoff.summary}</dd>
+                              </div>
+                            </dl>
+                          </div>
                         )}
+                      </>
+                    );
+                  })()
+                )}
+                {messagesStatus === 'pending' && (
+                  <div
+                    className="thread-skeleton"
+                    role="status"
+                    aria-label={t('loadingMessages')}
+                  >
+                    {THREAD_SKELETON.map(({ user, width, lines }, i) => (
+                      <div
+                        key={i}
+                        className={`panel-message-bubble ${user ? 'is-user' : 'is-assistant'}`}
+                        style={{ width }}
+                      >
+                        <UI.Skeleton variant="text" width="35%" height={10} />
+                        {Array.from({ length: lines }, (_, k) => (
+                          <UI.Skeleton
+                            key={k}
+                            variant="text"
+                            width={k === lines - 1 ? '70%' : '100%'}
+                            height={14}
+                          />
+                        ))}
                       </div>
-                    </div>
-                  );
-                })()}
+                    ))}
+                  </div>
+                )}
+                {messagesStatus !== 'pending' && messages.length === 0 && (
+                  <p className="panel-empty">{t('threadEmpty')}</p>
+                )}
                 {(() => {
                   // What the bot remembers about the customer in this
                   // conversation, with a way to forget it.
@@ -3589,6 +3630,7 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                       onHeld={() =>
                         refreshHolder(selectedChannel.id, activeConversation.id)
                       }
+                      onTyping={setTypingReply}
                       lastCustomerAt={
                         messages.find(
                           m => m.role === utils.constants.ROLE_MESSAGE_USER

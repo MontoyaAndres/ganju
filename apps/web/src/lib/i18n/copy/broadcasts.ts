@@ -30,6 +30,7 @@ const en = {
   sendNow: 'Send now',
   report: 'Report',
   delete: 'Delete',
+  moreActions: 'More actions',
   deleteConfirm:
     'Delete {name} and its reports? Messages already sent stay sent.',
   toastSending: 'Sending. Refresh in a moment to see the report.',
@@ -199,6 +200,7 @@ export const BROADCASTS: Catalog<BroadcastsCopy> = {
     sendNow: 'Enviar ahora',
     report: 'Reporte',
     delete: 'Eliminar',
+    moreActions: 'Más acciones',
     deleteConfirm:
       '¿Eliminar {name} y sus reportes? Los mensajes ya enviados no se borran.',
     toastSending: 'Enviando. Actualiza en un momento para ver el reporte.',

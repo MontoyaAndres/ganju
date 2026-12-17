@@ -276,14 +276,7 @@ const BuilderCapField = (props: {
   };
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        gap: 8,
-        alignItems: 'flex-start',
-        marginBottom: 14
-      }}
-    >
+    <div className="builder-cap-field">
       <UI.Input
         label={t('builderCapLabel')}
         name="builderCreditCap"

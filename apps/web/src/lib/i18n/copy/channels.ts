@@ -230,8 +230,6 @@ const en = {
   memoryForget: 'Forget',
   marketingOn: 'Gets promotions',
   marketingStopped: 'Stopped promotions on {date}',
-  marketingStop: 'Stop promotions',
-  marketingResume: 'Allow promotions',
 
   handbackLabel: 'When a person steps in',
   handbackHelp:
@@ -248,6 +246,8 @@ const en = {
   inboxTakeOver: 'Take it over',
   inboxAssign: 'Pass to…',
   inboxSomeone: 'Someone on the team',
+  chatStatusShow: "Show who's answering",
+  chatStatusHide: "Hide who's answering",
   inboxFilterAll: 'All',
   inboxFilterNeedsPerson: 'Need a person',
   inboxFilterMine: 'Mine',
@@ -732,8 +732,6 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     memoryForget: 'Olvidar',
     marketingOn: 'Recibe promociones',
     marketingStopped: 'Dejó de recibir promociones el {date}',
-    marketingStop: 'No enviar promociones',
-    marketingResume: 'Permitir promociones',
 
     handbackLabel: 'Cuando una persona interviene',
     handbackHelp:
@@ -750,6 +748,8 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     inboxTakeOver: 'Tomarlo',
     inboxAssign: 'Pasar a…',
     inboxSomeone: 'Alguien del equipo',
+    chatStatusShow: 'Ver quién atiende',
+    chatStatusHide: 'Ocultar quién atiende',
     inboxFilterAll: 'Todos',
     inboxFilterNeedsPerson: 'Necesitan una persona',
     inboxFilterMine: 'Míos',

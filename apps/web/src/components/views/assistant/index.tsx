@@ -5,7 +5,6 @@ import { UI } from '@ganju/ui';
 import { utils } from '@ganju/utils';
 import {
   AddOutlined,
-  ArrowUpwardRounded,
   AutoAwesomeOutlined,
   ChatBubbleOutlineOutlined,
   CheckRounded,
@@ -141,11 +140,6 @@ const entriesOf = (messages: Message[]): Entry[] => {
     if (entry.kind === 'reply') entry.credits = turnCredits.get(turnId) ?? 0;
   }
   return entries;
-};
-
-const fitInput = (input: HTMLTextAreaElement) => {
-  input.style.height = 'auto';
-  input.style.height = `${Math.min(input.scrollHeight, 180)}px`;
 };
 
 // The turn still answering: the last one the owner started.
@@ -368,7 +362,6 @@ export const Assistant = () => {
     setOutgoing({ text: message, from: conversationId, to: conversationId });
     if (!auto) {
       setText('');
-      if (inputRef.current) inputRef.current.style.height = 'auto';
     }
     const failed = (error: string) => {
       snackbar.error(error);
@@ -481,7 +474,6 @@ export const Assistant = () => {
       const input = inputRef.current;
       if (!input) return;
       input.focus();
-      fitInput(input);
     });
   };
 
@@ -1031,42 +1023,19 @@ export const Assistant = () => {
             </div>
           </div>
 
-          <form
-            className="assistant-compose"
-            onSubmit={event => {
-              event.preventDefault();
-              send(text);
-            }}
-          >
-            <div className="assistant-compose-box">
-              <textarea
-                ref={inputRef}
-                rows={1}
-                placeholder={busy ? t('working') : t('placeholder')}
-                value={text}
-                disabled={busy}
-                onChange={event => {
-                  setText(event.target.value);
-                  fitInput(event.target);
-                }}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    send(text);
-                  }
-                }}
-              />
-              <button
-                type="submit"
-                className="assistant-send"
-                aria-label={t('send')}
-                disabled={busy || !text.trim()}
-              >
-                <ArrowUpwardRounded />
-              </button>
-            </div>
-            <p className="assistant-compose-hint">{t('composeHint')}</p>
-          </form>
+          <div className="assistant-compose">
+            <UI.ChatComposer
+              className="assistant-compose-form"
+              inputRef={inputRef}
+              value={text}
+              onChange={setText}
+              onSubmit={() => send(text)}
+              placeholder={busy ? t('working') : t('placeholder')}
+              disabled={busy}
+              sendLabel={t('send')}
+              hint={t('composeHint')}
+            />
+          </div>
         </section>
 
         <aside className="assistant-try">

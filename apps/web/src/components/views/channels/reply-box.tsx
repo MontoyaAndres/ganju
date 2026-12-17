@@ -30,6 +30,8 @@ interface Props {
   onSent: () => void;
   // A teammate took the chat before this reply went out.
   onHeld: () => void;
+  // The text box gained or lost focus: on a phone, the keyboard is up.
+  onTyping?: (typing: boolean) => void;
 }
 
 const WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -44,7 +46,8 @@ export const ReplyBox = ({
   scope,
   lastCustomerAt,
   onSent,
-  onHeld
+  onHeld,
+  onTyping
 }: Props) => {
   const t = i18n.useT(i18n.copy.CHANNELS);
   const snackbar = UI.Alert.useSnackbar();
@@ -80,6 +83,9 @@ export const ReplyBox = ({
       )
       .catch(() => setTemplates([]));
   }, [channelBase, needsTemplate]);
+
+  // A text box removed while focused fires no blur.
+  useEffect(() => () => onTyping?.(false), [onTyping, needsTemplate]);
 
   const template = useMemo(
     () => templates?.find(item => templateKey(item) === templateId) ?? null,
@@ -189,36 +195,36 @@ export const ReplyBox = ({
           {template && <p className="reply-box-preview">{preview}</p>}
         </>
       ) : (
-        <UI.Input
-          label={t('replyLabel')}
-          name="reply"
-          multiline
-          minRows={2}
-          maxRows={8}
-          value={text}
-          disabled={sending}
-          onChange={e => setText(e.target.value)}
-          onKeyDown={e => {
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              send();
-            }
-          }}
-        />
+        <>
+          <UI.ChatComposer
+            value={text}
+            onChange={setText}
+            onSubmit={send}
+            placeholder={sending ? t('replySending') : t('replyLabel')}
+            busy={sending}
+            sendLabel={t('replySend')}
+            submitOn="mod-enter"
+            onFocus={() => onTyping?.(true)}
+            onBlur={() => onTyping?.(false)}
+          />
+          <p className="reply-box-hint is-below">{t('replyHint')}</p>
+        </>
       )}
-      <div className="reply-box-actions">
-        <p className="reply-box-hint">{t('replyHint')}</p>
-        <UI.Button
-          variant="contained"
-          size="small"
-          disabled={sending || !ready}
-          onClick={send}
-        >
-          <span className="button-text">
-            {sending ? t('replySending') : t('replySend')}
-          </span>
-        </UI.Button>
-      </div>
+      {needsTemplate && (
+        <div className="reply-box-actions">
+          <p className="reply-box-hint">{t('replyHint')}</p>
+          <UI.Button
+            variant="contained"
+            size="small"
+            disabled={sending || !ready}
+            onClick={send}
+          >
+            <span className="button-text">
+              {sending ? t('replySending') : t('replySend')}
+            </span>
+          </UI.Button>
+        </div>
+      )}
     </div>
   );
 };

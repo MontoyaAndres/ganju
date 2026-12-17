@@ -47,6 +47,7 @@ import {
   handleInstagramDebouncedBatch,
   syncInstagramComments
 } from './instagram';
+import { noteChannelReceives } from './health';
 import { getMessengerPage, handleMessengerDebouncedBatch } from './messenger';
 import { loadProjectChannel } from './projectChannel';
 import { channelFilePrefix } from './channelFiles';
@@ -548,6 +549,8 @@ const update = async (c: Context<AppEnv>) => {
   if (isInstagram && wantComments !== null && (wantComments || hadComments)) {
     try {
       await syncInstagramComments(c, channel, wantComments);
+      // The same call subscribes the account to messages.
+      await noteChannelReceives(c, channel);
       commentsChanged = wantComments !== hadComments;
     } catch (error) {
       // Off always saves: the webhook reads the setting too.

@@ -374,6 +374,14 @@ export const ModalDialog = styled.div`
       height: calc(100% - 20dvh);
     }
 
+    /* The form fills the dialog, so its buttons sit at the bottom. */
+    > form {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     .modal-header {
       display: flex;
       align-items: center;

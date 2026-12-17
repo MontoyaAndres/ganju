@@ -584,6 +584,9 @@ export const OrgSwitcherWrapper = styled.div`
     .switcher-accordion {
       border-radius: 10px;
       overflow: hidden;
+      /* Open, it keeps its full height and the list scrolls; shrunk, it
+         cut off an organization's projects. */
+      flex-shrink: 0;
 
       &.is-expanded .switcher-accordion-chevron {
         transform: rotate(180deg);

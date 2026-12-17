@@ -936,25 +936,11 @@ export const Wrapper = styled.div`
         border-color: ${ACCENT}80;
         box-shadow: 0 4px 22px ${ACCENT}26;
       }
+    }
 
-      textarea {
-        flex: 1;
-        min-height: 24px;
-        max-height: 180px;
-        padding: 7px 0;
-        border: none;
-        outline: none;
-        resize: none;
-        background: transparent;
-        font: inherit;
-        font-size: ${theme.fonts.sm};
-        line-height: 1.5;
-        color: ${theme.colors.bastille};
-
-        &::placeholder {
-          color: ${theme.colors.bastille}66;
-        }
-      }
+    .assistant-compose-form {
+      max-width: 760px;
+      margin: 0 auto;
     }
 
     .assistant-send {
@@ -986,19 +972,6 @@ export const Wrapper = styled.div`
       &:disabled {
         background: ${theme.colors.bastille}1f;
         cursor: default;
-      }
-    }
-
-    .assistant-compose-hint {
-      display: none;
-      max-width: 760px;
-      margin: 6px auto 0;
-      font-size: 11px;
-      color: ${theme.colors.bastille}66;
-      text-align: center;
-
-      @media (min-width: ${theme.screens.md}) {
-        display: block;
       }
     }
 

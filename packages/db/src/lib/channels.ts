@@ -497,6 +497,24 @@ export const clearSendProblem = async (
     );
 };
 
+/** Messages arrive again; any other problem stays flagged. */
+export const clearNotReceiving = async (
+  executor: DbExecutor,
+  channelId: string
+): Promise<void> => {
+  await executor
+    .update(schema.channel)
+    .set({
+      metadata: sql`(${schema.channel.metadata}::jsonb - ${utils.CHANNEL_PROBLEM_KEY}::text)::json`
+    })
+    .where(
+      and(
+        eq(schema.channel.id, channelId),
+        sql`${schema.channel.metadata}::jsonb -> ${utils.CHANNEL_PROBLEM_KEY} ->> 'kind' = ${utils.CHANNEL_NOT_RECEIVING}`
+      )
+    );
+};
+
 /** The owner connected the channel again. */
 export const clearChannelProblem = async (
   executor: DbExecutor,

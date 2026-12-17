@@ -55,14 +55,38 @@ export const Wrapper = styled.div<IProps>`
           max-width: 640px;
         }
 
+        /* On a phone: the two secondary buttons share a row and "Add
+           channel" takes the next one, all full width. */
         .channels-header-actions {
           display: flex;
           flex-wrap: wrap;
-          justify-content: space-between;
           gap: 8px;
 
+          > * {
+            flex: 1 1 0;
+            min-width: 0;
+          }
+
+          > *:last-child {
+            flex-basis: 100%;
+          }
+
+          .MuiButtonBase-root.MuiButton-root {
+            width: 100%;
+            justify-content: center;
+            white-space: normal;
+          }
+
           @media (min-width: ${theme.screens.md}) {
-            justify-content: flex-start;
+            > *,
+            > *:last-child {
+              flex: 0 0 auto;
+            }
+
+            .MuiButtonBase-root.MuiButton-root {
+              width: auto;
+              white-space: nowrap;
+            }
           }
         }
 
@@ -278,6 +302,21 @@ export const Wrapper = styled.div<IProps>`
         top: 0;
       }
 
+      /* On a phone an open chat takes the whole screen, over the navbar. */
+      &.has-conversation {
+        top: 0;
+        z-index: 11;
+
+        @media (min-width: ${theme.screens.md}) {
+          top: 68px;
+          z-index: 5;
+        }
+
+        @media (min-width: ${theme.screens.xl}) {
+          top: 0;
+        }
+      }
+
       .panel-resize-handle {
         display: none;
 
@@ -335,6 +374,35 @@ export const Wrapper = styled.div<IProps>`
           display: flex;
           align-items: center;
           gap: 4px;
+
+          .chat-status-toggle {
+            position: relative;
+            color: ${theme.colors.bastille};
+            transition: background-color 0.15s ease;
+
+            &.is-me {
+              color: ${theme.colors.salem};
+            }
+
+            &.is-nobody {
+              color: ${theme.colors.thunderbird};
+            }
+
+            &.is-open {
+              background-color: ${theme.colors.bastille}14;
+            }
+
+            .chat-status-dot {
+              position: absolute;
+              top: 6px;
+              right: 6px;
+              width: 8px;
+              height: 8px;
+              border-radius: 50%;
+              background-color: ${theme.colors.thunderbird};
+              box-shadow: 0 0 0 2px ${theme.colors.white};
+            }
+          }
 
           .panel-close-btn {
             display: none;
@@ -726,6 +794,7 @@ export const Wrapper = styled.div<IProps>`
 
         /* The panel's own buttons: compact, like the rest of the panel. */
         .panel-memory-header,
+        .chat-status,
         .reply-box-actions,
         .handoff-alerts,
         .comment-reply,
@@ -1049,12 +1118,183 @@ export const Wrapper = styled.div<IProps>`
           flex-direction: column;
           gap: 10px;
 
+          /* Who's answering and "Assign", in reach while scrolling. */
+          .thread-status {
+            position: sticky;
+            top: -20px;
+            margin-top: -20px;
+            padding-top: 20px;
+            padding-bottom: 2px;
+            background-color: ${theme.colors.white};
+            z-index: 2;
+
+            > .chat-status {
+              animation: chat-status-in 0.22s ease-out;
+              transform-origin: top center;
+            }
+
+            @keyframes chat-status-in {
+              from {
+                opacity: 0;
+                transform: translateY(-10px) scale(0.98);
+              }
+              to {
+                opacity: 1;
+                transform: none;
+              }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+              > .chat-status {
+                animation: none;
+              }
+            }
+          }
+
+          /* The keyboard is up: the chat gets the little room there is. */
+          &.is-typing .thread-status {
+            display: none;
+
+            @media (min-width: ${theme.screens.md}) {
+              display: block;
+            }
+          }
+
+          .chat-status {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid ${theme.colors.alto};
+            border-radius: 14px;
+            background-color: ${theme.colors.white};
+            box-shadow: 0 4px 16px ${theme.colors.bastille}0f;
+
+            .chat-status-holder {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+            }
+
+            .chat-status-icon {
+              flex-shrink: 0;
+              width: 36px;
+              height: 36px;
+              border-radius: 50%;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              color: ${theme.colors.bastille};
+              background-color: ${theme.colors.bastille}0f;
+            }
+
+            &.is-me .chat-status-icon {
+              color: ${theme.colors.salem};
+              background-color: ${theme.colors.salem}18;
+            }
+
+            &.is-nobody .chat-status-icon {
+              color: ${theme.colors.thunderbird};
+              background-color: ${theme.colors.thunderbird}14;
+            }
+
+            .chat-status-text {
+              flex: 1;
+              min-width: 0;
+              display: flex;
+              flex-direction: column;
+              gap: 2px;
+            }
+
+            .chat-status-title {
+              font-size: ${theme.fonts.sm};
+              font-weight: 600;
+              color: ${theme.colors.bastille};
+              margin: 0;
+              line-height: 1.35;
+            }
+
+            .chat-status-hint {
+              font-size: ${theme.fonts.xs};
+              color: ${theme.colors.saltBox};
+              margin: 0;
+              line-height: 1.4;
+            }
+
+            /* On a phone the buttons share the row evenly. */
+            .inbox-actions {
+              justify-content: flex-start;
+
+              > * {
+                flex: 1 1 auto;
+              }
+
+              .MuiButtonBase-root.MuiButton-root {
+                width: 100%;
+              }
+
+              @media (min-width: ${theme.screens.md}) {
+                > * {
+                  flex: 0 0 auto;
+                }
+
+                .MuiButtonBase-root.MuiButton-root {
+                  width: auto;
+                }
+              }
+            }
+
+            .chat-status-promotions {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              margin: 0 -14px -12px;
+              padding: 4px 4px 4px 14px;
+              border-top: 1px solid ${theme.colors.alto};
+              border-radius: 0 0 14px 14px;
+              background-color: ${theme.colors.bastille}05;
+
+              > svg {
+                flex-shrink: 0;
+                color: ${theme.colors.saltBox};
+              }
+
+              > p {
+                flex: 1;
+                min-width: 0;
+                margin: 0;
+                font-size: ${theme.fonts.sm};
+                color: ${theme.colors.bastille};
+                line-height: 1.35;
+              }
+
+              > .MuiSwitch-root {
+                flex-shrink: 0;
+              }
+            }
+
+            &.is-loading {
+              gap: 12px;
+            }
+          }
+
+          .thread-skeleton {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+
+            .panel-message-bubble {
+              display: flex;
+              flex-direction: column;
+              gap: 6px;
+            }
+          }
+
           .reply-box {
             display: flex;
             flex-direction: column;
             gap: 10px;
             padding: 12px 0 20px 0;
-            border-top: 1px solid ${theme.colors.alto};
             /* Always in reach while scrolling the thread. */
             position: sticky;
             bottom: -20px;
@@ -1075,6 +1315,11 @@ export const Wrapper = styled.div<IProps>`
             color: ${theme.colors.saltBox};
             margin: 0;
             line-height: 1.4;
+          }
+
+          .reply-box-hint.is-below {
+            margin-top: -4px;
+            text-align: center;
           }
 
           .reply-box-preview {

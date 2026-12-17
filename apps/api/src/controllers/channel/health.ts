@@ -61,6 +61,22 @@ export const afterBotReply = async (
   }
 };
 
+/** After a sign that the platform delivers this channel's messages again. */
+export const noteChannelReceives = async (
+  c: Context<AppEnv>,
+  channel: { id: string; metadata: unknown }
+): Promise<void> => {
+  if (
+    utils.readChannelProblem(channel.metadata)?.kind !==
+    utils.CHANNEL_NOT_RECEIVING
+  ) {
+    return;
+  }
+  await db.channels
+    .clearNotReceiving(db.create(c), channel.id)
+    .catch(error => console.error('channel-health-failed', channel.id, error));
+};
+
 /**
  * After a bot reply: flag the channel when the platform refused it for a
  * reason only the owner can fix, or clear the flag once a reply goes out.

@@ -8,7 +8,7 @@ import { runChannelTurn } from './runner';
 import { replyLanguage } from './language';
 import { bufferChannelMessage, toRunUserMessages } from './debounce';
 import { readCappedBody } from './voiceNotes';
-import { addOutcome, afterBotReply } from './health';
+import { addOutcome, afterBotReply, noteChannelReceives } from './health';
 import type { ChannelSendOutcome } from './health';
 import type { ChannelAttachment, RunUserMessage } from './runner';
 import type {
@@ -296,6 +296,7 @@ export const handleMetaMessage = async (
   if (channel.status !== utils.constants.STATUS_ACTIVE) return;
   const executor = db.create(c);
   if (await alreadyRecorded(executor, channel.id, event.mid)) return;
+  await noteChannelReceives(c, channel);
   const credentials = loadMetaCredentials(c, channel.credentials);
 
   let voice: BufferedVoiceNote | null = null;

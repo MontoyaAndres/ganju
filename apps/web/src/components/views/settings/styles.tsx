@@ -466,6 +466,44 @@ export const Wrapper = styled.div`
       padding-top: 14px;
       border-top: 1px solid ${theme.colors.bastille}14;
     }
+
+    /* A nav click lands a section's title below the top bar and the
+       sticky nav, not under them. */
+    .settings-content > section {
+      scroll-margin-top: 130px;
+
+      @media (min-width: ${theme.screens.md}) {
+        scroll-margin-top: 24px;
+      }
+    }
+
+    /* The extra credits field: its Save as tall as the small input beside
+       it, not the default large button. */
+    .builder-cap-field {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 14px;
+
+      > *:first-child {
+        flex: 1;
+        min-width: 0;
+      }
+
+      > *:last-child {
+        flex-shrink: 0;
+      }
+
+      .MuiButtonBase-root.MuiButton-root {
+        width: auto;
+        height: 40px;
+        padding: 0 16px;
+        font-size: ${theme.fonts.sm};
+        font-weight: 600;
+        border-radius: 8px;
+        text-transform: none;
+      }
+    }
   `}
 `;
 
