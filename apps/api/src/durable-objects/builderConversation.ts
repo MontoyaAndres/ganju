@@ -5,7 +5,7 @@ import { utils } from '@ganju/utils';
 import { db } from '@ganju/db';
 import type { Database } from '@ganju/db';
 
-import { BUILDER_SYSTEM_PROMPT } from '../controllers/builder/prompt';
+import { builderSystemPrompt } from '../controllers/builder/prompt';
 import {
   creditsUsedUp,
   resolveBuilderKey
@@ -273,7 +273,7 @@ export class BuilderConversationDO extends DurableObject<Bindings> {
           model: builderModel(this.env.BUILDER_MODEL),
           apiKey: key.apiKey,
           baseUrl: key.baseUrl,
-          system: BUILDER_SYSTEM_PROMPT,
+          system: builderSystemPrompt(builderModel(this.env.BUILDER_MODEL)),
           tools: BUILDER_TOOLS,
           messages,
           effort: 'high',

@@ -73,9 +73,9 @@ The Assistant tab runs on `claude-sonnet-5-5` through our own Anthropic key ([MO
 | Model calls | 10.7 |
 | Owner turns | 3.1 |
 
-These numbers are from Opus 5.5. Sonnet 5.5 costs half per token ($2/$10 per M, cache reads $0.10), so with the same steps a request costs about half the credits; remeasure with the eval.
+These numbers are from Opus 5.5. Sonnet 5.5 costs half per token ($2/$10 per M, cache reads $0.10), so with the same steps a request costs about half the credits. Measured on Sonnet 5.5 on 2026-12-19 (13 cases, 26 runs, `scripts/golden/builder-sonnet-5-5-server.json`): 11.5 credits avg, 24.7 max.
 
-Range by request: a new action with its table 29–42 credits (stock, orders, bookings, opening hours, a spreadsheet import), a change to an action about 20, a knowledge or menu change 12–18, a polite "that can't run on a schedule" 10–20, and answers that change nothing (a request it can't do, explaining a broken action) about 5–8. That is what the prompt's estimate to the owner is built on (25 to 50 for a new action, under 15 for knowledge or a small fix).
+Range by request: a new action with its table 29–42 credits (stock, orders, bookings, opening hours, a spreadsheet import), a change to an action about 20, a knowledge or menu change 12–18, a polite "that can't run on a schedule" 10–20, and answers that change nothing (a request it can't do, explaining a broken action) about 5–8. That is what the prompt's estimate to the owner is built on (on Sonnet 5.5: 15 to 35 for a new action, under 10 for knowledge or a small fix; on another model the prompt scales them by its price).
 
 **Caching carries it.** Across the 30 runs, 6.5M tokens were read from the cache against 824 uncached input tokens and 335k cache writes; output (188k tokens) was about half the cost. Without the stable cached prefix (a system prompt with nothing per project in it, and the tools), every one of the ~11 calls per request would pay full input price on the instructions and the SDK types again.
 

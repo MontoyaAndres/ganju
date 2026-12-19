@@ -30,6 +30,11 @@ export const builderModel = (configured?: string | null): BuilderModel =>
     ? (configured as BuilderModel)
     : DEFAULT_BUILDER_MODEL;
 
+// What a job costs on a model next to the default one: the credit estimates
+// the assistant quotes are measured on the default.
+export const creditScale = (model: BuilderModel) =>
+  PRICES[model].output / PRICES[DEFAULT_BUILDER_MODEL].output;
+
 export interface StepUsage {
   inputTokens: number;
   outputTokens: number;

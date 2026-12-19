@@ -185,9 +185,9 @@ que preguntaría un cliente. **Empezar de nuevo** lo limpia.
 ## Créditos
 
 El asistente se cobra en créditos; un crédito es $0,01 de costo de IA. Una
-acción nueva con sus tablas suele tomar de 30 a 60 créditos en total, y hasta
-unos 90 si además envía correos, revisa tu horario o maneja pagos; un cambio a
-una acción de 10 a 50, y conocimiento nuevo o un arreglo pequeño menos de 15.
+acción nueva con sus tablas suele tomar de 15 a 35 créditos en total, y hasta
+unos 50 si además envía correos, revisa tu horario o maneja pagos; un cambio a
+una acción de 5 a 25, y conocimiento nuevo o un arreglo pequeño menos de 10.
 Cada respuesta muestra lo que usó, y cada chat su total.
 
 Pro y Enterprise incluyen **1.000 créditos al mes**; la prueba de 7 días incluye
