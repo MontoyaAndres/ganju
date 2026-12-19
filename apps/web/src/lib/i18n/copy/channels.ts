@@ -471,8 +471,12 @@ const en = {
   toastHandlerFailed: 'Failed to update this chat',
   toastChannelConnected: 'Channel connected',
   instagramConnect: 'Connect with Instagram',
+  instagramTitle: 'Answer your Instagram messages',
   instagramHelp:
-    "Sign in with the business's Instagram account. Instagram asks you to allow Ganju to read and answer its messages.",
+    'The bot answers the direct messages your Instagram account gets, and your team can step in at any time.',
+  instagramStep1: "Sign in with the business's Instagram account.",
+  instagramStep2: 'Allow Ganju to read and answer its messages.',
+  instagramStep3: 'Instagram brings you back here, connected.',
   instagramRequirements:
     'The account must be Professional (Business or Creator). In the Instagram app, turn on Settings → Messages and story replies → Connected tools → Allow access to messages.',
   instagramCanceled: 'Instagram was not connected.',
@@ -486,8 +490,12 @@ const en = {
   instagramSubscribeFailed:
     "Instagram was connected, but Ganju couldn't subscribe to its messages. Connect it again.",
   messengerConnect: 'Connect with Facebook',
+  messengerTitle: "Answer your Page's messages",
   messengerHelp:
-    "Sign in with Facebook and pick the business's Page. Facebook asks you to allow Ganju to read and answer the Page's messages.",
+    'The bot answers the messages your Facebook Page gets on Messenger, and your team can step in at any time.',
+  messengerStep1: 'Sign in with Facebook.',
+  messengerStep2: "Pick the business's Page.",
+  messengerStep3: "Allow Ganju to read and answer the Page's messages.",
   messengerRequirements:
     'You must be an admin of the Page, or have a role on it that can manage messages.',
   messengerCanceled: 'Messenger was not connected.',
@@ -966,8 +974,12 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     toastHandlerFailed: 'No pudimos actualizar este chat',
     toastChannelConnected: 'Canal conectado',
     instagramConnect: 'Conectar con Instagram',
+    instagramTitle: 'Responde tus mensajes de Instagram',
     instagramHelp:
-      'Inicia sesión con la cuenta de Instagram del negocio. Instagram te pide permitir que Ganju lea y responda sus mensajes.',
+      'El bot responde los mensajes directos que recibe tu cuenta de Instagram, y tu equipo puede intervenir cuando quiera.',
+    instagramStep1: 'Inicia sesión con la cuenta de Instagram del negocio.',
+    instagramStep2: 'Permite que Ganju lea y responda sus mensajes.',
+    instagramStep3: 'Instagram te trae de vuelta aquí, ya conectado.',
     instagramRequirements:
       'La cuenta debe ser profesional (empresa o creador). En la app de Instagram, activa Configuración → Mensajes y respuestas a historias → Herramientas conectadas → Permitir acceso a los mensajes.',
     instagramCanceled: 'No se conectó Instagram.',
@@ -981,8 +993,13 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     instagramSubscribeFailed:
       'Instagram quedó conectado, pero Ganju no pudo suscribirse a sus mensajes. Conéctalo de nuevo.',
     messengerConnect: 'Conectar con Facebook',
+    messengerTitle: 'Responde los mensajes de tu página',
     messengerHelp:
-      'Inicia sesión con Facebook y elige la página del negocio. Facebook te pide permitir que Ganju lea y responda los mensajes de la página.',
+      'El bot responde los mensajes que recibe tu página de Facebook en Messenger, y tu equipo puede intervenir cuando quiera.',
+    messengerStep1: 'Inicia sesión con Facebook.',
+    messengerStep2: 'Elige la página del negocio.',
+    messengerStep3:
+      'Permite que Ganju lea y responda los mensajes de la página.',
     messengerRequirements:
       'Debes ser administrador de la página, o tener en ella un rol que pueda gestionar mensajes.',
     messengerCanceled: 'No se conectó Messenger.',

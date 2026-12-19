@@ -3,6 +3,8 @@
 // so a channel keeps only what was addressed to its own number and business
 // account; otherwise another channel's bot answers its messages.
 
+import { isWhatsappUserId } from './whatsappUserId';
+
 export interface WhatsappWebhookChange<V> {
   field?: string;
   value?: V;
@@ -39,6 +41,7 @@ export interface WhatsappEchoValue {
   message_echoes?: Array<{
     id?: string;
     to?: string;
+    to_user_id?: string;
     type?: string;
     text?: { body?: string };
     image?: { caption?: string };
@@ -49,11 +52,23 @@ export interface WhatsappEchoValue {
 
 export interface WhatsappEcho {
   id: string;
-  // The customer's wa_id: the conversation it belongs to.
+  // The customer's number, '' when Meta leaves it out.
   to: string;
+  // Their WhatsApp user id, when Meta sends it.
+  toUserId?: string;
   // What was written: the text, a caption, or the kind of file sent.
   text: string;
 }
+
+/**
+ * Who a message goes to. A customer with a WhatsApp username may reach us
+ * with only their business-scoped user id (like `CO.1234...`), which Meta
+ * takes as `recipient`; a phone number goes in `to`.
+ */
+export const whatsappRecipient = (
+  id: string
+): { to: string } | { recipient: string } =>
+  isWhatsappUserId(id) ? { recipient: id } : { to: id };
 
 /**
  * The ways one WhatsApp number can be written. Meta keeps the old mobile
@@ -94,8 +109,8 @@ const ECHO_SKIPPED = ['edit', 'revoke'];
  * this channel's number (`smb_message_echoes`, only sent for a number in
  * coexistence). Any kind counts, a voice note or a sticker as much as text,
  * since each means a person is answering. Edits and deletions are left out.
- * An echo without the customer's number can't be matched to a conversation
- * and is left out too.
+ * An echo naming no customer can't be matched to a conversation and is left
+ * out too.
  */
 export const whatsappEchoes = (
   payload: WhatsappWebhookEnvelope<WhatsappEchoValue>,
@@ -110,7 +125,9 @@ export const whatsappEchoes = (
     })
     .flatMap(change => change.value?.message_echoes ?? [])
     .flatMap(echo => {
-      if (!echo.id || !echo.to || !echo.type) return [];
+      const to = echo.to || '';
+      const toUserId = echo.to_user_id || '';
+      if (!echo.id || (!to && !toUserId) || !echo.type) return [];
       if (ECHO_SKIPPED.includes(echo.type)) return [];
       const captioned = ECHO_CAPTIONED.find(kind => kind === echo.type);
       const text =
@@ -119,7 +136,14 @@ export const whatsappEchoes = (
           : captioned
             ? echo[captioned]?.caption?.trim()
             : null;
-      return [{ id: echo.id, to: echo.to, text: text || `[${echo.type}]` }];
+      return [
+        {
+          id: echo.id,
+          to,
+          ...(toUserId ? { toUserId } : {}),
+          text: text || `[${echo.type}]`
+        }
+      ];
     });
 
 /**

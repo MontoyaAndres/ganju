@@ -53,23 +53,40 @@ export const MessengerConnect = ({
     }
   };
 
+  const button = (
+    <UI.Button
+      variant="contained"
+      size={channelId ? 'small' : undefined}
+      fullWidth={!channelId}
+      disabled={disabled || busy}
+      onClick={start}
+    >
+      <span className="button-text">
+        {busy ? t('connecting') : t('messengerConnect')}
+      </span>
+    </UI.Button>
+  );
+  if (channelId) return button;
+
   return (
-    <>
-      {!channelId && <p className="panel-toggle-hint">{t('messengerHelp')}</p>}
-      <UI.Button
-        variant="contained"
-        size="small"
-        disabled={disabled || busy}
-        onClick={start}
-      >
-        <span className="button-text">
-          {busy ? t('connecting') : t('messengerConnect')}
+    <div className="meta-signup">
+      <div className="meta-signup-head">
+        <span className="meta-signup-icon messenger">
+          <UI.Icons.Messenger width={22} height={22} />
         </span>
-      </UI.Button>
-      {!channelId && (
-        <p className="panel-toggle-hint">{t('messengerRequirements')}</p>
-      )}
-    </>
+        <div>
+          <p className="meta-signup-title">{t('messengerTitle')}</p>
+          <p className="meta-signup-text">{t('messengerHelp')}</p>
+        </div>
+      </div>
+      <ol className="meta-signup-steps">
+        <li>{t('messengerStep1')}</li>
+        <li>{t('messengerStep2')}</li>
+        <li>{t('messengerStep3')}</li>
+      </ol>
+      {button}
+      <p className="meta-signup-note">{t('messengerRequirements')}</p>
+    </div>
   );
 };
 

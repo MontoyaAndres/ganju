@@ -497,9 +497,11 @@ import {
   whatsappMessageChange,
   whatsappAccountChanges,
   whatsappEchoes,
-  whatsappIdVariants
+  whatsappIdVariants,
+  whatsappRecipient
 } from './whatsappWebhook';
 import type { WhatsappEcho } from './whatsappWebhook';
+import { isWhatsappUserId, whatsappLeadingDigits } from './whatsappUserId';
 import {
   HANDBACK_AFTER_HOURS_DEFAULT,
   HANDBACK_AFTER_HOURS_MAX,
@@ -609,6 +611,9 @@ export const utils = {
   whatsappAccountChanges,
   whatsappEchoes,
   whatsappIdVariants,
+  whatsappRecipient,
+  isWhatsappUserId,
+  whatsappLeadingDigits,
   HANDBACK_AFTER_HOURS_DEFAULT,
   HANDBACK_AFTER_HOURS_MAX,
   HANDBACK_KEYWORD_DEFAULT,

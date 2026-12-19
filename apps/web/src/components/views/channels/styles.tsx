@@ -543,6 +543,16 @@ export const Wrapper = styled.div<IProps>`
             font-size: 22px;
             color: #1a8d4b;
             background-color: #25d36614;
+
+            &.instagram {
+              color: #c13584;
+              background-color: #e1306c14;
+            }
+
+            &.messenger {
+              color: #0866ff;
+              background-color: #0866ff14;
+            }
           }
 
           .meta-signup-title {

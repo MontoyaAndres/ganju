@@ -254,7 +254,10 @@ export const resolveTeamNumbers = (config: unknown): string[] => {
  */
 export const isTeamNumber = (config: unknown, variants: string[]): boolean => {
   const team = resolveTeamNumbers(config);
-  return variants.some(id => team.includes(id.replace(/\D/g, '')));
+  return variants.some(
+    // A WhatsApp user id's digits are no number.
+    id => !/[a-z]/i.test(id) && team.includes(id.replace(/\D/g, ''))
+  );
 };
 
 export const TEAM_MEMBER_PROMPT =

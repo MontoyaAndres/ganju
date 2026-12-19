@@ -3,6 +3,9 @@
 // estimate what a broadcast will cost the owner's WhatsApp account: Meta
 // bills it, Ganju never does. Rates change only on the 1st of a quarter;
 // update this with each new card. Service equals utility on every market.
+
+import { whatsappLeadingDigits } from './whatsappUserId';
+
 export const WHATSAPP_RATE_CARD_DATE = '2026-10-01';
 
 // [marketing, utility (= service)]
@@ -128,7 +131,7 @@ const MARKETS: Record<string, string> = {
 
 /** The rate card's market for a WhatsApp id (digits, country code first). */
 export const whatsappMarket = (waId: string): string => {
-  const digits = waId.replace(/\D/g, '');
+  const digits = whatsappLeadingDigits(waId);
   for (let length = 4; length >= 1; length--) {
     const market = MARKETS[digits.slice(0, length)];
     if (market) return market;

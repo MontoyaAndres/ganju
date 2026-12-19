@@ -64,7 +64,10 @@ export interface WhatsappBotInfo {
 // Inbound webhook payload (Cloud API). Status receipts arrive under
 // `value.statuses`: only a failed one is kept, as an error.
 interface WhatsappInboundMessage {
-  from: string;
+  // Left out for a customer with a username who hasn't shared their number;
+  // from_user_id is always there.
+  from?: string;
+  from_user_id?: string;
   id: string;
   timestamp?: string;
   type: string;
@@ -89,10 +92,18 @@ interface WhatsappInboundMessage {
   button?: { payload?: string; text?: string };
 }
 
+// Whether a message is of a kind that can carry text at all.
+const inboundKind = (message: WhatsappInboundMessage): boolean =>
+  ['text', 'button', 'interactive'].includes(message.type);
+
 // What an inbound message says, as text: a typed message's body, or the answer
 // a confirmation button stands for when it was tapped by the participant it
 // was put to. Anything else — media, other interactive types — is null.
-const inboundText = (message: WhatsappInboundMessage): string | null => {
+const inboundText = (
+  message: WhatsappInboundMessage,
+  // Every id the sender goes by: the button was made out to one of them.
+  senderIds: string[]
+): string | null => {
   if (message.type === 'text') return message.text?.body || null;
   // Read as if typed: the stop button's text opts out like "STOP".
   if (message.type === 'button') return message.button?.text || null;
@@ -103,7 +114,7 @@ const inboundText = (message: WhatsappInboundMessage): string | null => {
     const button = utils.parseConfirmationButton(
       message.interactive.button_reply?.id || ''
     );
-    if (button && button.externalParticipantId === message.from) {
+    if (button && senderIds.includes(button.externalParticipantId)) {
       return button.text;
     }
   }
@@ -146,12 +157,17 @@ interface WhatsappWebhookValue {
   new_category?: string;
   messaging_product?: string;
   metadata?: { display_phone_number?: string; phone_number_id?: string };
-  contacts?: Array<{ profile?: { name?: string }; wa_id?: string }>;
+  contacts?: Array<{
+    profile?: { name?: string; username?: string };
+    wa_id?: string;
+    user_id?: string;
+  }>;
   messages?: WhatsappInboundMessage[];
   statuses?: WhatsappStatus[];
   // A customer stopping or resuming marketing messages in WhatsApp itself.
   user_preferences?: Array<{
     wa_id?: string;
+    user_id?: string;
     category?: string;
     value?: string;
   }>;
@@ -160,6 +176,8 @@ interface WhatsappWebhookValue {
 interface WhatsappStatus {
   id?: string;
   status?: string;
+  recipient_id?: string;
+  recipient_user_id?: string;
   errors?: Array<{
     code?: number;
     title?: string;
@@ -304,26 +322,39 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
     .filter(
       pref =>
         pref.category === 'marketing_messages' &&
-        !!pref.wa_id &&
+        !!(pref.wa_id || pref.user_id) &&
         (pref.value === 'stop' || pref.value === 'resume')
     );
   for (const pref of preferences) {
     c.executionCtx.waitUntil(
-      db.channels
-        .setMarketingOptOut(db.create(c), {
+      (async () => {
+        const executor = db.create(c);
+        // Their chat may be filed under the id this event leaves out.
+        const filed = await db.channels.resolveWhatsappCustomerId(executor, {
           channelId: channelRow.id,
-          externalUserIds: utils.whatsappIdVariants(pref.wa_id!),
+          number: pref.wa_id,
+          userId: pref.user_id
+        });
+        await db.channels.setMarketingOptOut(executor, {
+          channelId: channelRow.id,
+          externalUserIds: [
+            ...new Set([
+              ...(pref.wa_id ? utils.whatsappIdVariants(pref.wa_id) : []),
+              ...(pref.user_id ? [pref.user_id] : []),
+              filed
+            ])
+          ],
           optedOut: pref.value === 'stop'
+        });
+      })().catch(err =>
+        dbUtils.handleError(c, err, {
+          service: utils.constants.SERVICE_NAME_API,
+          metadata: {
+            source: 'whatsapp-user-preferences',
+            channelId: channelRow.id
+          }
         })
-        .catch(err =>
-          dbUtils.handleError(c, err, {
-            service: utils.constants.SERVICE_NAME_API,
-            metadata: {
-              source: 'whatsapp-user-preferences',
-              channelId: channelRow.id
-            }
-          })
-        )
+      )
     );
   }
 
@@ -356,6 +387,33 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
           }
         }
       )
+    );
+  }
+
+  // A delivery receipt names the customer by number and user id together.
+  const delivered = (payload.entry ?? [])
+    .flatMap(entry => entry.changes ?? [])
+    .filter(change => {
+      const to = change.value?.metadata?.phone_number_id;
+      return !to || to === credentials.phoneNumberId;
+    })
+    .flatMap(change => change.value?.statuses ?? [])
+    .filter(
+      status =>
+        status.status === 'delivered' &&
+        !!status.recipient_id &&
+        !!status.recipient_user_id &&
+        /^\d+$/.test(status.recipient_id)
+    );
+  for (const status of delivered) {
+    c.executionCtx.waitUntil(
+      db.channels
+        .rememberWhatsappUserId(db.create(c), {
+          channelId: channelRow.id,
+          number: status.recipient_id!,
+          userId: status.recipient_user_id!
+        })
+        .catch(err => console.error('whatsapp-user-id-failed', err))
     );
   }
 
@@ -428,8 +486,24 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
   const sent = message ? inboundFile(message) : null;
   const file =
     sent && utils.resolveReadFilesEnabled(channelRow.config) ? sent : null;
-  const text = message ? inboundText(message) || file?.caption || null : null;
-  if (!message || (!text && !voice && !file)) {
+  // Meta leaves the number out for a customer with a username who hides it,
+  // and sends their user id every time.
+  const number = message?.from || '';
+  const userId = message?.from_user_id || '';
+  const replyTo = number || userId;
+  if (!message || !replyTo || (!voice && !file && !inboundKind(message))) {
+    return c.json({ ok: true });
+  }
+  const from = await db.channels.resolveWhatsappCustomerId(dbInstance, {
+    channelId: channelRow.id,
+    number,
+    userId
+  });
+  const text =
+    inboundText(message, [number, userId, from].filter(Boolean)) ||
+    file?.caption ||
+    null;
+  if (!text && !voice && !file) {
     return c.json({ ok: true });
   }
 
@@ -445,7 +519,8 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
   }
 
   const contact = value?.contacts?.[0];
-  const displayName = contact?.profile?.name || `user-${message.from}`;
+  const username = contact?.profile?.username || '';
+  const displayName = contact?.profile?.name || username || `user-${from}`;
 
   // Hand the message on after acking, so Meta doesn't time out and resend
   // (which would duplicate the work). This only classifies and buffers it —
@@ -453,7 +528,13 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
   // the Slack path.
   c.executionCtx.waitUntil(
     processWhatsappMessage(c, channelRow, credentials, {
-      from: message.from,
+      from,
+      replyTo,
+      identity: {
+        ...(username ? { username } : {}),
+        ...(userId && userId !== from ? { whatsappUserId: userId } : {}),
+        ...(number && number !== from ? { whatsappNumber: number } : {})
+      },
       messageId: message.id,
       text: text || '',
       voice,
@@ -467,7 +548,7 @@ export const handleWhatsappWebhook = async (c: Context<AppEnv>) => {
           source: 'channel-runner',
           platform: utils.constants.CHANNEL_PLATFORM_WHATSAPP,
           channelId: channelRow.id,
-          from: message.from,
+          from,
           messageId: message.id
         }
       })
@@ -537,10 +618,15 @@ const recordTeamEchoes = async (
 ): Promise<void> => {
   const dbInstance = db.create(c);
   for (const echo of echoes) {
+    const to = await db.channels.resolveWhatsappCustomerId(dbInstance, {
+      channelId: channelRow.id,
+      number: echo.to,
+      userId: echo.toUserId
+    });
     await db.channels.recordTeamMessage(dbInstance, {
       channel: channelRow,
-      externalConversationId: echo.to,
-      title: `DM · ${echo.to}`,
+      externalConversationId: to,
+      title: `DM · ${to}`,
       externalMessageId: echo.id,
       text: echo.text
     });
@@ -598,7 +684,11 @@ const isPersonHandling = async (
 };
 
 interface IncomingWhatsappMessage {
+  // The id the customer's chat is kept under.
   from: string;
+  // The id this message came with, which Meta is sure to deliver to.
+  replyTo: string;
+  identity: Record<string, string>;
   messageId: string;
   text: string;
   voice: BufferedVoiceNote | null;
@@ -642,7 +732,7 @@ const processWhatsappMessage = async (
       c,
       channelRow.id,
       credentials,
-      message.from,
+      message.replyTo,
       message.messageId,
       replyText
     );
@@ -664,9 +754,10 @@ const processWhatsappMessage = async (
     conversationScope: utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE,
     externalParticipantId: message.from,
     participantDisplayName: message.displayName,
-    participantMetadata: null,
+    participantMetadata:
+      Object.keys(message.identity).length > 0 ? message.identity : null,
     // Quote the burst's newest message on the reply.
-    delivery: { to: message.from, replyToMessageId: message.messageId }
+    delivery: { to: message.replyTo, replyToMessageId: message.messageId }
   };
 
   // A command is answered immediately and takes any pending text with it;
@@ -938,7 +1029,7 @@ const sendWhatsappMessage = async (
       ? {
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
-          to,
+          ...utils.whatsappRecipient(to),
           type: 'interactive',
           interactive: {
             type: 'button',
@@ -966,7 +1057,7 @@ const sendWhatsappMessage = async (
       : {
           messaging_product: 'whatsapp',
           recipient_type: 'individual',
-          to,
+          ...utils.whatsappRecipient(to),
           type: 'text',
           text: { body: chunks[i], preview_url: false }
         };
@@ -1117,7 +1208,7 @@ const createWhatsappNotifier = (
     await postWhatsapp(credentials, {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to,
+      ...utils.whatsappRecipient(to),
       type: 'text',
       text: { body: `_${message}_`, preview_url: false }
     }).catch(() => undefined);

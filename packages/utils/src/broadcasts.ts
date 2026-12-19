@@ -10,6 +10,7 @@ import {
 } from './dataSchedules';
 import type { DataScheduleClock } from './dataSchedules';
 import { DataError } from './dataTypes';
+import { isWhatsappUserId } from './whatsappUserId';
 
 export const BROADCAST_MAX_RUNS_PER_DAY = 5;
 export const BROADCAST_MAX_REPEATING = 5;
@@ -368,6 +369,7 @@ const NANP_NOT_US = new Set([
 
 /** A WhatsApp id (digits, country code first) on a US number. */
 export const isUsWhatsappNumber = (waId: string): boolean => {
+  if (isWhatsappUserId(waId)) return waId.startsWith('US.');
   const digits = waId.replace(/\D/g, '');
   return (
     digits.length === 11 &&

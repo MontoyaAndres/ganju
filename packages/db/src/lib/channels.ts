@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, lt, or, sql } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
 
 import * as schema from './schema';
@@ -214,7 +214,7 @@ const sendText = async (
       lastId = await postWhatsapp(credentials, {
         messaging_product: 'whatsapp',
         recipient_type: 'individual',
-        to: chatId,
+        ...utils.whatsappRecipient(chatId),
         type: 'text',
         text: { body: piece, preview_url: false }
       });
@@ -671,6 +671,82 @@ export const lockConversation = async (
   await tx.execute(
     sql`select pg_advisory_xact_lock(hashtext(${`conversation:${channelId}:${key}`}))`
   );
+};
+
+/**
+ * The id a WhatsApp customer's chat is kept under. Meta names a customer by
+ * their number, by a user id, or both, and which ones it sends changes when
+ * they hide or share the number: the chat they already have is found by
+ * either, so it doesn't split in two. A new customer goes by their number
+ * when there is one.
+ */
+export const resolveWhatsappCustomerId = async (
+  executor: DbExecutor,
+  input: { channelId: string; number?: string | null; userId?: string | null }
+): Promise<string> => {
+  const number = input.number || '';
+  const userId = input.userId || '';
+  if (!number && !userId) return '';
+  const conversation = schema.channelConversation;
+  const numbers = number ? utils.whatsappIdVariants(number) : [];
+  const chats = await executor
+    .select({ id: conversation.externalConversationId })
+    .from(conversation)
+    .where(
+      and(
+        eq(conversation.channelId, input.channelId),
+        inArray(conversation.externalConversationId, [
+          ...numbers,
+          ...(userId ? [userId] : [])
+        ])
+      )
+    );
+  if (chats.some(chat => numbers.includes(chat.id))) return number;
+  if (chats.length > 0) return userId;
+  // No chat under an id Meta sent: one filed under their other id, which
+  // an earlier message carried.
+  const participant = schema.channelParticipant;
+  const [known] = await executor
+    .select({ id: participant.externalUserId })
+    .from(participant)
+    .where(
+      and(
+        eq(participant.channelId, input.channelId),
+        or(
+          userId
+            ? sql`${participant.metadata}->>'whatsappUserId' = ${userId}`
+            : undefined,
+          number
+            ? inArray(sql`${participant.metadata}->>'whatsappNumber'`, numbers)
+            : undefined
+        )
+      )
+    )
+    .limit(1);
+  return known?.id ?? (number || userId);
+};
+
+/**
+ * Keeps the user id Meta sent beside a customer's number on a receipt, so a
+ * later message carrying only the user id finds their chat.
+ */
+export const rememberWhatsappUserId = async (
+  executor: DbExecutor,
+  input: { channelId: string; number: string; userId: string }
+): Promise<void> => {
+  const table = schema.channelParticipant;
+  await executor
+    .update(table)
+    .set({
+      metadata: sql`(coalesce(${table.metadata}::jsonb, '{}'::jsonb) || ${JSON.stringify({ whatsappUserId: input.userId })}::jsonb)::json`
+    })
+    .where(
+      and(
+        eq(table.channelId, input.channelId),
+        inArray(table.externalUserId, utils.whatsappIdVariants(input.number)),
+        sql`${table.metadata}->>'whatsappUserId' is distinct from ${input.userId}`
+      )
+    );
 };
 
 /**
@@ -1328,7 +1404,7 @@ const sendMedia = async (
     id = await postWhatsapp(credentials, {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to: chatId,
+      ...utils.whatsappRecipient(chatId),
       type: media.kind,
       [media.kind]: media.object
     });
@@ -1678,7 +1754,7 @@ export const sendToParticipant = async (
       postWhatsapp(credentials, {
         messaging_product: 'whatsapp',
         recipient_type: 'individual',
-        to: chatId,
+        ...utils.whatsappRecipient(chatId),
         type: 'template',
         template: {
           name: template.name,
@@ -1912,7 +1988,7 @@ export const sendHandoffAlert = async (
     postWhatsapp(credentials, {
       messaging_product: 'whatsapp',
       recipient_type: 'individual',
-      to: input.to,
+      ...utils.whatsappRecipient(input.to),
       type: 'template',
       template: {
         name: utils.HANDOFF_ALERT_TEMPLATE_NAME,

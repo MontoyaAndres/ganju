@@ -3,6 +3,8 @@
 // participant's next message is a plain yes. These are the pieces of that rule
 // that aren't the runner's own bookkeeping.
 
+import { whatsappLeadingDigits } from './whatsappUserId';
+
 // A call waiting on the participant's answer, stored on the conversation. The
 // exact calls the model made are kept, so what runs after a yes is what the
 // question described — the model never gets to re-derive the arguments.
@@ -157,7 +159,7 @@ const CALLING_CODE_LANGUAGE: Record<string, string> = {
 };
 
 export const languageFromPhoneNumber = (phone: string): string | null => {
-  const digits = phone.replace(/\D/g, '');
+  const digits = whatsappLeadingDigits(phone);
   for (let length = 4; length >= 2; length--) {
     const language = CALLING_CODE_LANGUAGE[digits.slice(0, length)];
     if (language) return language;

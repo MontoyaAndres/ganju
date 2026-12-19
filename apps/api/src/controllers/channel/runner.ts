@@ -359,16 +359,6 @@ const runTurn = async (
   const participantDailyLimit = utils.resolveParticipantDailyLimit(
     channelRow.config
   );
-  // A member of the business's team writing from their own WhatsApp.
-  const teamMember =
-    channelRow.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP &&
-    options.conversationScope ===
-      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE &&
-    utils.isTeamNumber(
-      channelRow.config,
-      utils.whatsappIdVariants(options.externalParticipantId)
-    );
-
   // Everything below is independent once the FK chain is resolved, so fan the
   // reads out: the turn pays one round-trip of front-matter latency instead of
   // six sequential ones, all before the (dominant) model loop even starts.
@@ -443,6 +433,22 @@ const runTurn = async (
           options.externalParticipantId
         )
   ]);
+
+  // A member of the business's team writing from their own WhatsApp.
+  const knownNumber = (
+    participant.metadata as { whatsappNumber?: unknown } | null
+  )?.whatsappNumber;
+  const teamMember =
+    channelRow.platform === utils.constants.CHANNEL_PLATFORM_WHATSAPP &&
+    options.conversationScope ===
+      utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE &&
+    utils.isTeamNumber(channelRow.config, [
+      ...utils.whatsappIdVariants(options.externalParticipantId),
+      // Their number, when the chat is filed under their user id.
+      ...(typeof knownNumber === 'string'
+        ? utils.whatsappIdVariants(knownNumber)
+        : [])
+    ]);
 
   const llmRow = llmConfig.row;
   const apiKeyPlain = llmConfig.apiKey;
@@ -2539,13 +2545,30 @@ const upsertParticipant = async (
     const handle =
       typeof metadata?.username === 'string' ? metadata.username.trim() : '';
     const freshHandle = handle && handle !== known.username ? handle : null;
-    if (!freshName && !freshHandle) return existing;
+    // The other id WhatsApp knows this customer by, so a message carrying
+    // only that one still finds them.
+    const freshIds = Object.fromEntries(
+      (['whatsappUserId', 'whatsappNumber'] as const).flatMap(key => {
+        const value = metadata?.[key];
+        return typeof value === 'string' && value && value !== known[key]
+          ? [[key, value]]
+          : [];
+      })
+    );
+    const idsChanged = Object.keys(freshIds).length > 0;
+    if (!freshName && !freshHandle && !idsChanged) return existing;
     const [updated] = await dbInstance
       .update(db.schema.channelParticipant)
       .set({
         ...(freshName ? { displayName: freshName } : {}),
-        ...(freshHandle
-          ? { metadata: { ...known, username: freshHandle } }
+        ...(freshHandle || idsChanged
+          ? {
+              metadata: {
+                ...known,
+                ...(freshHandle ? { username: freshHandle } : {}),
+                ...freshIds
+              }
+            }
           : {})
       })
       .where(eq(db.schema.channelParticipant.id, existing.id))

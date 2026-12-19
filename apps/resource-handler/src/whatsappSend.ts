@@ -81,7 +81,8 @@ export const sendBlobToWhatsapp = async (
   const payload: Record<string, unknown> = {
     messaging_product: 'whatsapp',
     recipient_type: 'individual',
-    to: meta.to,
+    // A customer known only by their WhatsApp user id goes in `recipient`.
+    ...(/^\d+$/.test(meta.to) ? { to: meta.to } : { recipient: meta.to }),
     type,
     [type]: mediaObject
   };

@@ -11,8 +11,8 @@
 export interface WhatsappSendRequest {
   accessToken: string;
   phoneNumberId: string;
-  // The recipient's WhatsApp id (their phone number in international format,
-  // digits only) — the inbound message's `from` / contact `wa_id`.
+  // The recipient: their phone number in international format, digits only,
+  // or their WhatsApp user id when Meta didn't share the number.
   to: string;
   // Quote the user's message so the file reads as a reply (context.message_id).
   replyToMessageId?: string;
