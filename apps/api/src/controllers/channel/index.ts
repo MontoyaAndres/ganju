@@ -34,6 +34,7 @@ import {
   handleWhatsappDebouncedBatch,
   getWhatsappBotInfo
 } from './whatsapp';
+import { unsubscribeWhatsappAccount } from './whatsappDisconnect';
 
 import type { TelegramBotInfo } from './telegram';
 import type { SlackBotInfo } from './slack';
@@ -776,7 +777,7 @@ const remove = async (c: Context<AppEnv>) => {
 
   const dbInstance = db.create(c);
 
-  const removedPlatform = await dbInstance.transaction(async tx => {
+  const removed = await dbInstance.transaction(async tx => {
     const [channelRow] = await tx
       .select()
       .from(db.schema.channel)
@@ -796,8 +797,9 @@ const remove = async (c: Context<AppEnv>) => {
       })
       .where(eq(db.schema.artifact.id, channelRow.artifactId));
 
-    return channelRow.platform;
+    return channelRow;
   });
+  const removedPlatform = removed.platform;
 
   // Its messages went with it; so do the files customers sent on them.
   c.executionCtx.waitUntil(
@@ -816,6 +818,32 @@ const remove = async (c: Context<AppEnv>) => {
       })
     )
   );
+
+  if (removedPlatform === utils.constants.CHANNEL_PLATFORM_WHATSAPP) {
+    c.executionCtx.waitUntil(
+      Promise.resolve()
+        .then(() =>
+          unsubscribeWhatsappAccount(
+            JSON.parse(
+              utils.decryptString(
+                removed.credentials,
+                utils.getCredentialEncryptionKey(c)
+              )
+            ),
+            removed.id
+          )
+        )
+        .catch(error =>
+          dbUtils.handleError(c, error, {
+            service: utils.constants.SERVICE_NAME_API,
+            metadata: {
+              source: 'whatsapp-unsubscribe',
+              channelId: currentValues.channelId
+            }
+          })
+        )
+    );
+  }
 
   // Tear down the persistent Gateway connection for a removed Discord channel.
   if (removedPlatform === utils.constants.CHANNEL_PLATFORM_DISCORD) {
