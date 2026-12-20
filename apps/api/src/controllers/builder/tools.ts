@@ -476,7 +476,13 @@ const channelsToConnect = (ctx: BuilderToolContext): string[] => {
     keys.every(key => !!utils.getEnv({ env: ctx.env }, key));
   return [
     'WhatsApp',
-    ...(has('INSTAGRAM_APP_ID', 'INSTAGRAM_APP_SECRET') ? ['Instagram'] : []),
+    ...(has(
+      'INSTAGRAM_APP_ID',
+      'INSTAGRAM_APP_SECRET',
+      'INSTAGRAM_LOGIN_CONFIG_ID'
+    )
+      ? ['Instagram']
+      : []),
     ...(has('MESSENGER_APP_ID', 'MESSENGER_APP_SECRET') ? ['Messenger'] : []),
     'Telegram',
     'Slack',

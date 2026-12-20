@@ -137,8 +137,6 @@ const sweepRevoked = async (
   }
 };
 
-const INSTAGRAM_GRAPH = `${utils.constants.INSTAGRAM_GRAPH_BASE}/${utils.constants.INSTAGRAM_API_VERSION}`;
-
 const INSTAGRAM_REVOKED: ChannelProblemFound = {
   kind: 'token',
   text: "Instagram: Ganju's access to this account was removed, so the bot can't read or answer its messages. Connect the account again with Connect with Instagram."
@@ -163,7 +161,7 @@ interface ChatSweep {
 
 const INSTAGRAM_SWEEP: ChatSweep = {
   platform: utils.constants.CHANNEL_PLATFORM_INSTAGRAM,
-  whoAmI: `${INSTAGRAM_GRAPH}/me?fields=user_id`,
+  whoAmI: `${utils.constants.FACEBOOK_GRAPH_BASE}/${utils.constants.INSTAGRAM_API_VERSION}/me?fields=id`,
   problem: INSTAGRAM_REVOKED,
   source: 'instagram-callback-sweep'
 };
@@ -266,36 +264,8 @@ const sweepChatRevoked = async (
   }
 };
 
-const INSTAGRAM_SECRETS = ['INSTAGRAM_APP_SECRET', 'META_APP_SECRET'] as const;
-
-const instagramDeauthorize = async (c: Context<AppEnv>) => {
-  const request = await readRequest(c, [...INSTAGRAM_SECRETS]);
-  if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
-  console.log('instagram-deauthorize-signed-with', request.name);
-  c.executionCtx.waitUntil(
-    sweepChatRevoked(c, INSTAGRAM_SWEEP, { removeToken: false })
-  );
-  return c.json({ ok: true });
-};
-
-const instagramDataDeletion = async (c: Context<AppEnv>) => {
-  const request = await readRequest(c, [...INSTAGRAM_SECRETS]);
-  if (!request) return c.json({ error: 'Invalid signed_request' }, 400);
-  console.log('instagram-data-deletion-signed-with', request.name);
-  const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
-  if (!apiUrl) throw new Error('Missing env: NEXT_PUBLIC_API_URL');
-  c.executionCtx.waitUntil(
-    sweepChatRevoked(c, INSTAGRAM_SWEEP, { removeToken: true })
-  );
-  const code = utils.generateRandomToken(16);
-  return c.json({
-    url: `${apiUrl}/meta/data-deletion/${code}`,
-    confirmation_code: code
-  });
-};
-
-// Ganju's Meta app runs WhatsApp and Messenger; a separate Messenger app
-// (a test one) only its Pages.
+// Ganju's Meta app runs WhatsApp, Instagram and Messenger; a separate app
+// (a test one) only the last two.
 const sweepFor = (
   c: Context<AppEnv>,
   name: string,
@@ -303,10 +273,15 @@ const sweepFor = (
 ) =>
   Promise.all([
     name === 'META_APP_SECRET' ? sweepRevoked(c, options) : null,
+    sweepChatRevoked(c, INSTAGRAM_SWEEP, options),
     sweepChatRevoked(c, MESSENGER_SWEEP, options)
   ]);
 
-const APP_SECRETS = ['META_APP_SECRET', 'MESSENGER_APP_SECRET'] as const;
+const APP_SECRETS = [
+  'META_APP_SECRET',
+  'INSTAGRAM_APP_SECRET',
+  'MESSENGER_APP_SECRET'
+] as const;
 
 const deauthorize = async (c: Context<AppEnv>) => {
   const request = await readRequest(c, [...APP_SECRETS]);
@@ -357,7 +332,5 @@ const dataDeletionStatus = (c: Context<AppEnv>) => {
 export const MetaCallbackController = {
   deauthorize,
   dataDeletion,
-  dataDeletionStatus,
-  instagramDeauthorize,
-  instagramDataDeletion
+  dataDeletionStatus
 };

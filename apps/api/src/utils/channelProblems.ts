@@ -33,7 +33,7 @@ const FIXES: Record<ChannelProblemKind, string> = {
 // the way back is signing in again.
 const SIGN_IN_FIXES: Record<string, string> = {
   [utils.constants.CHANNEL_PLATFORM_INSTAGRAM]:
-    'Open the channel in Ganju, press Connect with Instagram and sign in with the same account.',
+    'Open the channel in Ganju, press Connect with Instagram and select the same account.',
   [utils.constants.CHANNEL_PLATFORM_MESSENGER]:
     'Open the channel in Ganju, press Connect with Facebook and allow the same Page.'
 };

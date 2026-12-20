@@ -474,17 +474,23 @@ const en = {
   instagramTitle: 'Answer your Instagram messages',
   instagramHelp:
     'The bot answers the direct messages your Instagram account gets, and your team can step in at any time.',
-  instagramStep1: "Sign in with the business's Instagram account.",
-  instagramStep2: 'Allow Ganju to read and answer its messages.',
-  instagramStep3: 'Instagram brings you back here, connected.',
+  instagramStep1:
+    "In Meta's window, sign in with the business's Instagram or with Facebook.",
+  instagramStep2: 'Pick your business portfolio and the Instagram account.',
+  instagramStep3: 'Allow Ganju to read and answer its messages.',
   instagramRequirements:
-    'The account must be Professional (Business or Creator). In the Instagram app, turn on Settings → Messages and story replies → Connected tools → Allow access to messages.',
+    'The account must be Professional (Business or Creator). In the Instagram phone app, turn on Settings → Messages and story replies → Message controls → Connected tools → Allow access to messages.',
   instagramCanceled: 'Instagram was not connected.',
   instagramFailed: "Instagram couldn't be connected. Try again.",
   instagramConflict:
     'That Instagram account is already connected to another project. Remove it there first.',
   instagramOtherAccount:
-    "You signed in with another Instagram account, so nothing changed. Sign in with this channel's account.",
+    "Meta didn't share this channel's account, so nothing changed. Sign in again and select that account.",
+  instagramNoAccounts:
+    "Meta didn't share any Instagram account. Sign in again and select the business's account.",
+  instagramPickTitle: 'Which account does the bot answer?',
+  instagramPickHint:
+    'Your business shared several Instagram accounts. Pick the one the bot answers for.',
   instagramLimit:
     "Your plan's channels are all in use. Remove one or change your plan to connect Instagram.",
   instagramSubscribeFailed:
@@ -977,17 +983,23 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     instagramTitle: 'Responde tus mensajes de Instagram',
     instagramHelp:
       'El bot responde los mensajes directos que recibe tu cuenta de Instagram, y tu equipo puede intervenir cuando quiera.',
-    instagramStep1: 'Inicia sesión con la cuenta de Instagram del negocio.',
-    instagramStep2: 'Permite que Ganju lea y responda sus mensajes.',
-    instagramStep3: 'Instagram te trae de vuelta aquí, ya conectado.',
+    instagramStep1:
+      'En la ventana de Meta, inicia sesión con el Instagram del negocio o con Facebook.',
+    instagramStep2: 'Elige tu portafolio comercial y la cuenta de Instagram.',
+    instagramStep3: 'Permite que Ganju lea y responda sus mensajes.',
     instagramRequirements:
-      'La cuenta debe ser profesional (empresa o creador). En la app de Instagram, activa Configuración → Mensajes y respuestas a historias → Herramientas conectadas → Permitir acceso a los mensajes.',
+      'La cuenta debe ser profesional (empresa o creador). En la app de Instagram del celular, activa Configuración → Mensajes y respuestas a historias → Controles de mensajes → Herramientas conectadas → Permitir acceso a los mensajes.',
     instagramCanceled: 'No se conectó Instagram.',
     instagramFailed: 'No se pudo conectar Instagram. Inténtalo de nuevo.',
     instagramConflict:
       'Esa cuenta de Instagram ya está conectada a otro proyecto. Quítala allá primero.',
     instagramOtherAccount:
-      'Iniciaste sesión con otra cuenta de Instagram, así que no se cambió nada. Entra con la cuenta de este canal.',
+      'Meta no compartió la cuenta de este canal, así que no se cambió nada. Inicia sesión de nuevo y selecciona esa cuenta.',
+    instagramNoAccounts:
+      'Meta no compartió ninguna cuenta de Instagram. Inicia sesión de nuevo y selecciona la cuenta del negocio.',
+    instagramPickTitle: '¿Qué cuenta atiende el bot?',
+    instagramPickHint:
+      'Tu negocio compartió varias cuentas de Instagram. Elige la que atiende el bot.',
     instagramLimit:
       'Ya usaste todos los canales de tu plan. Quita uno o cambia de plan para conectar Instagram.',
     instagramSubscribeFailed:

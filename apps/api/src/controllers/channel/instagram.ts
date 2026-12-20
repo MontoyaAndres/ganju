@@ -16,7 +16,7 @@ import {
   metaWebhookVerify
 } from './metaChat';
 import { Plan } from '../../utils';
-import type { ChannelRow, MetaChat } from './metaChat';
+import type { ChannelRow, MetaChat, MetaChatCredentials } from './metaChat';
 import type {
   BufferedChannelMessage,
   ChannelBufferEnvelope,
@@ -25,12 +25,13 @@ import type {
 } from '@ganju/utils';
 import type { AppEnv } from '../../types';
 
-// Instagram DMs through Instagram Login ("Business Login for Instagram"): the
-// owner signs in with their professional account, no Facebook Page. Meta
-// posts every account's events to one callback for the whole app, so the
-// channel is found by the account id in each entry.
+// Instagram DMs through Unified Login (Facebook Login for Business): the
+// owner signs in with Instagram or Facebook, no Facebook Page. The token is
+// the business's and can reach several accounts, so calls name the account.
+// Meta posts every account's events to one callback for the whole app, so
+// the channel is found by the account id in each entry.
 
-const GRAPH = `${utils.constants.INSTAGRAM_GRAPH_BASE}/${utils.constants.INSTAGRAM_API_VERSION}`;
+const GRAPH = `${utils.constants.FACEBOOK_GRAPH_BASE}/${utils.constants.INSTAGRAM_API_VERSION}`;
 
 interface ConnectState {
   o: string;
@@ -43,15 +44,36 @@ interface ConnectState {
   r: string | null;
 }
 
+// Whose pick it is, handed to the dashboard. The accounts are read again
+// with the sign-in's token, kept in a cookie.
+interface AccountsState {
+  o: string;
+  p: string;
+  u: string;
+  l: string | null;
+}
+
+interface InstagramAccount {
+  id: string;
+  username: string | null;
+}
+
+interface SignIn {
+  accessToken: string;
+  tokenExpiresAt: string | null;
+}
+
 const appConfig = (c: Context<AppEnv>) => {
   const appId = utils.getEnv(c, 'INSTAGRAM_APP_ID');
   const appSecret = utils.getEnv(c, 'INSTAGRAM_APP_SECRET');
+  const configId = utils.getEnv(c, 'INSTAGRAM_LOGIN_CONFIG_ID');
   const apiUrl = utils.getEnv(c, 'NEXT_PUBLIC_API_URL');
   const stateSecret = utils.getEnv(c, 'JWT_SECRET');
-  return appId && appSecret && apiUrl && stateSecret
+  return appId && appSecret && configId && apiUrl && stateSecret
     ? {
         appId,
         appSecret,
+        configId,
         stateSecret,
         redirectUri: `${apiUrl}/instagram/callback`
       }
@@ -66,25 +88,32 @@ const readBody = async (response: Response | null) =>
     : {};
 
 const metaError = (where: string, body: Record<string, any>, status = 0) =>
-  new Error(
-    `Instagram ${where}: ${body.error?.message || body.error_message || status}`
-  );
+  new Error(`Instagram ${where}: ${body.error?.message || status}`);
 
-/** The account behind a token: its webhook id, username and name. */
-export const getInstagramAccount = async (accessToken: string) => {
+/** An account's id, username and name. */
+export const getInstagramAccount = async (
+  accessToken: string,
+  accountId: string,
+  knownUsername: string | null = null
+) => {
   const response = await fetch(
-    `${GRAPH}/me?${new URLSearchParams({
-      fields: 'user_id,username,name',
+    `${GRAPH}/${accountId}?${new URLSearchParams({
+      fields: 'id,username,name',
       access_token: accessToken
     })}`
   ).catch(() => null);
   const body = await readBody(response);
-  // `user_id` is the id webhooks carry; `id` is scoped to the app.
-  const id = String(body.user_id ?? '');
-  if (!response?.ok || !id) throw metaError('account lookup', body);
+  const id = String(body.id ?? '');
+  if (!response?.ok || !id) {
+    // The username from the account list is enough.
+    if (knownUsername) {
+      return { id: accountId, username: knownUsername, name: null };
+    }
+    throw metaError('account lookup', body, response?.status);
+  }
   return {
     id,
-    username: typeof body.username === 'string' ? body.username : null,
+    username: typeof body.username === 'string' ? body.username : knownUsername,
     name: typeof body.name === 'string' ? body.name : null
   };
 };
@@ -94,13 +123,16 @@ export const getInstagramAccount = async (accessToken: string) => {
 // Ties the sign-in to the browser that started it: the state alone could be
 // handed to someone else, whose account would then land in this project.
 const CONNECT_COOKIE = 'ganju_ig_connect';
+// The business's token between the sign-in and the pick of an account,
+// encrypted. Never in a URL.
+const ACCOUNTS_COOKIE = 'ganju_ig_accounts';
 
-/** Where the dashboard sends the owner to sign in with Instagram. */
 // Whether owners can connect an account here: an environment without the
 // app's keys shows Instagram as coming soon.
 const available = (c: Context<AppEnv>) =>
   c.json({ available: appConfig(c) !== null });
 
+/** Where the dashboard sends the owner to sign in with Instagram. */
 const connectStart = async (c: Context<AppEnv>) => {
   const app = appConfig(c);
   if (!app) {
@@ -144,17 +176,14 @@ const connectStart = async (c: Context<AppEnv>) => {
     path: '/instagram',
     maxAge: utils.constants.INSTAGRAM_CONNECT_STATE_TTL_MS / 1000
   });
-  const url = `${utils.constants.INSTAGRAM_AUTHORIZE_URL}?${new URLSearchParams(
-    {
-      client_id: app.appId,
-      redirect_uri: app.redirectUri,
-      response_type: 'code',
-      scope: utils.constants.INSTAGRAM_SCOPES.join(','),
-      state,
-      // Always asks, so another account can be picked.
-      force_reauth: 'true'
-    }
-  )}`;
+  const url = `${utils.constants.INSTAGRAM_DIALOG_URL}?${new URLSearchParams({
+    client_id: app.appId,
+    config_id: app.configId,
+    redirect_uri: app.redirectUri,
+    response_type: 'code',
+    override_default_response_type: 'true',
+    state
+  })}`;
   return c.json({ url });
 };
 
@@ -166,21 +195,20 @@ type ConnectOutcome =
   | 'failed'
   | 'conflict'
   | 'limit'
+  | 'no_accounts'
   | 'other_account'
   | 'subscribe_failed';
 
 const backToChannels = (
   c: Context<AppEnv>,
-  state: ConnectState | null,
-  outcome: ConnectOutcome
+  state: { o: string; p: string } | null,
+  params: Record<string, string>
 ) => {
   const web = utils.getEnv(c, 'NEXT_PUBLIC_WEB_URL') ?? '';
   const path = state
     ? `/organization/${state.o}/project/${state.p}/channels`
     : '/organization';
-  return c.redirect(
-    `${web}${path}?${new URLSearchParams({ instagram: outcome })}`
-  );
+  return c.redirect(`${web}${path}?${new URLSearchParams(params)}`);
 };
 
 const SUBSCRIBE_FAILED: ChannelProblemFound = {
@@ -216,77 +244,60 @@ const channelInProject = async (
   return row ?? null;
 };
 
-// Instagram sends the owner back here with a one-time code. The signed state
-// says whose project it is; the code is good once, for an hour.
-const connectCallback = async (c: Context<AppEnv>) => {
-  const app = appConfig(c);
-  const state = app
-    ? await utils.verifySignedToken<ConnectState>(
-        c.req.query('state') ?? '',
-        utils.constants.SIGNED_PURPOSE_INSTAGRAM_CONNECT,
-        app.stateSecret
-      )
-    : null;
-  const nonce = getCookie(c, CONNECT_COOKIE);
-  deleteCookie(c, CONNECT_COOKIE, { path: '/instagram' });
-  if (!app || !state) return backToChannels(c, null, 'expired');
-  if (!nonce || !state.n || !utils.timingSafeEqual(nonce, state.n)) {
-    return backToChannels(c, state, 'expired');
-  }
-  const code = c.req.query('code');
-  // The owner said no in Instagram's window.
-  if (!code) return backToChannels(c, state, 'canceled');
+// Up to 1,000 accounts, so a list that never ends can't hold the request.
+const ACCOUNT_LIST_CALLS = 10;
 
-  try {
-    const exchanged = await fetch(utils.constants.INSTAGRAM_TOKEN_URL, {
-      method: 'POST',
-      body: new URLSearchParams({
-        client_id: app.appId,
-        client_secret: app.appSecret,
-        grant_type: 'authorization_code',
-        redirect_uri: app.redirectUri,
-        // Instagram appends "#_" to the code in some redirects.
-        code: code.replace(/#_$/, '')
-      })
-    }).catch(() => null);
-    const short = await readBody(exchanged);
-    const shortToken = String(
-      short.access_token ?? short.data?.[0]?.access_token ?? ''
-    );
-    if (!exchanged?.ok || !shortToken) {
-      throw metaError('code exchange', short, exchanged?.status);
-    }
-
-    const longResponse = await fetch(
-      `${utils.constants.INSTAGRAM_GRAPH_BASE}/access_token?${new URLSearchParams(
-        {
-          grant_type: 'ig_exchange_token',
-          client_secret: app.appSecret,
-          access_token: shortToken
-        }
-      )}`
+// The accounts the business shared with Ganju: also the ones from an earlier
+// sign-in, since its token covers them all.
+const listAccounts = async (
+  accessToken: string
+): Promise<InstagramAccount[]> => {
+  const found: Record<string, unknown>[] = [];
+  let after = '';
+  for (let call = 0; call < ACCOUNT_LIST_CALLS; call++) {
+    const response = await fetch(
+      `${GRAPH}/me/assigned_instagram_accounts?${new URLSearchParams({
+        fields: 'id,username',
+        limit: '100',
+        access_token: accessToken,
+        ...(after ? { after } : {})
+      })}`
     ).catch(() => null);
-    const long = await readBody(longResponse);
-    const accessToken = String(long.access_token ?? '');
-    if (!longResponse?.ok || !accessToken) {
-      throw metaError('long-lived token', long, longResponse?.status);
+    const body = await readBody(response);
+    if (!response?.ok || !Array.isArray(body.data)) {
+      throw metaError('account list', body, response?.status);
     }
-    const expiresIn = Number(long.expires_in) || 60 * 24 * 60 * 60;
-    const tokenExpiresAt = new Date(
-      Date.now() + expiresIn * 1000
-    ).toISOString();
+    found.push(...body.data);
+    after = body.paging?.next ? String(body.paging.cursors?.after ?? '') : '';
+    if (!after) break;
+  }
+  return found
+    .filter(account => typeof account.id === 'string' && account.id)
+    .map(account => ({
+      id: account.id as string,
+      username: typeof account.username === 'string' ? account.username : null
+    }));
+};
 
-    // Connecting an account the project already has renews its access: the
-    // way back after a token expired or was revoked.
-    const account = await getInstagramAccount(accessToken);
-    if (state.r && state.r !== account.id) {
-      return backToChannels(c, state, 'other_account');
-    }
+// Connects an account to the project, or gives a channel it already has a
+// new token: the way back after a token was revoked.
+const connectAccount = async (
+  c: Context<AppEnv>,
+  state: AccountsState,
+  account: InstagramAccount,
+  { accessToken, tokenExpiresAt }: SignIn
+): Promise<ConnectOutcome> => {
+  try {
     const existing = await channelInProject(c, state.p, account.id);
     let channelId: string;
     let withComments = false;
     if (existing) {
       channelId = existing.id;
+      const bot = await getInstagramAccount(
+        accessToken,
+        account.id,
+        account.username
+      );
       const executor = db.create(c);
       await executor
         .update(db.schema.channel)
@@ -295,7 +306,7 @@ const connectCallback = async (c: Context<AppEnv>) => {
             JSON.stringify({ accessToken, accountId: account.id }),
             utils.getCredentialEncryptionKey(c)
           ),
-          metadata: sql`jsonb_set(jsonb_set(coalesce(${db.schema.channel.metadata}::jsonb, '{}'::jsonb), '{instagram,tokenExpiresAt}', ${JSON.stringify(tokenExpiresAt)}::jsonb), '{instagram,bot}', ${JSON.stringify(account)}::jsonb)::json`
+          metadata: sql`jsonb_set(coalesce(${db.schema.channel.metadata}::jsonb, '{}'::jsonb), '{instagram}', ${JSON.stringify({ bot, tokenExpiresAt })}::jsonb)::json`
         })
         .where(eq(db.schema.channel.id, channelId));
       await db.channels.clearChannelProblem(executor, channelId);
@@ -308,7 +319,12 @@ const connectCallback = async (c: Context<AppEnv>) => {
     } else {
       const values = await utils.Schema.CHANNEL_CREATE.parseAsync({
         platform: utils.constants.CHANNEL_PLATFORM_INSTAGRAM,
-        credentials: { accessToken, tokenExpiresAt },
+        credentials: {
+          accessToken,
+          accountId: account.id,
+          ...(account.username ? { username: account.username } : {}),
+          ...(tokenExpiresAt ? { tokenExpiresAt } : {})
+        },
         llmId: state.l,
         projectId: state.p,
         userId: state.u,
@@ -317,8 +333,9 @@ const connectCallback = async (c: Context<AppEnv>) => {
       channelId = (await createChannel(c, values)).id;
     }
 
+    const credentials = { accessToken, accountId: account.id };
     try {
-      await subscribeAccount(accessToken, withComments);
+      await subscribeAccount(credentials, withComments);
     } catch (error) {
       await dbUtils.handleError(c, error, {
         service: utils.constants.SERVICE_NAME_API,
@@ -328,7 +345,7 @@ const connectCallback = async (c: Context<AppEnv>) => {
       // answered, and the setting goes off so it doesn't read as working.
       const messagesOnly =
         withComments &&
-        (await subscribeAccount(accessToken).then(
+        (await subscribeAccount(credentials).then(
           () => true,
           () => false
         ));
@@ -348,30 +365,208 @@ const connectCallback = async (c: Context<AppEnv>) => {
           channelId,
           SUBSCRIBE_FAILED
         );
-        return backToChannels(c, state, 'subscribe_failed');
+        return 'subscribe_failed';
       }
     }
-    return backToChannels(c, state, 'connected');
+    return 'connected';
   } catch (error) {
     await dbUtils.handleError(c, error, {
       service: utils.constants.SERVICE_NAME_API,
       metadata: { source: 'instagram-connect', projectId: state.p }
     });
-    const outcome: ConnectOutcome = utils.isPlanLimitError(error)
+    return utils.isPlanLimitError(error)
       ? 'limit'
       : /already connected/.test(String((error as Error)?.message))
         ? 'conflict'
         : 'failed';
-    return backToChannels(c, state, outcome);
   }
+};
+
+// Meta sends the owner back here with a one-time code. The signed state says
+// whose project it is.
+const connectCallback = async (c: Context<AppEnv>) => {
+  const app = appConfig(c);
+  const state = app
+    ? await utils.verifySignedToken<ConnectState>(
+        c.req.query('state') ?? '',
+        utils.constants.SIGNED_PURPOSE_INSTAGRAM_CONNECT,
+        app.stateSecret
+      )
+    : null;
+  const nonce = getCookie(c, CONNECT_COOKIE);
+  deleteCookie(c, CONNECT_COOKIE, { path: '/instagram' });
+  const back = (outcome: ConnectOutcome) =>
+    backToChannels(c, state, { instagram: outcome });
+  if (!app || !state) return back('expired');
+  if (!nonce || !state.n || !utils.timingSafeEqual(nonce, state.n)) {
+    return back('expired');
+  }
+  const code = c.req.query('code');
+  // The owner said no in Meta's window.
+  if (!code) return back('canceled');
+
+  let signIn: SignIn;
+  let accounts: InstagramAccount[];
+  try {
+    const exchanged = await fetch(
+      `${GRAPH}/oauth/access_token?${new URLSearchParams({
+        client_id: app.appId,
+        client_secret: app.appSecret,
+        redirect_uri: app.redirectUri,
+        code
+      })}`
+    ).catch(() => null);
+    const body = await readBody(exchanged);
+    if (!exchanged?.ok || typeof body.access_token !== 'string') {
+      throw metaError('code exchange', body, exchanged?.status);
+    }
+    // Absent when the login configuration's token never expires.
+    const expiresIn = Number(body.expires_in) || 0;
+    signIn = {
+      accessToken: body.access_token,
+      tokenExpiresAt: expiresIn
+        ? new Date(Date.now() + expiresIn * 1000).toISOString()
+        : null
+    };
+    accounts = await listAccounts(signIn.accessToken);
+  } catch (error) {
+    await dbUtils.handleError(c, error, {
+      service: utils.constants.SERVICE_NAME_API,
+      metadata: { source: 'instagram-connect', projectId: state.p }
+    });
+    return back('failed');
+  }
+
+  if (accounts.length === 0) return back('no_accounts');
+  if (state.r) {
+    const same = accounts.find(account => account.id === state.r);
+    return back(
+      same ? await connectAccount(c, state, same, signIn) : 'other_account'
+    );
+  }
+  if (accounts.length === 1) {
+    return back(await connectAccount(c, state, accounts[0], signIn));
+  }
+
+  // Several accounts: the owner picks one on the dashboard.
+  setCookie(
+    c,
+    ACCOUNTS_COOKIE,
+    utils.encryptString(
+      JSON.stringify(signIn),
+      utils.getCredentialEncryptionKey(c)
+    ),
+    {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'Lax',
+      path: '/',
+      maxAge: utils.constants.INSTAGRAM_CONNECT_STATE_TTL_MS / 1000
+    }
+  );
+  const pick = await utils.mintSignedToken<AccountsState>(
+    utils.constants.SIGNED_PURPOSE_INSTAGRAM_ACCOUNTS,
+    { o: state.o, p: state.p, u: state.u, l: state.l },
+    app.stateSecret,
+    utils.constants.INSTAGRAM_CONNECT_STATE_TTL_MS
+  );
+  return backToChannels(c, state, { instagram: 'pick', pages: pick });
+};
+
+// The pick in progress: whose it is, and the sign-in it came from.
+const readPick = async (c: Context<AppEnv>, token: unknown) => {
+  const app = appConfig(c);
+  const picking = app
+    ? await utils.verifySignedToken<AccountsState>(
+        typeof token === 'string' ? token : '',
+        utils.constants.SIGNED_PURPOSE_INSTAGRAM_ACCOUNTS,
+        app.stateSecret
+      )
+    : null;
+  const encrypted = getCookie(c, ACCOUNTS_COOKIE);
+  if (
+    !picking ||
+    !encrypted ||
+    picking.u !== c.get('user').id ||
+    picking.p !== c.req.param('projectId')
+  ) {
+    return null;
+  }
+  try {
+    const signIn = JSON.parse(
+      utils.decryptString(encrypted, utils.getCredentialEncryptionKey(c))
+    ) as SignIn;
+    return { picking, signIn };
+  } catch {
+    return null;
+  }
+};
+
+/** The accounts offered after the sign-in, as the dashboard lists them. */
+const pages = async (c: Context<AppEnv>) => {
+  const body = (await c.req.json().catch(() => ({}))) as { pages?: unknown };
+  const pick = await readPick(c, body.pages);
+  if (!pick) {
+    return c.json({ outcome: 'expired' satisfies ConnectOutcome }, 410);
+  }
+  try {
+    const found = await listAccounts(pick.signIn.accessToken);
+    return c.json({
+      pages: found.map(({ id, username }) => ({
+        id,
+        name: username ? `@${username}` : id
+      }))
+    });
+  } catch (error) {
+    await dbUtils.handleError(c, error, {
+      service: utils.constants.SERVICE_NAME_API,
+      metadata: { source: 'instagram-accounts', projectId: pick.picking.p }
+    });
+    return c.json({ outcome: 'failed' satisfies ConnectOutcome }, 502);
+  }
+};
+
+/** The account the owner picked, checked against the sign-in's own list. */
+const pick = async (c: Context<AppEnv>) => {
+  const body = (await c.req.json().catch(() => ({}))) as {
+    pages?: unknown;
+    pageId?: unknown;
+  };
+  const current = await readPick(c, body.pages);
+  if (!current) {
+    return c.json({ outcome: 'expired' satisfies ConnectOutcome }, 410);
+  }
+  let account: InstagramAccount | undefined;
+  try {
+    account = (await listAccounts(current.signIn.accessToken)).find(
+      item => item.id === body.pageId
+    );
+  } catch (error) {
+    await dbUtils.handleError(c, error, {
+      service: utils.constants.SERVICE_NAME_API,
+      metadata: { source: 'instagram-pick', projectId: current.picking.p }
+    });
+  }
+  if (!account) return c.json({ outcome: 'failed' satisfies ConnectOutcome });
+  const outcome = await connectAccount(
+    c,
+    current.picking,
+    account,
+    current.signIn
+  );
+  if (outcome === 'connected') deleteCookie(c, ACCOUNTS_COOKIE, { path: '/' });
+  return c.json({ outcome });
 };
 
 // Meta posts an account's messages only once the app is subscribed to it, and
 // its comments only for an account that answers them. Each call replaces the
 // fields of the one before.
-const subscribeAccount = async (accessToken: string, withComments = false) => {
+const subscribeAccount = async (
+  { accessToken, accountId }: MetaChatCredentials,
+  withComments = false
+) => {
   const response = await fetch(
-    `${GRAPH}/me/subscribed_apps?${new URLSearchParams({
+    `${GRAPH}/${accountId}/subscribed_apps?${new URLSearchParams({
       subscribed_fields: `messages,messaging_postbacks${withComments ? ',comments' : ''}`,
       access_token: accessToken
     })}`,
@@ -389,10 +584,7 @@ export const syncInstagramComments = (
   channel: { credentials: string },
   enabled: boolean
 ): Promise<void> =>
-  subscribeAccount(
-    loadCredentials(c, channel.credentials).accessToken,
-    enabled
-  );
+  subscribeAccount(loadCredentials(c, channel.credentials), enabled);
 
 /** What comment-to-DM did on a channel in the last 24 hours. */
 const comments = async (c: Context<AppEnv>) => {
@@ -434,8 +626,6 @@ const channelForAccount = async (
 
 const webhook = async (c: Context<AppEnv>) => {
   const rawBody = await c.req.text();
-  // Meta's docs say "the App Secret"; Instagram Login events come signed
-  // with the Instagram app's own.
   const secret = await metaSignedBy(
     c,
     ['INSTAGRAM_APP_SECRET', 'META_APP_SECRET'],
@@ -443,7 +633,6 @@ const webhook = async (c: Context<AppEnv>) => {
     rawBody
   );
   if (!secret) return c.json({ ok: false, error: 'Invalid signature' }, 401);
-  console.log('instagram-webhook-signed-with', secret);
 
   let payload: unknown;
   try {
@@ -661,6 +850,8 @@ export const InstagramController = {
   available,
   connectStart,
   connectCallback,
+  pages,
+  pick,
   comments,
   webhookVerify,
   webhook

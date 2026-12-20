@@ -66,10 +66,7 @@ import {
 } from './utils';
 import { runBuilderHealthAlerts } from './controllers/builder/health';
 import { runChannelProblemAlerts } from './utils/channelProblems';
-import {
-  runCommentPrune,
-  runInstagramTokenRefresh
-} from './utils/instagramTokens';
+import { runCommentPrune } from './utils/commentPrune';
 import {
   abandonBatch,
   abandonRun,
@@ -257,7 +254,7 @@ app
   )
   .get('/meta/data-deletion/:code', MetaCallbackController.dataDeletionStatus)
 
-  // Instagram Login: the sign-in's return (public, the signed state is the
+  // Instagram: the sign-in's return (public, the signed state is the
   // authority) and the app's one webhook (signed by Meta).
   .get('/instagram/available', InstagramController.available)
   // Messenger (Facebook Login): the same, by Page.
@@ -275,17 +272,6 @@ app
     '/instagram/webhook',
     rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
     InstagramController.webhook
-  )
-  // Instagram Login's own callbacks (public, verified by the signed_request)
-  .post(
-    '/instagram/deauthorize',
-    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
-    MetaCallbackController.instagramDeauthorize
-  )
-  .post(
-    '/instagram/data-deletion',
-    rateLimit({ binding: 'WEBHOOK_RATE_LIMITER', key: clientIp }),
-    MetaCallbackController.instagramDataDeletion
   )
 
   // A short-lived signed link to a Knowledge file, for platforms that only
@@ -942,6 +928,16 @@ app
     InstagramController.connectStart
   )
   .post(
+    '/organization/:organizationId/project/:projectId/instagram-connect/pages',
+    UserMiddleware.verify,
+    InstagramController.pages
+  )
+  .post(
+    '/organization/:organizationId/project/:projectId/instagram-connect/pick',
+    UserMiddleware.verify,
+    InstagramController.pick
+  )
+  .post(
     '/organization/:organizationId/project/:projectId/messenger-connect',
     UserMiddleware.verify,
     MessengerController.connectStart
@@ -1193,9 +1189,6 @@ export default {
     ctx.waitUntil(runAbandonedExportExpiry({ env }));
     // What a deleted project or organization left outside Postgres.
     ctx.waitUntil(runErasures({ env }));
-    // Instagram tokens with under 15 days left, hourly so a failed run is
-    // retried long before one expires.
-    ctx.waitUntil(runInstagramTokenRefresh({ env }));
     // Comments answered in private over a month ago.
     ctx.waitUntil(runCommentPrune({ env }));
     // Once a day: index advice from the week's queries, and the

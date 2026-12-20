@@ -35,7 +35,8 @@ import { Broadcasts } from './broadcasts';
 import { CustomerFile } from './customer-file';
 import { WhatsappSignup } from './whatsapp-signup';
 import { InstagramConnect } from './instagram-connect';
-import { MessengerConnect, MessengerPagePicker } from './messenger-connect';
+import { MessengerConnect } from './messenger-connect';
+import { MetaAccountPicker } from './meta-account-picker';
 import { CommentReply } from './comment-reply';
 import { ReplyBox } from './reply-box';
 import { ChatStatus, ChatStatusToggle } from './chat-status';
@@ -952,16 +953,14 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
     });
   }, [status, channels, router.query.channel, router.query.conversation]);
 
-  // Instagram's sign-in comes back as ?instagram=connected, or with why it
-  // didn't. Said once, then dropped from the URL.
-  useEffect(() => {
-    const outcome = router.query.instagram;
-    if (typeof outcome !== 'string' || !outcome) return;
-    router.replace(
-      { pathname: router.pathname, query: { id: organizationId, projectId } },
-      undefined,
-      { shallow: true }
-    );
+  // Instagram's sign-in comes back as ?instagram=connected, with why it
+  // didn't, or with ?instagram=pick and the accounts to pick from. Said once,
+  // then dropped from the URL.
+  const [instagramAccounts, setInstagramAccounts] = useState<string | null>(
+    null
+  );
+  const instagramOutcome = (outcome: string) => {
+    setInstagramAccounts(null);
     // Only the server's own codes are worded; anything else in the URL is
     // ignored.
     if (outcome === 'connected') {
@@ -976,10 +975,27 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
       snackbar.error(t('instagramConflict'));
     } else if (outcome === 'other_account') {
       snackbar.error(t('instagramOtherAccount'));
+    } else if (outcome === 'no_accounts') {
+      snackbar.error(t('instagramNoAccounts'));
     } else if (outcome === 'limit') {
       snackbar.error(t('instagramLimit'));
     } else if (outcome === 'expired' || outcome === 'failed') {
       snackbar.error(t('instagramFailed'));
+    }
+  };
+  useEffect(() => {
+    const outcome = router.query.instagram;
+    if (typeof outcome !== 'string' || !outcome) return;
+    const accounts = router.query.pages;
+    router.replace(
+      { pathname: router.pathname, query: { id: organizationId, projectId } },
+      undefined,
+      { shallow: true }
+    );
+    if (outcome === 'pick' && typeof accounts === 'string' && accounts) {
+      setInstagramAccounts(accounts);
+    } else {
+      instagramOutcome(outcome);
     }
   }, [router.query.instagram]);
 
@@ -1650,10 +1666,21 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
   return (
     <Wrapper panelWidth={panelWidth}>
       {messengerPages && (
-        <MessengerPagePicker
-          projectBase={`/organization/${organizationId}/project/${projectId}`}
+        <MetaAccountPicker
+          connectUrl={`/organization/${organizationId}/project/${projectId}/messenger-connect`}
+          title={t('messengerPickTitle')}
+          hint={t('messengerPickHint')}
           pagesToken={messengerPages}
           onDone={messengerOutcome}
+        />
+      )}
+      {instagramAccounts && (
+        <MetaAccountPicker
+          connectUrl={`/organization/${organizationId}/project/${projectId}/instagram-connect`}
+          title={t('instagramPickTitle')}
+          hint={t('instagramPickHint')}
+          pagesToken={instagramAccounts}
+          onDone={instagramOutcome}
         />
       )}
       <div className={`channels-list ${showRightPanel ? 'has-selection' : ''}`}>

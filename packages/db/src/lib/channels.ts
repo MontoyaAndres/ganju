@@ -360,7 +360,7 @@ export const postInstagramMessage = async (
   payload: Record<string, unknown>
 ): Promise<{ messageId: string; recipientId: string }> => {
   const response = await fetch(
-    `${constants.INSTAGRAM_GRAPH_BASE}/${constants.INSTAGRAM_API_VERSION}/${credentials.accountId}/messages`,
+    `${constants.FACEBOOK_GRAPH_BASE}/${constants.INSTAGRAM_API_VERSION}/${credentials.accountId}/messages`,
     {
       method: 'POST',
       headers: {
@@ -379,7 +379,7 @@ export const postInstagramMessage = async (
       error?.code === 190
         ? {
             kind: 'token',
-            text: `Instagram: ${error.message ?? 'the access was removed or expired.'} Connect the account again with Connect Instagram.`
+            text: `Instagram: ${error.message ?? 'the access was removed or expired.'} Connect the account again with Connect with Instagram.`
           }
         : null
     );

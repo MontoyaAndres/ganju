@@ -221,12 +221,16 @@ export const createChannel = async (
   }
 
   if (currentValues.platform === utils.constants.CHANNEL_PLATFORM_INSTAGRAM) {
-    // Only made by the Instagram sign-in, which hands over a 60-day token.
-    if (!currentValues.credentials.accessToken) {
-      throw new Error('Instagram channels are connected with Instagram Login.');
+    // Only made by the Instagram sign-in, which hands over the business's
+    // token and the account picked.
+    const { accessToken, accountId, username } = currentValues.credentials;
+    if (!accessToken || !accountId) {
+      throw new Error('Instagram channels are connected with Instagram.');
     }
     instagramAccount = await getInstagramAccount(
-      currentValues.credentials.accessToken
+      accessToken,
+      accountId,
+      username ?? null
     );
     platformMetadata = {
       instagram: {
@@ -234,10 +238,7 @@ export const createChannel = async (
         tokenExpiresAt: currentValues.credentials.tokenExpiresAt ?? null
       }
     };
-    currentValues.credentials = {
-      accessToken: currentValues.credentials.accessToken,
-      accountId: instagramAccount.id
-    };
+    currentValues.credentials = { accessToken, accountId };
   }
 
   let messengerPage: Awaited<ReturnType<typeof getMessengerPage>> | null = null;

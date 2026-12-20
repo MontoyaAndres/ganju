@@ -7,23 +7,28 @@ updated: 2026-12-17
 
 On **Instagram**, the bot answers the **direct messages** people send your
 business. There are no tokens to copy and no Facebook Page is needed: you sign
-in with your Instagram account and Ganju does the rest.
+in with Instagram or Facebook and Ganju does the rest.
 
 ## Before you start
 
 - **A Professional account** (Business or Creator). A personal account can't be
   connected. Switching is free, in the Instagram app's settings.
-- **Access to messages turned on.** In the Instagram app, signed in as the
-  business, go to **Settings → Messages and story replies → Connected tools**
-  and turn on **Allow access to messages**. Without it, no message reaches the
-  bot.
+- **A Meta business portfolio** that the account belongs to. Meta asks for it
+  when you connect.
+- **Access to messages turned on.** In the Instagram phone app, signed in as the
+  business, go to **Settings → Messages and story replies → Message controls →
+  Connected tools** and turn on **Allow access to messages**. Connected tools is
+  at the bottom of that screen, and Instagram's website doesn't show it. Without
+  this setting, no message reaches the bot.
 
 ## 1. Connect the account
 
 1. In your project, open **Channels → Add channel** and pick **Instagram**.
 2. Choose a **Language model**, or leave **System default**.
-3. Select **Connect with Instagram**. Instagram opens: sign in with the
-   **business's** account and allow Ganju to read and answer its messages.
+3. Select **Connect with Instagram**. Meta's window opens: sign in with the
+   **business's** Instagram or with Facebook, pick your business portfolio and
+   the Instagram account, and allow Ganju to read and answer its messages. If
+   your business shared several accounts, Ganju asks which one the bot answers.
 4. You come back to Ganju with the channel **Active** and your `@username` on
    its card.
 
@@ -116,8 +121,8 @@ has no message templates, so the customer has to write again first.
 Pause or remove the channel in its **Overview**. Removing it deletes its
 conversation history.
 
-You can also remove Ganju's access from Instagram, under **Settings → Apps and
-websites**. The channel then shows a problem and the bot stops answering, but
+You can also remove Ganju from your business portfolio, in Meta Business
+Suite's settings. The channel then shows a problem and the bot stops answering, but
 its conversations stay. To bring it back, open the channel and select **Connect
 with Instagram**.
 
@@ -129,7 +134,7 @@ with Instagram**.
   in that chat. Select **Give back to the bot** in the conversation.
 - **The channel says Instagram no longer accepts Ganju's access.** The access
   was removed or expired. Select **Connect with Instagram** in that notice and
-  sign in with the same account; the conversations stay.
+  select the same account; the conversations stay.
 - **"That Instagram account is already connected to another project."** Remove
   that channel first.
 - **The bot doesn't say what's in a photo.** Turn on **Read photos and

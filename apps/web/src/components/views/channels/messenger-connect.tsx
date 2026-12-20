@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { UI } from '@ganju/ui';
 import { utils } from '@ganju/utils';
 
@@ -87,96 +87,5 @@ export const MessengerConnect = ({
       {button}
       <p className="meta-signup-note">{t('messengerRequirements')}</p>
     </div>
-  );
-};
-
-interface PickerProps {
-  projectBase: string;
-  // What the sign-in came back with, to ask for its Pages.
-  pagesToken: string;
-  // The server's outcome code, once a Page was picked or the list expired.
-  onDone: (outcome: string) => void;
-}
-
-/** The owner manages several Pages: which one answers on Messenger. */
-export const MessengerPagePicker = ({
-  projectBase,
-  pagesToken,
-  onDone
-}: PickerProps) => {
-  const t = i18n.useT(i18n.copy.CHANNELS);
-  const c = i18n.useT(i18n.copy.COMMON);
-  const [pages, setPages] = useState<{ id: string; name: string }[] | null>(
-    null
-  );
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    let current = true;
-    utils
-      .fetcher({
-        url: `${projectBase}/messenger-connect/pages`,
-        config: {
-          method: 'POST',
-          credentials: 'include',
-          body: JSON.stringify({ pages: pagesToken })
-        }
-      })
-      .then(data => {
-        if (!current) return;
-        if (Array.isArray(data?.pages)) setPages(data.pages);
-        else {
-          onDone(typeof data?.outcome === 'string' ? data.outcome : 'expired');
-        }
-      })
-      .catch(() => current && onDone('failed'));
-    return () => {
-      current = false;
-    };
-  }, [projectBase, pagesToken]);
-
-  const pick = async (pageId: string) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      const data = await utils.fetcher({
-        url: `${projectBase}/messenger-connect/pick`,
-        config: {
-          method: 'POST',
-          credentials: 'include',
-          body: JSON.stringify({ pages: pagesToken, pageId })
-        }
-      });
-      onDone(typeof data?.outcome === 'string' ? data.outcome : 'failed');
-    } catch {
-      onDone('failed');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (!pages) return null;
-  return (
-    <UI.Modal
-      open
-      title={t('messengerPickTitle')}
-      closeLabel={c('close')}
-      onClose={() => !busy && onDone('canceled')}
-    >
-      <div className="messenger-pages">
-        <p className="panel-toggle-hint">{t('messengerPickHint')}</p>
-        {pages.map(page => (
-          <UI.Button
-            key={page.id}
-            variant="outlined"
-            size="small"
-            disabled={busy}
-            onClick={() => pick(page.id)}
-          >
-            <span className="button-text">{page.name}</span>
-          </UI.Button>
-        ))}
-      </div>
-    </UI.Modal>
   );
 };
