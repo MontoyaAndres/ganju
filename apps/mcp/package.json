@@ -17,7 +17,7 @@
     "@google/genai": "^3.7.0",
     "@hono/mcp": "^0.4.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "jose": "^6.3.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },

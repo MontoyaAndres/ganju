@@ -23,7 +23,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "better-auth": "^1.7.18",
     "diff": "^9.0.0",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "openai": "^7.71.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
