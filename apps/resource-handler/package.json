@@ -11,19 +11,19 @@
   "dependencies": {
     "@ganju/db": "*",
     "@ganju/utils": "*",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "cheerio": "^1.2.0",
     "fflate": "^0.8.4",
     "mammoth": "^1.13.1",
-    "playwright": "^1.65.2",
+    "playwright": "^1.66.1",
     "undici": "^8.14.1",
-    "unpdf": "^3.0.0",
+    "unpdf": "^3.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@ganju/tsconfig": "*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

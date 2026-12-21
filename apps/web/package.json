@@ -17,23 +17,23 @@
     "@ganju/ui": "*",
     "@ganju/utils": "*",
     "@monaco-editor/react": "^4.7.0",
-    "@mui/x-data-grid": "^9.19.0",
+    "@mui/x-data-grid": "^9.20.0",
     "better-auth": "^1.7.18",
     "chart.js": "^4.6.3",
-    "next": "^16.5.0",
+    "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-chartjs-2": "^6.0.0",
+    "react-chartjs-2": "^6.0.1",
     "react-dom": "^19.3.1",
     "swr": "^2.5.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@ganju/tsconfig": "*",
-    "@opennextjs/cloudflare": "^1.20.20",
-    "@types/node": "^26.6.11",
-    "@types/react": "^19.3.3",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "monaco-editor": "^0.58.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
