@@ -128,6 +128,10 @@ export const createAuth = (c: Context) => {
         // closed. The upstream option is expected to go away once MCP settles
         // on Client ID Metadata Documents or signed software statements.
         allowUnauthenticatedClientRegistration: true,
+        // Desktop MCP clients (Cursor, older Claude Code) register a localhost
+        // callback without saying they are native apps. The default treats them
+        // as web clients and refuses the callback.
+        clientRegistrationDefaultApplicationType: 'infer',
         // The scopes a client is allowed to ask for. The plugin's default is the
         // four standard OIDC ones, and a scope missing from this list is refused
         // with `invalid_scope` — so `ganju:manage` has to be named here for the
