@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 import {
   instagramMessageEvents,
+  instagramUnsentEvents,
   messengerMessageEvents,
   instagramPayloadShape,
   splitByBytes
@@ -100,6 +101,46 @@ test('deleted, unsupported, reactions and other objects are left out', () => {
   );
   assert.deepEqual(instagramMessageEvents({ object: 'page', entry: [] }), []);
   assert.deepEqual(instagramMessageEvents(null), []);
+});
+
+test("a message the customer unsent is read as unsent, the account's are not", () => {
+  assert.deepEqual(
+    instagramUnsentEvents(
+      payload([
+        {
+          sender: { id: '9001' },
+          recipient: { id: '17841400000000001' },
+          message: { mid: 'm4', is_deleted: true }
+        },
+        {
+          sender: { id: '17841400000000001' },
+          recipient: { id: '9001' },
+          message: { mid: 'm6', is_deleted: true, is_echo: true }
+        },
+        {
+          sender: { id: '9001' },
+          recipient: { id: '17841400000000001' },
+          message: { mid: 'm7', text: 'Hola' }
+        }
+      ])
+    ),
+    [{ accountId: '17841400000000001', customerId: '9001', mid: 'm4' }]
+  );
+  assert.deepEqual(
+    instagramUnsentEvents({
+      object: 'page',
+      entry: [
+        {
+          id: '1',
+          messaging: [
+            { sender: { id: '2' }, message: { mid: 'm', is_deleted: true } }
+          ]
+        }
+      ]
+    }),
+    []
+  );
+  assert.deepEqual(instagramUnsentEvents(null), []);
 });
 
 test('the shape of a call names its keys and never its text or ids', () => {

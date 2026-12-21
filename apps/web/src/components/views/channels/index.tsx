@@ -190,6 +190,7 @@ interface Message {
     commentText?: string;
     notSent?: boolean | string;
     member?: { id: string; name: string };
+    unsent?: string;
   } | null;
   participant: {
     id: string;
@@ -3421,6 +3422,10 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                           className="panel-message-content"
                           content={msg.content}
                         />
+                      ) : msg.metadata?.unsent ? (
+                        <p className="panel-message-content">
+                          <em>{t('messageUnsent')}</em>
+                        </p>
                       ) : msg.metadata?.file ? null : (
                         <p className="panel-message-content">...</p>
                       )}

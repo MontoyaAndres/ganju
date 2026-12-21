@@ -944,6 +944,52 @@ export const commentedLately = async (
   return !!row;
 };
 
+/**
+ * A message the customer unsent: its text and file are dropped, so neither
+ * the team nor the bot sees them again, and it is marked unsent. An album
+ * is saved as one row per photo, all under the message's id. Returns the
+ * stored files' keys, for the caller to delete.
+ */
+export const markMessageUnsent = async (
+  executor: DbExecutor,
+  input: { channelId: string; customerId: string; mid: string }
+): Promise<{ found: boolean; fileKeys: string[] }> => {
+  const message = schema.channelMessage;
+  const conversation = schema.channelConversation;
+  const rows = await executor
+    .select({ id: message.id, metadata: message.metadata })
+    .from(message)
+    .innerJoin(conversation, eq(message.conversationId, conversation.id))
+    .where(
+      and(
+        eq(conversation.channelId, input.channelId),
+        eq(conversation.externalConversationId, input.customerId),
+        eq(message.role, constants.ROLE_MESSAGE_USER),
+        or(
+          eq(message.externalMessageId, input.mid),
+          sql`starts_with(${message.externalMessageId}, ${`${input.mid}#`})`
+        )
+      )
+    );
+  if (rows.length === 0) return { found: false, fileKeys: [] };
+  const fileKeys = rows
+    .map(row => utils.readChannelFileRecord(row.metadata)?.key)
+    .filter((key): key is string => !!key);
+  await executor
+    .update(message)
+    .set({
+      content: null,
+      metadata: sql`(coalesce(${message.metadata}::jsonb, '{}'::jsonb) - 'file' - 'voiceNote' || jsonb_build_object(${utils.CHANNEL_MESSAGE_UNSENT_KEY}::text, ${new Date().toISOString()}::text))::json`
+    })
+    .where(
+      inArray(
+        message.id,
+        rows.map(row => row.id)
+      )
+    );
+  return { found: true, fileKeys };
+};
+
 /** What a channel's comment-to-DM did in the last 24 hours. */
 export const commentStats = async (
   executor: DbExecutor,

@@ -141,6 +141,46 @@ export const instagramMessageEvents = (
   payload: unknown
 ): InstagramMessageEvent[] => metaMessageEvents(payload, 'instagram');
 
+// On a message the customer unsent: when. Its text and file are gone.
+export const CHANNEL_MESSAGE_UNSENT_KEY = 'unsent' as const;
+
+export interface InstagramUnsentEvent {
+  accountId: string;
+  customerId: string;
+  mid: string;
+}
+
+/** The messages a customer unsent, which Instagram reports as deleted. */
+export const instagramUnsentEvents = (
+  payload: unknown
+): InstagramUnsentEvent[] => {
+  const body = payload as RawPayload | null;
+  if (!body || body.object !== 'instagram' || !Array.isArray(body.entry)) {
+    return [];
+  }
+  const events: InstagramUnsentEvent[] = [];
+  for (const entry of body.entry) {
+    const accountId = str(entry?.id);
+    if (!accountId || !Array.isArray(entry.messaging)) continue;
+    for (const item of entry.messaging) {
+      const message = item?.message;
+      const mid = str(message?.mid);
+      const customerId = str(item?.sender?.id);
+      if (
+        message?.is_deleted !== true ||
+        message.is_echo === true ||
+        !mid ||
+        !customerId ||
+        customerId === accountId
+      ) {
+        continue;
+      }
+      events.push({ accountId, customerId, mid });
+    }
+  }
+  return events;
+};
+
 export const messengerMessageEvents = (
   payload: unknown
 ): InstagramMessageEvent[] => metaMessageEvents(payload, 'page');

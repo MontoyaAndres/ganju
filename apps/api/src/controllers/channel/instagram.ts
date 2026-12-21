@@ -21,7 +21,8 @@ import type {
   BufferedChannelMessage,
   ChannelBufferEnvelope,
   ChannelProblemFound,
-  InstagramCommentEvent
+  InstagramCommentEvent,
+  InstagramUnsentEvent
 } from '@ganju/utils';
 import type { AppEnv } from '../../types';
 
@@ -643,7 +644,8 @@ const webhook = async (c: Context<AppEnv>) => {
 
   const events = utils.instagramMessageEvents(payload);
   const comments = utils.instagramCommentEvents(payload);
-  if (events.length === 0 && comments.length === 0) {
+  const unsent = utils.instagramUnsentEvents(payload);
+  if (events.length === 0 && comments.length === 0 && unsent.length === 0) {
     console.log(
       'instagram-webhook-no-message',
       utils.instagramPayloadShape(payload).join(' | ')
@@ -675,8 +677,51 @@ const webhook = async (c: Context<AppEnv>) => {
       )
     );
   }
+  for (const event of unsent) {
+    const channel = await channelOf(event.accountId);
+    if (!channel) continue;
+    c.executionCtx.waitUntil(
+      handleUnsent(c, channel, event).catch(error =>
+        dbUtils.handleError(c, error, {
+          service: utils.constants.SERVICE_NAME_API,
+          metadata: {
+            source: 'instagram-unsent',
+            channelId: channel.id,
+            messageId: event.mid
+          }
+        })
+      )
+    );
+  }
   await dispatchMetaEvents(c, INSTAGRAM_CHAT, events, channelOf);
   return c.json({ ok: true });
+};
+
+// A message still in the buffer is saved only once its burst settles: looked
+// for again after this long.
+const UNSENT_RETRY_MS = 20_000;
+
+// The customer unsent a message: its text and file leave the chat, for the
+// team and for the bot.
+const handleUnsent = async (
+  c: Context<AppEnv>,
+  channel: ChannelRow,
+  event: InstagramUnsentEvent
+) => {
+  const executor = db.create(c);
+  const input = {
+    channelId: channel.id,
+    customerId: event.customerId,
+    mid: event.mid
+  };
+  let result = await db.channels.markMessageUnsent(executor, input);
+  if (!result.found) {
+    await new Promise(resolve => setTimeout(resolve, UNSENT_RETRY_MS));
+    result = await db.channels.markMessageUnsent(executor, input);
+  }
+  if (result.fileKeys.length > 0) {
+    await c.env.STORAGE_BUCKET.delete(result.fileKeys);
+  }
 };
 
 // Someone commented on one of the account's posts. When the comment matches

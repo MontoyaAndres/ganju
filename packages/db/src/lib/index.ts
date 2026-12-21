@@ -69,7 +69,8 @@ import {
   commentStats,
   commentedLately,
   pruneComments,
-  recordCommentMessage
+  recordCommentMessage,
+  markMessageUnsent
 } from './channels';
 import {
   WHATSAPP_MANAGEMENT_SCOPE,
@@ -220,7 +221,8 @@ export const channels = {
   commentStats,
   commentedLately,
   pruneComments,
-  recordCommentMessage
+  recordCommentMessage,
+  markMessageUnsent
 };
 
 export const whatsappTemplates = {

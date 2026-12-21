@@ -127,12 +127,18 @@ import {
 import type { ContainmentTokenPayload } from './containmentToken';
 import { parseMetaSignedRequest } from './metaSignedRequest';
 import {
+  CHANNEL_MESSAGE_UNSENT_KEY,
   instagramMessageEvents,
+  instagramUnsentEvents,
   messengerMessageEvents,
   instagramPayloadShape,
   splitByBytes
 } from './instagram';
-import type { InstagramMessageEvent, InstagramAttachment } from './instagram';
+import type {
+  InstagramMessageEvent,
+  InstagramAttachment,
+  InstagramUnsentEvent
+} from './instagram';
 import {
   CHANNEL_MESSAGE_SOURCE_COMMENT,
   COMMENT_KEYWORDS_MAX,
@@ -659,7 +665,9 @@ export const utils = {
   resolveCommentReply,
   matchedCommentKeyword,
   instagramCommentEvents,
+  CHANNEL_MESSAGE_UNSENT_KEY,
   instagramMessageEvents,
+  instagramUnsentEvents,
   messengerMessageEvents,
   instagramPayloadShape,
   splitByBytes,
@@ -943,6 +951,7 @@ export type {
   InstagramCommentEvent,
   InstagramMessageEvent,
   InstagramAttachment,
+  InstagramUnsentEvent,
   MetaSignedRequest,
   ConversationOrigin,
   ChatPerson,
