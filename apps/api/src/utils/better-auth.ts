@@ -10,6 +10,7 @@ import { db } from '@ganju/db';
 
 import { ganjuAuthPlugin } from './ganju-auth-plugin';
 import { consentActorFromRequest, recordConsent } from './consent';
+import { OAUTH_CLIENT_REGISTRATION } from './oauthRegistration';
 
 // types
 import type { AppEnv } from '../types';
@@ -122,16 +123,7 @@ export const createAuth = (c: Context) => {
         // page posts it back to `/auth/oauth2/consent`. It lives on the API
         // origin so that post is same-origin and carries the session cookie.
         consentPage: `${apiUrl}/oauth/consent`,
-        allowDynamicClientRegistration: true,
-        // MCP clients register themselves (RFC 7591) before any user has signed
-        // in, so registration has to stay open — the new plugin defaults it
-        // closed. The upstream option is expected to go away once MCP settles
-        // on Client ID Metadata Documents or signed software statements.
-        allowUnauthenticatedClientRegistration: true,
-        // Desktop MCP clients (Cursor, older Claude Code) register a localhost
-        // callback without saying they are native apps. The default treats them
-        // as web clients and refuses the callback.
-        clientRegistrationDefaultApplicationType: 'infer',
+        ...OAUTH_CLIENT_REGISTRATION,
         // The scopes a client is allowed to ask for. The plugin's default is the
         // four standard OIDC ones, and a scope missing from this list is refused
         // with `invalid_scope` — so `ganju:manage` has to be named here for the
