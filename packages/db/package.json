@@ -21,12 +21,12 @@
   "dependencies": {
     "@ganju/utils": "*",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^4.2.0",
+    "postgres": "^4.3.0",
     "uuid": "^14.0.3"
   },
   "devDependencies": {
     "@ganju/tsconfig": "*",
     "drizzle-kit": "^0.31.11",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
