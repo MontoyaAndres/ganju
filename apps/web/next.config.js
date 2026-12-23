@@ -40,6 +40,14 @@ module.exports = {
               'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()'
           }
         ]
+      },
+      {
+        // The sign-in page is indexable, but only on app.ganju.ai.
+        source: '/:path*',
+        has: [
+          { type: 'host', value: 'development-app\\.vocesqueabrazan\\.com' }
+        ],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }]
       }
     ];
   }

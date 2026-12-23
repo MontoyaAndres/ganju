@@ -104,5 +104,9 @@ export const onRequest = async ({
   // so no shared cache may hold this response — but the browser can keep it
   // and revalidate against the asset's ETag.
   response.headers.set('Cache-Control', 'private, no-cache');
+  // `_headers` keeps every other page of the *.pages.dev copies out of search.
+  if (url.hostname.endsWith('.pages.dev')) {
+    response.headers.set('X-Robots-Tag', 'noindex');
+  }
   return response;
 };

@@ -28,6 +28,11 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-site
 
+# The dev site and the *.pages.dev copy of production serve the same pages as
+# ganju.ai. Keep them out of search results.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
 # Astro's hashed _astro/* assets are already immutable; these unhashed paths
 # are not, so give them an explicit 30-day cache (re-fetched after a change
 # since the deploy replaces the file at the same URL).
