@@ -1,55 +1,105 @@
 ---
 title: WhatsApp
-description: "Connect the WhatsApp Business (Meta) Cloud API: create a permanent System User token, grab your phone number ID, point the webhook at Ganju, and manage message templates."
+description: "Connect your WhatsApp Business number with Connect with Meta and keep using the app on your phone, or use your own Meta app and a token. Then manage message templates."
 order: 52
-updated: 2026-12-17
+updated: 2026-12-23
 ---
 
-**WhatsApp** runs on Meta's **WhatsApp Business Cloud API**. Setup has a few more
-steps than the other channels because it happens in the Meta dashboard, but it's
-a one-time job. You'll create a Meta app, generate a **permanent** access token,
-copy your **Phone number ID**, then paste Ganju's **Callback URL** back into Meta.
+There are two ways to connect **WhatsApp**:
+
+| | Connect with Meta | Connect with a token |
+| --- | --- | --- |
+| **For** | A number on the **WhatsApp Business app** | Any other number, or a Meta app of your own |
+| **Your phone app** | Keeps working on the same number | The number leaves the app |
+| **What you do** | Sign in to Meta and scan a QR code | Create a Meta app, a permanent token and a webhook |
+
+If you use the WhatsApp Business app today, choose the first one.
 
 ## Use the number you already have
 
-Your customers can keep writing to the number they know. If it's on the
-**WhatsApp Business app** (or regular WhatsApp) today, move it to your Meta
-app and answer from Ganju instead: the bot replies, and you step in from the
-conversation whenever you want (see
-[Let a person take a chat](/docs/channels/#let-a-person-take-a-chat)).
+With **Connect with Meta**, the bot answers on the number your customers already
+write to, and your team keeps answering from the phone and WhatsApp Web.
 
-Before you start, know what changes:
+Before you start:
 
-- **The chat history on that phone is lost.** Freeing the number deletes the
-  WhatsApp account in the app, with its chats and their backup, and it can't
-  be brought back into Ganju. If those chats matter, export the ones you need
-  first (step 1), or **keep the app on that number and connect a new number**
-  to Ganju for the bot instead.
-- The number **leaves the WhatsApp app** on that phone. You and your team
-  answer from Ganju, on a computer or a phone's browser.
-- Customers keep their own chats with you on their phones, and new messages
-  arrive as usual.
-- Meta charges nothing to move the number. Messages are billed as in any
-  Cloud API number (see Meta's pricing).
+- Update the WhatsApp Business app (Meta asks for version 2.24.17 or later). If
+  you use regular WhatsApp, move the number to the Business app first.
+- Turn off the app's **greeting and away messages**. The bot takes them for a
+  person answering, and goes quiet in that chat.
+- Have that phone with you.
 
 Then:
 
-1. **Export the chats you want to keep**: open each chat, then **More →
-   Export chat**. You get a file to read later; it can't be imported back.
-2. **Free the number**: in the app, go to **Settings → Account → Delete
-   account**, and confirm with the number. This removes the WhatsApp account
-   from the app only; the phone number stays yours. Keep a phone with that
-   SIM at hand: Meta sends it a code in the next steps.
-3. **Create the Meta app** (step 1 below). In **WhatsApp → Production setup →
-   Add phone number**, enter the business name and **the same number**, and
-   verify it with the code Meta sends by SMS or call. Meta then reviews the
-   display name, usually within a day.
-4. **Make the permanent token, connect the channel and point the webhook**
-   (steps 2 to 4 below). Before real messages reach Ganju, **publish your Meta
-   app** (**Publish** in the app dashboard, with a privacy policy URL).
+1. In Ganju, open **Channels → Add channel** and pick **WhatsApp**.
+2. Select **Connect with Meta**. Meta's window opens: log in and pick your
+   business.
+3. Choose the number you use on the WhatsApp Business app.
+4. Scan the QR code with that phone. Meta asks whether to share your chats; it's
+   optional, and the bot works either way.
 
-If Meta says the number is still in use, the app account wasn't deleted yet:
-wait a few minutes after deleting it and try again.
+![The WhatsApp panel in Ganju: Keep your WhatsApp Business app, its three steps, the Connect with Meta button and Connect with a token instead](/images/whatsapp-connect-meta.webp)
+
+When the window closes, the channel is created and Ganju sets up the webhook
+for you: you don't copy a token or paste the Callback URL the channel's
+**Overview** shows. Write to your number from another phone to test it.
+
+### When you answer from the phone
+
+Your reply shows in the Ganju conversation, and the bot stops answering that
+chat, as if you had selected **Take this chat**. It comes back after the hours set
+in [When a person steps in](/docs/channels/#channel-settings) (12 by default)
+pass with no word from your team, or when you select **Give back to the bot**.
+
+### What Meta changes in your app
+
+- **Linked devices** are signed out when you connect. Link WhatsApp Web again.
+  WhatsApp for Windows isn't supported on a connected number.
+- **Groups** stay on the phone. The bot doesn't see them.
+- **Broadcast lists** become read-only. Use Ganju's
+  [Broadcasts](/docs/channels/broadcasts/) instead.
+- **Disappearing messages, view once and live location** are turned off in
+  one-to-one chats.
+- **Open the app from time to time.** Meta can disconnect the number when the
+  phone has been inactive for about 14 days.
+- **Cost**: messages you send from the app stay free. The bot's messages are
+  billed by Meta (see [Cost](#5-message-templates) under message templates).
+
+To disconnect, remove the channel in Ganju. The number keeps working in your app.
+
+## Connect with a token
+
+Use this for a number that isn't on the WhatsApp Business app, or when you have
+your own Meta app. In the WhatsApp panel, select **Connect with a token instead**
+to see its fields. The steps below create what they ask for: a Meta app, a
+**permanent** access token and your **Phone number ID**. Then you paste Ganju's
+**Callback URL** back into Meta. You do it once.
+
+### Move a number off the WhatsApp app
+
+A number connected with a token can't stay on the WhatsApp app. If yours is there
+now, know this first:
+
+- **The chat history on that phone is lost.** Freeing the number deletes the
+  WhatsApp account in the app, with its chats and their backup. To keep them, use
+  [Connect with Meta](#use-the-number-you-already-have), or connect a new number.
+- You and your team answer from Ganju, on a computer or a phone's browser.
+- Customers keep their own chats with you, and new messages arrive as usual.
+- Meta charges nothing to move the number.
+
+To move it:
+
+1. **Export the chats you want to keep**: open each chat, then **More → Export
+   chat**. You get a file to read later; it can't be imported back.
+2. **Free the number**: in the app, go to **Settings → Account → Delete
+   account**, and confirm with the number. The phone number stays yours. Keep a
+   phone with that SIM at hand for the next step.
+3. **Add it to your Meta app** (step 1 below): in **WhatsApp → Production setup →
+   Add phone number**, enter the business name and **the same number**, and verify
+   it with the code Meta sends by SMS or call. Meta then reviews the display name,
+   usually within a day.
+
+If Meta says the number is still in use, wait a few minutes after deleting the
+account and try again.
 
 ## 1. Create a Meta app with WhatsApp
 
@@ -77,9 +127,9 @@ permanent one instead:
 ## 3. Connect it in Ganju
 
 In **Channels → Add channel**, pick **WhatsApp**, choose a **Language model**,
-and fill in the fields:
+select **Connect with a token instead**, and fill in the fields:
 
-![The Connect channel panel with WhatsApp selected: Access token, Phone number ID and Verify token](/images/new-channel-whatsapp.webp)
+![The token fields in the WhatsApp panel: Access token, Phone number ID, Verify token and App secret](/images/whatsapp-connect-token.webp)
 
 - **Access token**: the permanent System User token from step 2.
 - **Phone number ID**: from **WhatsApp → Production setup** (the ID, not the
@@ -241,6 +291,23 @@ ganju channel templates
 ```
 
 ## Troubleshooting
+
+Connecting with Meta:
+
+- **Meta's window doesn't open.** Allow pop-ups for app.ganju.ai and select
+  **Connect with Meta** again.
+- **"The channel was created, but Meta didn't take every setting."** Write to
+  your number from another phone. If the bot answers, only the import of your
+  contacts and earlier chats failed, and there is nothing else to do. If it
+  doesn't answer, Meta didn't accept the webhook: remove the channel and select
+  **Connect with Meta** again.
+- **"Only a number on the WhatsApp Business app can be connected this way for
+  now."** Move the number to the WhatsApp Business app, or connect it with a token.
+- **The bot is quiet in one chat.** Someone answered from the phone, or the app's
+  greeting or away message is still on. Turn those off and select **Give back to
+  the bot** in the conversation.
+
+Connecting with a token:
 
 - **"Connect" fails right away.** The token can't act for that Phone number ID:
   check you copied the ID (not the number) from Production setup, and that the

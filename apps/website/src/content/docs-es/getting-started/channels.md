@@ -52,9 +52,9 @@ Lo que pide cada plataforma:
 | Telegram | Token del bot |
 | Slack | Token del bot, Signing secret |
 | Discord | Token del bot, Application ID, Public key |
-| WhatsApp | Access token, Phone number ID, Verify token, App secret |
+| WhatsApp | Ninguna con **Conectar con Meta**; con un token: Access token, Phone number ID, Verify token, App secret |
 
-Slack, Discord y WhatsApp te dan después una URL para pegar en la plataforma
+Slack, Discord y WhatsApp con un token te dan después una URL para pegar en la plataforma
 (**Request URL**, **Interactions Endpoint URL** o **Callback URL**). Las páginas
 de cada plataforma te guían.
 

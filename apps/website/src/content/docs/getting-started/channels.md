@@ -51,9 +51,9 @@ What each platform asks for:
 | Telegram | Bot token |
 | Slack | Bot token, Signing secret |
 | Discord | Bot token, Application ID, Public key |
-| WhatsApp | Access token, Phone number ID, Verify token, App secret |
+| WhatsApp | None with **Connect with Meta**; with a token: Access token, Phone number ID, Verify token, App secret |
 
-Slack, Discord, and WhatsApp then give you a URL to paste back into the
+Slack, Discord, and WhatsApp with a token then give you a URL to paste back into the
 platform (**Request URL**, **Interactions Endpoint URL**, or **Callback URL**),
 and the per-platform pages walk through it.
 

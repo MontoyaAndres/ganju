@@ -2,6 +2,7 @@
 title: How to build a WhatsApp AI bot that answers from your Google Drive
 description: Connect a WhatsApp number to an AI bot that reads your Google Drive files, keeps them in sync, cites its sources and lets a person take over any chat. No code.
 date: 2026-12-17
+updated: 2026-12-23
 author: Ganju
 ---
 
@@ -9,8 +10,8 @@ author: Ganju
 Google Drive folder that holds your menus, price lists or FAQs, then connect your
 WhatsApp Business number as a channel. The bot answers customers from those files,
 keeps them in sync when you edit them in Drive, lists the file it used, and lets
-you step into any conversation. No code is needed. Most of the time goes into
-Meta's WhatsApp setup, which you do once.
+you step into any conversation. No code is needed. If you use the WhatsApp
+Business app, you connect it by scanning a QR code and keep using it.
 
 ## What you need
 
@@ -18,9 +19,8 @@ Meta's WhatsApp setup, which you do once.
 - A Google account with the files the bot should know: PDFs, Word, Excel,
   PowerPoint, or Google Docs, Sheets and Slides.
 - A phone number for WhatsApp. It can be the one your customers already write
-  to; [the WhatsApp guide](/docs/channels/whatsapp/#use-the-number-you-already-have)
-  explains what changes when you move it.
-- A Meta for Developers account, to create the app that holds the number.
+  to: if it's on the WhatsApp Business app, it stays there. For any other number,
+  you also need a Meta for Developers account.
 
 ## 1. Create a project
 
@@ -61,20 +61,25 @@ instructions. That way there is one place to update them.
 
 ## 4. Connect WhatsApp
 
-WhatsApp runs on Meta's WhatsApp Business Cloud API. The setup happens mostly
-in the Meta dashboard:
+In Ganju, go to **Channels → Add channel → WhatsApp**.
 
-1. Create a Meta app of type **Business** and add **WhatsApp**.
-2. Create a **System user** and generate a **permanent** access token with the
-   `whatsapp_business_messaging` and `whatsapp_business_management` permissions.
-3. In Ganju, go to **Channels → Add channel → WhatsApp** and paste the token,
-   your **Phone number ID**, a verify token you choose, and the app secret.
-4. Copy the **Callback URL** Ganju shows, paste it into Meta under
-   **WhatsApp → Configuration → Webhooks**, and subscribe to `messages`.
-5. **Publish** your Meta app. Unpublished apps only receive Meta's test
-   messages.
+**If you use the WhatsApp Business app**, first update it and turn off its greeting
+and away messages, so they don't pause the bot. Then:
 
-The [WhatsApp guide](/docs/channels/whatsapp/) walks through every screen.
+1. Select **Connect with Meta**, log in and pick your business.
+2. Choose the number you use on the app.
+3. Scan the QR code with that phone.
+
+![The WhatsApp panel in Ganju: Keep your WhatsApp Business app, its three steps, the Connect with Meta button and Connect with a token instead](/images/whatsapp-connect-meta.webp)
+
+That's all. The bot answers on your number, and your team can keep answering from
+the phone and WhatsApp Web.
+
+**For any other number**, select **Connect with a token instead**. You create a Meta
+app and a permanent token, paste them in Ganju, and point Meta's webhook at Ganju.
+It takes longer, but you do it once. The
+[WhatsApp guide](/docs/channels/whatsapp/#connect-with-a-token) walks through every
+screen.
 
 ## 5. Test it and watch the conversations
 
@@ -106,12 +111,13 @@ Select **Give back to the bot** when you're done.
 ## Common questions
 
 **Do I need to know how to code?** No. Every step above happens in the Ganju
-dashboard and the Meta dashboard. Developers can add custom functions with the
+dashboard and Meta's window. Developers can add custom functions with the
 [`ganju` CLI](/docs/tools/cli/), but it isn't required.
 
-**Can I keep using my current WhatsApp number?** Yes. Moving it from the
-WhatsApp Business app to the Cloud API deletes the chat history on that phone,
-so export the chats you want to keep first, or connect a new number instead.
+**Can I keep using my current WhatsApp number?** Yes. With **Connect with Meta**, a
+number on the WhatsApp Business app stays on your phone, with its chats, while the
+bot answers on it. [The WhatsApp guide](/docs/channels/whatsapp/#what-meta-changes-in-your-app)
+lists the few things Meta changes in the app.
 
 **What happens when I update a file in Google Drive?** With automatic sync on,
 Ganju indexes the new version on the next daily or weekly sync. You can also

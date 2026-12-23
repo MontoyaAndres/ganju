@@ -327,7 +327,7 @@ const en = {
   signupButton: 'Connect with Meta',
   signupBusy: 'Connecting…',
   signupPartial:
-    "The channel was created, but Meta didn't take every setting. Check the Callback URL below.",
+    "The channel was created, but Meta didn't take every setting. Write to this number from another phone: if the bot doesn't answer, remove the channel and connect it again.",
   signupUnavailable: "Meta's window didn't open. Try again.",
   tagNotSent: 'Not sent · a person answered first',
   tagNotDelivered: 'Not delivered · the platform refused it',
@@ -845,7 +845,7 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     signupButton: 'Conectar con Meta',
     signupBusy: 'Conectando…',
     signupPartial:
-      'El canal se creó, pero Meta no aceptó todos los ajustes. Revisa la Callback URL abajo.',
+      'El canal se creó, pero Meta no aceptó todos los ajustes. Escríbele a este número desde otro celular: si el bot no responde, elimina el canal y conéctalo de nuevo.',
     signupUnavailable: 'No se abrió la ventana de Meta. Inténtalo de nuevo.',
     tagNotSent: 'No enviado · una persona respondió primero',
     tagNotDelivered: 'No entregado · la plataforma lo rechazó',

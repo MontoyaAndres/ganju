@@ -2,7 +2,7 @@
 title: Canales
 description: Lleva tu asistente a personas reales en las apps que ya usan (Telegram, WhatsApp, Slack y Discord), ajusta cómo responde y mira cada conversación.
 order: 5
-updated: 2026-12-17
+updated: 2026-12-23
 ---
 
 Los **canales** son la forma de poner tu asistente frente a otras personas. Todo
@@ -35,7 +35,7 @@ con instrucciones paso a paso para crear las credenciales que necesita:
 | Plataforma | Qué necesitas | Dónde responde |
 | --- | --- | --- |
 | **[Telegram](/es/docs/channels/telegram/)** | Un token de bot de @BotFather | Chats privados; en grupos cuando lo mencionan o le responden |
-| **[WhatsApp](/es/docs/channels/whatsapp/)** | Una app de Meta con la Cloud API de WhatsApp Business | Chats uno a uno con tu número |
+| **[WhatsApp](/es/docs/channels/whatsapp/)** | Tu número en la app WhatsApp Business, o una app de Meta con la Cloud API | Chats uno a uno con tu número |
 | **[Slack](/es/docs/channels/slack/)** | Una app de Slack: bot token y signing secret | Mensajes directos; en canales cuando lo mencionan con @ |
 | **[Discord](/es/docs/channels/discord/)** | Una aplicación de Discord: bot token, application ID y public key | Mensajes directos; en servidores cuando lo mencionan con @ |
 
@@ -59,7 +59,8 @@ Luego:
 
 - **Telegram** queda listo al instante: Ganju registra el webhook y el menú de
   comandos por ti.
-- **Slack**, **Discord** y **WhatsApp** necesitan un paso más: el **Resumen** del
+- **WhatsApp** también queda listo al instante si usas **Conectar con Meta**.
+- **Slack**, **Discord** y **WhatsApp con un token** necesitan un paso más: el **Resumen** del
   canal muestra una URL para pegar de vuelta en esa plataforma (la **Request
   URL**, la **Interactions Endpoint URL** o la **Callback URL**) con un botón
   para copiarla. La página de cada plataforma cubre los pasos exactos.

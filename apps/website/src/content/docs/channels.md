@@ -2,7 +2,7 @@
 title: Channels
 description: Deliver your assistant to real people on the apps they already use (Telegram, WhatsApp, Slack, and Discord), tune how it answers, and watch every conversation.
 order: 5
-updated: 2026-12-17
+updated: 2026-12-23
 ---
 
 **Channels** are how you put your assistant in front of other people. Everything
@@ -33,7 +33,7 @@ instructions for creating the credentials it needs:
 | Platform | What you need | Where it answers |
 | --- | --- | --- |
 | **[Telegram](/docs/channels/telegram/)** | A bot token from @BotFather | Private chats; in groups when mentioned or replied to |
-| **[WhatsApp](/docs/channels/whatsapp/)** | A Meta app with the WhatsApp Business Cloud API | One-to-one chats with your number |
+| **[WhatsApp](/docs/channels/whatsapp/)** | Your number on the WhatsApp Business app, or a Meta app with the Cloud API | One-to-one chats with your number |
 | **[Slack](/docs/channels/slack/)** | A Slack app: bot token and signing secret | Direct messages; in channels when @mentioned |
 | **[Discord](/docs/channels/discord/)** | A Discord application: bot token, application ID and public key | Direct messages; in servers when @mentioned |
 
@@ -56,7 +56,8 @@ them (a wrong token is refused right away) and stores them encrypted. Then:
 
 - **Telegram** is ready at once: Ganju registers the webhook and the command menu
   for you.
-- **Slack**, **Discord** and **WhatsApp** need one more step: the channel's
+- **WhatsApp** is ready at once too when you use **Connect with Meta**.
+- **Slack**, **Discord** and **WhatsApp with a token** need one more step: the channel's
   **Overview** shows a URL to paste back into that platform (the **Request URL**,
   **Interactions Endpoint URL** or **Callback URL**) with a copy button. Each
   platform page covers the exact steps.

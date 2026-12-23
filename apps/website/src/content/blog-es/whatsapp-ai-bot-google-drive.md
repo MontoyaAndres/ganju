@@ -2,6 +2,7 @@
 title: Cómo crear un bot de IA para WhatsApp que responde desde tu Google Drive
 description: Conecta un número de WhatsApp a un bot de IA que lee tus archivos de Google Drive, los mantiene sincronizados, cita sus fuentes y deja que una persona tome cualquier chat. Sin programar.
 date: 2026-12-17
+updated: 2026-12-23
 author: Ganju
 ---
 
@@ -10,8 +11,8 @@ la carpeta de Google Drive donde tienes tus menús, listas de precios o pregunta
 frecuentes, y conecta tu número de WhatsApp Business como canal. El bot les
 responde a tus clientes desde esos archivos, se mantiene al día cuando los
 editas en Drive, muestra el archivo que usó y te deja entrar a cualquier
-conversación. No hace falta programar. La mayor parte del tiempo se va en la
-configuración de WhatsApp en Meta, que haces una sola vez.
+conversación. No hace falta programar. Si usas la app WhatsApp Business, la
+conectas escaneando un código QR y la sigues usando.
 
 ## Qué necesitas
 
@@ -20,9 +21,8 @@ configuración de WhatsApp en Meta, que haces una sola vez.
 - Una cuenta de Google con los archivos que el bot debe conocer: PDF, Word,
   Excel, PowerPoint, o Documentos, Hojas de cálculo y Presentaciones de Google.
 - Un número de teléfono para WhatsApp. Puede ser el mismo al que ya te escriben
-  tus clientes; [la guía de WhatsApp](/es/docs/channels/whatsapp/#usa-el-número-que-ya-tienes)
-  explica qué cambia cuando lo pasas.
-- Una cuenta de Meta for Developers, para crear la app que tiene el número.
+  tus clientes: si está en la app WhatsApp Business, ahí se queda. Para cualquier
+  otro número también necesitas una cuenta de Meta for Developers.
 
 ## 1. Crea un proyecto
 
@@ -66,20 +66,25 @@ instrucciones. Así hay un solo lugar donde actualizarlos.
 
 ## 4. Conecta WhatsApp
 
-WhatsApp funciona con la WhatsApp Business Cloud API de Meta. La configuración
-pasa casi toda en el panel de Meta:
+En Ganju, ve a **Canales → Agregar canal → WhatsApp**.
 
-1. Crea una app de Meta de tipo **Business** y agrégale **WhatsApp**.
-2. Crea un **System user** y genera un token de acceso **permanente** con los
-   permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
-3. En Ganju, ve a **Canales → Agregar canal → WhatsApp** y pega el token, tu
-   **Phone number ID**, un verify token que tú eliges y el app secret.
-4. Copia la **Callback URL** que muestra Ganju, pégala en Meta en
-   **WhatsApp → Configuration → Webhooks** y suscríbete a `messages`.
-5. **Publica** tu app de Meta. Las apps sin publicar solo reciben los mensajes
-   de prueba de Meta.
+**Si usas la app WhatsApp Business**, primero actualízala y desactiva sus mensajes
+de bienvenida y de ausencia, para que no pausen el bot. Luego:
 
-La [guía de WhatsApp](/es/docs/channels/whatsapp/) recorre cada pantalla.
+1. Selecciona **Conectar con Meta**, inicia sesión y elige tu negocio.
+2. Elige el número que usas en la app.
+3. Escanea el código QR con ese celular.
+
+![El panel de WhatsApp en Ganju: Sigue usando tu app WhatsApp Business, sus tres pasos, el botón Conectar con Meta y la opción Conectar con un token](/images/whatsapp-connect-meta-es.webp)
+
+Eso es todo. El bot responde en tu número, y tu equipo puede seguir respondiendo
+desde el celular y WhatsApp Web.
+
+**Para cualquier otro número**, selecciona **Conectar con un token**. Creas una app
+de Meta y un token permanente, los pegas en Ganju y apuntas el webhook de Meta a
+Ganju. Toma más tiempo, pero se hace una sola vez. La
+[guía de WhatsApp](/es/docs/channels/whatsapp/#conecta-con-un-token) recorre cada
+pantalla.
 
 ## 5. Pruébalo y mira las conversaciones
 
@@ -113,12 +118,14 @@ navegador del celular. Selecciona **Devolver al bot** cuando termines.
 ## Preguntas frecuentes
 
 **¿Necesito saber programar?** No. Todos los pasos de arriba se hacen en el
-panel de Ganju y en el de Meta. Los desarrolladores pueden agregar funciones
+panel de Ganju y en la ventana de Meta. Los desarrolladores pueden agregar funciones
 propias con el [CLI `ganju`](/es/docs/tools/cli/), pero no es necesario.
 
-**¿Puedo seguir usando mi número de WhatsApp actual?** Sí. Pasarlo de la app
-WhatsApp Business a la Cloud API borra el historial de chats de ese teléfono,
-así que exporta antes los chats que quieras guardar, o conecta un número nuevo.
+**¿Puedo seguir usando mi número de WhatsApp actual?** Sí. Con **Conectar con
+Meta**, un número de la app WhatsApp Business se queda en tu celular, con sus chats,
+mientras el bot responde en él.
+[La guía de WhatsApp](/es/docs/channels/whatsapp/#qué-cambia-meta-en-tu-app) dice las
+pocas cosas que Meta cambia en la app.
 
 **¿Qué pasa cuando actualizo un archivo en Google Drive?** Con la
 sincronización automática activada, Ganju indexa la versión nueva en la próxima
