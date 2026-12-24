@@ -44,7 +44,9 @@ El nombre entre paréntesis es el que muestran los clientes MCP y los registros.
 - **Enviar recurso** (`send-resource`): entrega un recurso (`uri`) a la persona
   como adjunto en el canal: una vista previa, un reproductor o un enlace de
   descarga en lugar de texto crudo. Úsala cuando alguien pida ver, recibir o
-  descargar un archivo. Un `caption` opcional agrega un mensaje corto.
+  descargar un archivo. Un `caption` opcional agrega un mensaje corto. Solo la
+  tienen los bots de tus canales: apps como Claude y ChatGPT no pueden recibir el
+  archivo, así que no ven esta herramienta.
 - **Listar prompts** (`list-prompts`): lista cada [prompt](/es/docs/prompts/) y
   comando que expone el servidor (los que creaste y los de un servidor MCP
   remoto conectado), con el comando de barra exacto (por ejemplo `/summarize`)

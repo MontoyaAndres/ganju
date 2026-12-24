@@ -42,7 +42,9 @@ The name in parentheses is the tool name MCP clients and logs show.
 - **Send Resource** (`send-resource`): delivers a resource (`uri`) to the
   person as an attachment in the channel: a preview, player or download link
   rather than raw text. Use it when someone asks to see, receive or download a
-  file. An optional `caption` adds a short message alongside it.
+  file. An optional `caption` adds a short message alongside it. Only your
+  channel bots have it: apps like Claude and ChatGPT can't receive the file, so
+  they don't see this tool.
 - **List Prompts** (`list-prompts`): lists every [prompt](/docs/prompts/) and
   command the server exposes (the ones you created and the ones from a
   connected remote MCP server) with the exact slash command (for example

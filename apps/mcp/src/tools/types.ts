@@ -46,6 +46,8 @@ export interface ToolContext {
   resources: BootResource[];
   prompts: PromptInventoryItem[];
   channelPlatform: string | null;
+  // False for a person's own MCP client: only the channel runner sends files.
+  deliversFiles: boolean;
   bucket: R2Bucket;
   env: Bindings;
   db: Database;
@@ -66,6 +68,8 @@ export interface ToolDefinition {
   // directories reject wording that pushes the model to call a tool; channel
   // bots need that push.
   clientDescription?: string;
+  // Not listed to people's own MCP clients, where it could do nothing.
+  channelBotsOnly?: true;
   schema: JsonSchema;
   outputSchema?: JsonSchema;
   configSchema?: JsonSchema;

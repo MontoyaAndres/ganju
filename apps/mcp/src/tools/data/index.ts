@@ -150,6 +150,8 @@ const errorResult = (source: string, error: unknown): ToolResult => {
 
 const FILES_NOTE =
   'File columns hold { uri, title, mimeType }. A file reaches the user only when you call send-resource with its uri; never say it was sent without that call.';
+const CLIENT_FILES_NOTE =
+  "File columns hold { uri, title, mimeType }. The file itself can't be sent in this app; never say it was. read-resource returns the text of a document.";
 
 // A page past the result-size limit is read again with fewer rows, so its
 // nextCursor still starts right after the last row shown.
@@ -169,6 +171,8 @@ interface RegisterOptions {
   // Names already taken on this server; data tools register first, so this
   // only guards a second registration.
   registeredToolNames: Map<string, string | null>;
+  // Whether send-resource is there to deliver a file column's file.
+  deliversFiles: boolean;
 }
 
 /**
@@ -186,7 +190,8 @@ export const registerDataTools = (
     schema,
     caller,
     {
-      queries: loaded.queries
+      queries: loaded.queries,
+      deliversFiles: options.deliversFiles
     }
   );
   if (session.owner) definitions.push(dataAdminToolDefinition());
@@ -280,7 +285,9 @@ export const registerDataTools = (
         ((result as { fileFields: unknown[] }).fileFields.length ?? 0) > 0;
       await db.data.resolveFileValues(options.dbInstance, options.artifactId, result);
       if (hasFiles) {
-        (result as Record<string, unknown>).files = FILES_NOTE;
+        (result as Record<string, unknown>).files = options.deliversFiles
+          ? FILES_NOTE
+          : CLIENT_FILES_NOTE;
       }
       return rowsResult(DATA_TOOL_QUERY, result);
     },

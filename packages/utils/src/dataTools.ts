@@ -116,12 +116,16 @@ export const hasDataToolTables = (schema: DataSchema, caller: DataCaller) =>
 export const dataToolDefinitions = (
   schema: DataSchema,
   caller: DataCaller,
-  options: { queries?: DataQuery[] } = {}
+  options: { queries?: DataQuery[]; deliversFiles?: boolean } = {}
 ): DataToolDefinition[] => {
   const tables = visible(schema, caller);
   if (tables.length === 0) return [];
   const queries = options.queries ?? [];
   const timeZone = caller.timeZone || 'UTC';
+  const fileUse =
+    options.deliversFiles === false
+      ? 'read a document with read-resource'
+      : 'deliver one with send-resource and its uri, or read a document with read-resource';
   const tools: DataToolDefinition[] = [
     {
       name: DATA_TOOL_DESCRIBE,
@@ -145,7 +149,7 @@ export const dataToolDefinitions = (
       title: DATA_TOOL_TITLES[DATA_TOOL_QUERY],
       description: [
         "Read rows from the project's database: structured records such as products, prices, stock, orders, bookings or customers. Use it for anything with fields and numbers; use the knowledge/resource tools for documents and pages.",
-        'Returns matching rows (relation columns come back as { id, label }; file columns as { uri, title, mimeType }, or { uri, missing: true } when the item is gone: deliver one with send-resource and its uri, or read a document with read-resource), the total that match, and nextCursor when there are more. With "aggregate" it returns counts, sums, averages, minimums or maximums instead of rows, optionally per group: use that for "how many" and "how much" rather than adding rows up yourself.',
+        `Returns matching rows (relation columns come back as { id, label }; file columns as { uri, title, mimeType }, or { uri, missing: true } when the item is gone: ${fileUse}), the total that match, and nextCursor when there are more. With "aggregate" it returns counts, sums, averages, minimums or maximums instead of rows, optionally per group: use that for "how many" and "how much" rather than adding rows up yourself.`,
         "The database holds only what these tables and columns hold. When a question needs something they don't have (opening hours, parking, calories, reviews, forecasts), look in the knowledge tools if you have them; if nothing has it, say you don't have that information. Never guess it.",
         `Every table also has id, created_at and updated_at. Datetimes come back in the project's time zone (${timeZone}) with their offset; read them as local times.`,
         'Tables:',

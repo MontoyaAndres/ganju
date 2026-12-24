@@ -291,6 +291,7 @@ const business = async (c: Context<AppEnv>) => {
     !channelTrust && authContext?.kind === 'jwt' && jwtUserId
       ? jwtUserId
       : null;
+  const deliversFiles = !signedInUser;
   const dataTally = db.data.createDataUsageTally();
 
   const dataSessionLoad = (async (): Promise<DataSession> => {
@@ -833,7 +834,8 @@ const business = async (c: Context<AppEnv>) => {
         bucket,
         artifactId: artifact.id,
         pendingRequests,
-        registeredToolNames
+        registeredToolNames,
+        deliversFiles
       })
     : [];
 
@@ -1604,6 +1606,7 @@ const business = async (c: Context<AppEnv>) => {
 
     const handler = toolRegistry.get(toolDef.key);
     if (!handler) continue;
+    if (signedInUser && handler.channelBotsOnly) continue;
     if (registeredToolNames.has(toolDef.key)) continue;
     registeredToolNames.set(toolDef.key, artifactTool.id);
 
@@ -1721,6 +1724,7 @@ const business = async (c: Context<AppEnv>) => {
             resources: exposedResources,
             prompts: promptInventory,
             channelPlatform,
+            deliversFiles,
             bucket,
             env: c.env,
             db: dbInstance,
