@@ -1659,7 +1659,11 @@ const business = async (c: Context<AppEnv>) => {
         // call the tool, what to pass, how to cite what it returns. The
         // catalog's is a one-line card caption for the dashboard, and sending
         // it instead left every native tool without its guidance.
-        description: handler.description || toolDef.description || undefined,
+        description:
+          (signedInUser && handler.clientDescription) ||
+          handler.description ||
+          toolDef.description ||
+          undefined,
         inputSchema: schema,
         ...(nativeOutputSchema ? { outputSchema: nativeOutputSchema } : {}),
         // Clients may use these to ask before a destructive call; the channel

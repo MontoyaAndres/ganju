@@ -28,8 +28,9 @@ El nombre entre paréntesis es el que muestran los clientes MCP y los registros.
   su URI, título, puntaje y texto. Cuando se conocen, también trae un enlace
   al original (`source`: la página web, o el archivo en Google Drive u
   OneDrive), la `page`, la `section` (ruta de títulos, hoja o diapositiva) y
-  cuándo se actualizó. El asistente tiene instrucciones de usarla antes de responder
-  cualquier cosa sobre tus datos y de citar lo que usa.
+  cuándo se actualizó. Tus bots tienen instrucciones de usarla antes de
+  responder cualquier cosa sobre tus datos. Apps como Claude y ChatGPT deciden
+  cuándo usarla. En ambos casos se les indica cómo citar lo que encuentran.
 - **Listar recursos** (`list-resources`): lista los recursos del servidor por
   páginas, como `{uri, title, description, mimeType}`, con un total y un cursor
   para la página siguiente (`limit`: 100 por defecto, máximo 500). Úsala para

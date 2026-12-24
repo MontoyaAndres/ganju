@@ -26,8 +26,9 @@ The name in parentheses is the tool name MCP clients and logs show.
   most relevant first, each with its URI, title, score and text, plus, when
   known, a link to the original (`source`: the web page, or the file in Google
   Drive or OneDrive), the `page`, the `section` (heading path, sheet or slide)
-  and when it was last updated. The assistant is told to run it before
-  answering anything about your data and to cite what it uses.
+  and when it was last updated. Your bots are told to run it before
+  answering anything about your data. Apps like Claude and ChatGPT decide when to
+  use it. Both are told how to cite what they find.
 - **List Resources** (`list-resources`): lists the resources on the server a
   page at a time, as `{uri, title, description, mimeType}`, with a total and a
   cursor for the next page (`limit`: default 100, max 500). Use it to browse the

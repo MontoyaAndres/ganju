@@ -62,6 +62,10 @@ export interface ToolDefinition {
   // is most of what boot would otherwise send over the wire.
   usesResources?: true;
   description: string;
+  // Sent instead of `description` to people's own MCP clients. Connector
+  // directories reject wording that pushes the model to call a tool; channel
+  // bots need that push.
+  clientDescription?: string;
   schema: JsonSchema;
   outputSchema?: JsonSchema;
   configSchema?: JsonSchema;
