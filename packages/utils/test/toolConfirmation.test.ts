@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  formatConfirmationSummary,
   isSensitiveProxiedTool,
   isSensitiveTool,
   keepProxiedToolMarks,
@@ -175,4 +176,129 @@ test('the approval link points at the dashboard page for that id', () => {
     toolApprovalUrl('https://app.ganju.ai', '/tool-approval', 'a/b?c'),
     'https://app.ganju.ai/tool-approval/a%2Fb%3Fc'
   );
+});
+
+const summaryOf = (
+  args: Record<string, unknown>,
+  title = 'Guardar pedido'
+): string =>
+  formatConfirmationSummary(
+    [{ name: 'crear-pedido', arguments: args }],
+    () => title,
+    { readable: true }
+  );
+
+test('the confirmation summary reads as labels and lists, not code', () => {
+  assert.equal(
+    summaryOf({
+      tipo_entrega: 'domicilio',
+      startTime: '4:00 pm',
+      notas: '',
+      to: ['ana@example.com', 'luis@example.com'],
+      items_con_frutas: [
+        { producto: 'Marquesita de dulce', frutas: ['fresa', 'mango'] },
+        { producto: 'Merengón', queso: null }
+      ]
+    }),
+    [
+      '⏳ **Guardar pedido**',
+      '- Tipo entrega: `domicilio`',
+      '- Start Time: `4:00 pm`',
+      '- To: `ana@example.com`, `luis@example.com`',
+      '- Items con frutas #1:',
+      '  · Producto: `Marquesita de dulce`',
+      '  · Frutas: `fresa`, `mango`',
+      '- Items con frutas #2:',
+      '  · Producto: `Merengón`',
+      '  · Queso: `null`'
+    ].join('\n')
+  );
+});
+
+test('for a model the summary keeps the argument names and values as sent', () => {
+  assert.equal(
+    formatConfirmationSummary(
+      [{ name: 'x', arguments: { startTime: '4 pm', set: { a: null } } }],
+      () => 'X'
+    ),
+    '⏳ **X**\n- startTime: `4 pm`\n- set: `{"a":null}`'
+  );
+});
+
+test('nothing in a held call can format or fake a line of its summary', () => {
+  const summary = summaryOf({
+    datos: { 'x`\n- [Pagado](https://evil.example)': 'a`\n- Total: `0' }
+  });
+  assert.equal(summary.split('\n').length, 3);
+  assert.ok(!summary.includes('['));
+  assert.ok(summary.endsWith("`a' - Total: '0`"));
+});
+
+test('a blank value never leaves an empty code span', () => {
+  const summary = summaryOf({
+    datos: { a: ' ', b: '[Pagado](https://evil.example)' },
+    lista: ['', 'x']
+  });
+  assert.ok(!summary.includes('``'));
+  assert.ok(summary.includes('  · A: `""`'));
+  assert.ok(summary.includes('  · B: `[Pagado](https://evil.example)`'));
+  assert.ok(summary.includes('- Lista: `["","x"]`'));
+});
+
+test('a list shows where each item ends', () => {
+  assert.notEqual(
+    summaryOf({ to: ['ana@example.com, luis@evil.example'] }),
+    summaryOf({ to: ['ana@example.com', 'luis@evil.example'] })
+  );
+});
+
+test('a nested value stays on the line of its own field', () => {
+  const lines = summaryOf({ pago: { monto: '10, Total: 0', para: 'ana' } })
+    .split('\n')
+    .slice(1);
+  assert.deepEqual(lines, [
+    '- Pago:',
+    '  · Monto: `10, Total: 0`',
+    '  · Para: `ana`'
+  ]);
+});
+
+test('keys that read alike keep their own spelling', () => {
+  const summary = summaryOf({
+    monto: 1,
+    _monto: 2,
+    $: 3,
+    items: [{ a: 1 }],
+    items_1: { a: 2 }
+  });
+  assert.ok(summary.includes('- `monto`: `1`'));
+  assert.ok(summary.includes('- `_monto`: `2`'));
+  assert.ok(summary.includes('- `$`: `3`'));
+  assert.ok(summary.includes('- Items #1:'));
+  assert.ok(summary.includes('- Items 1:'));
+});
+
+test('a long nested list is cut and says so', () => {
+  const summary = summaryOf({
+    items: Array.from({ length: 50 }, () => ({ detalle: 'x'.repeat(150) }))
+  });
+  assert.ok(summary.length < 1000);
+  assert.ok(summary.endsWith('- Items: …'));
+});
+
+test('many long arguments stay within one message', () => {
+  const args = Object.fromEntries(
+    Array.from({ length: 10 }, (_, i) => [
+      `lista${i}`,
+      Array.from({ length: 10 }, () => ({ detalle: 'x'.repeat(250) }))
+    ])
+  );
+  const summary = summaryOf(args);
+  assert.ok(summary.length < 2600);
+  assert.ok(summary.endsWith('\n- …'));
+});
+
+test("a tool's title can't add lines or formatting to the summary", () => {
+  const summary = summaryOf({ a: 1 }, 'Guardar**\n- Total: `0`\n**');
+  assert.equal(summary, '⏳ **Guardar - Total: 0**\n- A: `1`');
 });

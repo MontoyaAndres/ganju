@@ -1994,7 +1994,8 @@ const runTurn = async (
     heldCalls.length > 0
       ? utils.formatConfirmationSummary(
           heldCalls,
-          name => toolTitles.get(name) || name
+          name => toolTitles.get(name) || name,
+          { readable: true }
         )
       : null;
   if (confirmationSummary) {

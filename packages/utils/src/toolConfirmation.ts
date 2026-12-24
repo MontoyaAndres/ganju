@@ -222,6 +222,10 @@ export const isConfirmationReply = (text: string): boolean => {
 // How much of each argument the summary shows, and how many arguments.
 const SUMMARY_VALUE_MAX = 200;
 const SUMMARY_ARGUMENTS_MAX = 10;
+const SUMMARY_LABEL_MAX = 60;
+const SUMMARY_NESTED_MAX = 600;
+const SUMMARY_CALL_MAX = 2000;
+const SUMMARY_TITLE_MAX = 80;
 
 const summaryValue = (value: unknown): string => {
   const text =
@@ -231,9 +235,120 @@ const summaryValue = (value: unknown): string => {
   // One line, and no backticks, so a value can neither fake another line of
   // the summary nor break out of its code span into formatting or links.
   const flat = text.replace(/\s+/g, ' ').replace(/`/g, "'").trim();
+  // An empty code span would shift how the backticks after it pair up.
+  if (!flat) return '""';
   return flat.length > SUMMARY_VALUE_MAX
     ? `${flat.slice(0, SUMMARY_VALUE_MAX)}…`
     : flat;
+};
+
+// A connected server writes its tools' titles.
+const summaryTitle = (title: string): string =>
+  title
+    .replace(/\s+/g, ' ')
+    .replace(/[`*[\]]/g, '')
+    .trim()
+    .slice(0, SUMMARY_TITLE_MAX);
+
+// "tipo_entrega" or "startTime" as a person would write it. The model can
+// write the keys, so only letters and digits get through.
+const summaryLabel = (key: string): string => {
+  const words = key
+    .replace(/(\p{Ll}|\d)(\p{Lu})/gu, '$1 $2')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+    .trim();
+  const short =
+    words.length > SUMMARY_LABEL_MAX
+      ? `${words.slice(0, SUMMARY_LABEL_MAX)}…`
+      : words;
+  return short.charAt(0).toUpperCase() + short.slice(1);
+};
+
+// Keys that would read as the same label, or as none, keep their own spelling.
+const summaryLabels = (keys: string[]): string[] => {
+  const labels = keys.map(summaryLabel);
+  return labels.map((label, i) =>
+    label && labels.indexOf(label) === labels.lastIndexOf(label)
+      ? label
+      : `\`${summaryValue(keys[i])}\``
+  );
+};
+
+const isEmptyValue = (value: unknown): boolean =>
+  value === undefined || value === null || value === '';
+
+const isFilledRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.keys(value).length > 0;
+
+const isListItem = (value: unknown): boolean =>
+  (typeof value === 'string' && value.trim() !== '') ||
+  typeof value === 'number' ||
+  typeof value === 'boolean';
+
+// A nested value takes a bounded share of the message; "…" marks what's left out.
+const withinLimits = (parts: string[], more: string): string[] => {
+  const kept: string[] = [];
+  let length = 0;
+  for (const part of parts) {
+    length += part.length;
+    if (
+      kept.length === SUMMARY_ARGUMENTS_MAX ||
+      (kept.length > 0 && length > SUMMARY_NESTED_MAX)
+    ) {
+      return [...kept, more];
+    }
+    kept.push(part);
+  }
+  return kept;
+};
+
+// Each item of a list in its own code span, so the list's shape stays visible.
+const summaryInline = (value: unknown): string =>
+  Array.isArray(value) && value.length > 0 && value.every(isListItem)
+    ? withinLimits(
+        value.map(item => `\`${summaryValue(item)}\``),
+        '…'
+      ).join(', ')
+    : `\`${summaryValue(value)}\``;
+
+// One line per field: a value is flattened to one line, so on channels that
+// drop the code spans it still can't pass for another field. Empty fields
+// show too, because clearing a field is something a yes would do.
+const summaryFields = (record: Record<string, unknown>): string[] => {
+  const keys = Object.keys(record);
+  const labels = summaryLabels(keys);
+  return withinLimits(
+    keys.map((key, i) => `  · ${labels[i]}: ${summaryInline(record[key])}`),
+    '  · …'
+  );
+};
+
+const summaryLines = (label: string, value: unknown): string[] => {
+  if (isFilledRecord(value)) return [`- ${label}:`, ...summaryFields(value)];
+  if (Array.isArray(value) && value.length > 0 && value.every(isFilledRecord)) {
+    // "#" can't come from a key, so an item can't pass for another argument.
+    return withinLimits(
+      value.map((item, i) =>
+        [`- ${label} #${i + 1}:`, ...summaryFields(item)].join('\n')
+      ),
+      `- ${label}: …`
+    );
+  }
+  return [`- ${label}: ${summaryInline(value)}`];
+};
+
+const withinCall = (lines: string[]): string[] => {
+  const kept: string[] = [];
+  let length = 0;
+  for (const line of lines) {
+    length += line.length;
+    if (kept.length > 0 && length > SUMMARY_CALL_MAX) return [...kept, '- …'];
+    kept.push(line);
+  }
+  return kept;
 };
 
 /**
@@ -242,23 +357,34 @@ const summaryValue = (value: unknown): string => {
  * stored calls — so the participant has to see those, not only the model's
  * account of them, which a prompt injection earlier in the turn could have
  * bent.
+ *
+ * `readable` is for a person in a chat. Without it the argument names stay as
+ * they are, for a model that has to send the same call again.
  */
 export const formatConfirmationSummary = (
   calls: Array<{ name: string; arguments: Record<string, unknown> }>,
-  titleOf: (name: string) => string
+  titleOf: (name: string) => string,
+  options: { readable?: boolean } = {}
 ): string =>
   calls
     .map(call => {
-      const entries = Object.entries(call.arguments ?? {}).filter(
-        ([, value]) => value !== undefined && value !== null && value !== ''
+      const all = Object.entries(call.arguments ?? {}).filter(
+        ([, value]) => !isEmptyValue(value)
       );
-      const lines = entries
-        .slice(0, SUMMARY_ARGUMENTS_MAX)
-        .map(([key, value]) => `- ${key}: \`${summaryValue(value)}\``);
-      if (entries.length > SUMMARY_ARGUMENTS_MAX) lines.push('- …');
+      const entries = all.slice(0, SUMMARY_ARGUMENTS_MAX);
+      const labels = summaryLabels(entries.map(([key]) => key));
+      const lines = entries.flatMap(([key, value], i) =>
+        options.readable
+          ? summaryLines(labels[i], value)
+          : [`- ${key}: \`${summaryValue(value)}\``]
+      );
+      if (all.length > SUMMARY_ARGUMENTS_MAX) lines.push('- …');
       // The hourglass says "not done yet" in every language, whatever the
       // model's own words above it claim.
-      return [`⏳ **${titleOf(call.name)}**`, ...lines].join('\n');
+      return [
+        `⏳ **${summaryTitle(titleOf(call.name))}**`,
+        ...withinCall(lines)
+      ].join('\n');
     })
     .join('\n\n');
 
