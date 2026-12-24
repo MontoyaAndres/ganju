@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   takeLeakedToolCalls,
+  takeWrittenFiles,
   withoutSentFilePlaceholders
 } from '../src/leakedToolCalls.ts';
 
@@ -76,4 +77,55 @@ test('leaves brackets that name no file sent with the reply', () => {
   const reply = 'Mira [image: carta] y [nota: menu1 viejo].';
   assert.equal(withoutSentFilePlaceholders(reply, ['menu1']), reply);
   assert.equal(withoutSentFilePlaceholders(reply, []), reply);
+});
+
+const menus = [
+  { uri: 'resource://menu-1.jpeg', title: 'menu1' },
+  { uri: 'resource://menu-2.jpeg', title: 'menu2' }
+];
+
+test('takes out files written as JSON or in brackets and returns them', () => {
+  for (const [first, second] of [
+    ['{ "image": "menu1" }\n', '{ "image": "menu2" }'],
+    ['{ "image": "menu1" }<br />', '{ "image": "menu2" }'],
+    [
+      '{ "image": "resource://menu-1.jpeg" }\n',
+      '{ "file": "resource://menu-2.jpeg" }'
+    ],
+    ['[image: menu1]\n', '[Imagen: Menu2]'],
+    ['```json\n{ "image": "menu1" }\n', '{ "image": "menu2" }\n```']
+  ]) {
+    const reply = `¡Claro! Aquí tienes la carta:\n\n${first}${second}\n\n¿Algo más?`;
+    assert.deepEqual(takeWrittenFiles(reply, menus), {
+      text: '¡Claro! Aquí tienes la carta:\n\n¿Algo más?',
+      files: menus
+    });
+  }
+});
+
+test('returns a file written twice once', () => {
+  assert.deepEqual(
+    takeWrittenFiles('[image: menu1]\n{ "image": "menu1" }', menus),
+    { text: '', files: [menus[0]] }
+  );
+});
+
+test('leaves text that names no file, or one of two with that title', () => {
+  for (const reply of [
+    'Mira [image: carta] y [nota: menu1].',
+    '{ "producto": "menu1" }',
+    '{ "image": "menu1", "precio": 3 }',
+    'Escribe { "image": "menu1" } en tu código.',
+    'El menu1 está listo.'
+  ]) {
+    assert.deepEqual(takeWrittenFiles(reply, menus), {
+      text: reply,
+      files: []
+    });
+  }
+  const twins = [menus[0], { ...menus[1], title: 'Menu1' }];
+  assert.deepEqual(takeWrittenFiles('[image: menu1]', twins), {
+    text: '[image: menu1]',
+    files: []
+  });
 });

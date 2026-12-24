@@ -394,6 +394,7 @@ import {
 } from './channelFiles';
 import {
   takeLeakedToolCalls,
+  takeWrittenFiles,
   withoutSentFilePlaceholders
 } from './leakedToolCalls';
 import type { LeakedToolCall } from './leakedToolCalls';
@@ -914,6 +915,7 @@ export const utils = {
   takeLeakedToolCalls,
   firstTimeZone,
   formatPromptNow,
+  takeWrittenFiles,
   withoutSentFilePlaceholders,
   lintTools,
   TOOL_LINT_RULES,

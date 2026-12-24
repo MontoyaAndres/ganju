@@ -124,3 +124,92 @@ export const withoutSentFilePlaceholders = (
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 };
+
+const FILE_WORDS = [
+  'image',
+  'imagen',
+  'imagem',
+  'photo',
+  'foto',
+  'picture',
+  'file',
+  'archivo',
+  'arquivo',
+  'document',
+  'documento',
+  'video',
+  'audio',
+  'pdf',
+  'attachment',
+  'adjunto',
+  'resource',
+  'recurso',
+  'uri'
+];
+
+const LINE_BREAK = '<br\\s*\\/?>';
+const FILE_JSON = new RegExp(
+  `(?<=^|\\n|${LINE_BREAK})[ \\t]*(\\{[^{}]*\\})[ \\t]*(?=$|\\n|${LINE_BREAK})`,
+  'gi'
+);
+const FILE_BRACKET = new RegExp(
+  `\\[(?:${FILE_WORDS.join('|')}):\\s*([^\\[\\]\\n]+?)\\s*\\]`,
+  'gi'
+);
+
+// The file a JSON object stands for, when that is all it says.
+const fileNamedIn = (json: string): string | null => {
+  try {
+    const entries = Object.entries(JSON.parse(json) as object);
+    const [key, value] = entries[0] ?? [];
+    return entries.length === 1 &&
+      typeof value === 'string' &&
+      FILE_WORDS.includes(key!.toLowerCase())
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Some models write the file they mean to send ('{ "image": "menu1" }' or
+ * "[image: menu1]") instead of calling the tool, and the customer gets that
+ * text and no file. Takes those out and returns the files they name, by uri or
+ * by a title only one file has.
+ */
+export const takeWrittenFiles = <T extends { uri: string; title: string }>(
+  text: string,
+  files: readonly T[]
+): { text: string; files: T[] } => {
+  if (!files.length || !/[{[]/.test(text)) return { text, files: [] };
+  const find = (name: string): T | undefined => {
+    const wanted = name.trim();
+    const byUri = files.find(file => file.uri === wanted);
+    if (byUri) return byUri;
+    const titled = files.filter(
+      file => file.title.trim().toLowerCase() === wanted.toLowerCase()
+    );
+    return titled.length === 1 ? titled[0] : undefined;
+  };
+  const found = new Set<T>();
+  const take = (match: string, name: string | null): string => {
+    const file = name ? find(name) : undefined;
+    if (!file) return match;
+    found.add(file);
+    return '';
+  };
+  const out = text
+    .replace(FILE_JSON, (match, json: string) => take(match, fileNamedIn(json)))
+    .replace(FILE_BRACKET, (match, name: string) => take(match, name));
+  if (!found.size) return { text, files: [] };
+  return {
+    text: out
+      .replace(/```[a-zA-Z]*\s*```/g, '')
+      .replace(/(?:<br\s*\/?>[ \t]*)+/gi, '\n')
+      .replace(/^[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim(),
+    files: [...found]
+  };
+};

@@ -1529,6 +1529,8 @@ const runTurn = async (
       })
     );
 
+  let canSendFiles = false;
+
   try {
     let llmTools: LlmToolDefinition[] = [];
     try {
@@ -1720,6 +1722,9 @@ const runTurn = async (
       });
     }
 
+    canSendFiles = llmTools.some(
+      tool => tool.name === utils.constants.RESOURCE_TOOL_KEY_SEND_RESOURCE
+    );
     const adapter = getLlmAdapter(llmRow.provider);
 
     // Anchor the model in real time — channel clients don't inject "now", so
@@ -1958,6 +1963,22 @@ const runTurn = async (
     await mcp.close().catch(() => undefined);
   }
 
+  if (canSendFiles) {
+    const written = utils.takeWrittenFiles(
+      assistantText,
+      artifactResources.filter(r => utils.isExposedResource(r))
+    );
+    assistantText = written.text;
+    for (const resource of written.files) {
+      if (
+        !attachments.some(
+          item => item.kind === 'artifact' && item.resource.uri === resource.uri
+        )
+      ) {
+        attachments.push({ kind: 'artifact', resource });
+      }
+    }
+  }
   assistantText = utils.withoutSentFilePlaceholders(
     assistantText,
     attachments.map(item =>
