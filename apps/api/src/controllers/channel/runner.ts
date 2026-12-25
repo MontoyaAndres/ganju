@@ -1108,26 +1108,28 @@ const runTurn = async (
   // Paired with the manifest read above, which the turn would otherwise wait on
   // separately: history is on the critical path either way, so attribution for
   // custom tools costs no extra latency.
-  const [{ history, readFile: historyReadFile }, customCodeVersions] =
-    await Promise.all([
-      loadRecentHistory(
-        dbInstance,
-        conversation.id,
-        historyLimit,
-        new Set(userMessageRows.map(row => row.id))
-      ),
-      customCodeVersionIds.length > 0
-        ? dbInstance
-            .select({
-              id: db.schema.artifactToolVersion.id,
-              tools: db.schema.artifactToolVersion.tools
-            })
-            .from(db.schema.artifactToolVersion)
-            .where(
-              inArray(db.schema.artifactToolVersion.id, customCodeVersionIds)
-            )
-        : Promise.resolve([] as Array<{ id: string; tools: unknown }>)
-    ]);
+  const [
+    { history, sentAt: historySentAt, readFile: historyReadFile },
+    customCodeVersions
+  ] = await Promise.all([
+    loadRecentHistory(
+      dbInstance,
+      conversation.id,
+      historyLimit,
+      new Set(userMessageRows.map(row => row.id))
+    ),
+    customCodeVersionIds.length > 0
+      ? dbInstance
+          .select({
+            id: db.schema.artifactToolVersion.id,
+            tools: db.schema.artifactToolVersion.tools
+          })
+          .from(db.schema.artifactToolVersion)
+          .where(
+            inArray(db.schema.artifactToolVersion.id, customCodeVersionIds)
+          )
+      : Promise.resolve([] as Array<{ id: string; tools: unknown }>)
+  ]);
 
   const customCodeToolsByVersionId = new Map(
     customCodeVersions.map(v => [v.id, v.tools])
@@ -1688,7 +1690,21 @@ const runTurn = async (
       }
     }
 
-    const messages: LlmMessage[] = [...history, ...userTurn];
+    const sentLabels = utils.historySentLabels(
+      historySentAt.map(entry => entry.at),
+      new Date(),
+      channelTimeZone
+    );
+    const datedHistory = [...history];
+    historySentAt.forEach(({ index }, i) => {
+      if (!sentLabels[i]) return;
+      const message = history[index];
+      datedHistory[index] = {
+        ...message,
+        content: utils.historySentMark(sentLabels[i]) + message.content
+      };
+    });
+    const messages: LlmMessage[] = [...datedHistory, ...userTurn];
 
     // The conversation must end with a user message — many models reject an
     // assistant-final request as an unsupported "prefill". A matched prompt can
@@ -1738,6 +1754,7 @@ const runTurn = async (
     // Anchor the model in real time — channel clients don't inject "now", so
     // without this the model guesses today's date from its training prior.
     const contextParts = [utils.formatPromptNow(new Date(), channelTimeZone)];
+    if (sentLabels.some(Boolean)) contextParts.push(utils.HISTORY_DATES_NOTE);
     // Not "absolute timestamps": asked for those, models wrote the user's
     // local hour with a `Z`, and events landed hours off. Each tool's
     // parameters say which form it takes — event start/end are local times.
@@ -1988,7 +2005,7 @@ const runTurn = async (
     }
   }
   assistantText = utils.withoutSentFilePlaceholders(
-    assistantText,
+    utils.withoutSentMark(assistantText),
     attachments.map(item =>
       item.kind === 'artifact' ? item.resource.title : item.uri
     )
@@ -2845,7 +2862,13 @@ const loadRecentHistory = async (
   conversationId: string,
   limit: number,
   excludeIds: Set<string>
-): Promise<{ history: LlmMessage[]; readFile: boolean }> => {
+): Promise<{
+  history: LlmMessage[];
+  // When each stored message was sent, by its place in `history`, which also
+  // holds notes that have no time of their own.
+  sentAt: { index: number; at: Date }[];
+  readFile: boolean;
+}> => {
   // Over-fetch by the number of excluded rows so dropping them still leaves a
   // full `limit` of prior context.
   //
@@ -2884,7 +2907,9 @@ const loadRecentHistory = async (
     .reverse();
 
   const history: LlmMessage[] = [];
+  const sentAt: { index: number; at: Date }[] = [];
   kept.forEach((r, i) => {
+    sentAt.push({ index: history.length, at: new Date(r.createdAt) });
     history.push({
       role: r.role as 'user' | 'assistant',
       content: sentBy(
@@ -2916,6 +2941,7 @@ const loadRecentHistory = async (
   });
   return {
     history,
+    sentAt,
     readFile: kept.some(
       r =>
         r.role === utils.constants.ROLE_MESSAGE_USER &&

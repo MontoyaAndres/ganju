@@ -398,7 +398,14 @@ import {
   withoutSentFilePlaceholders
 } from './leakedToolCalls';
 import type { LeakedToolCall } from './leakedToolCalls';
-import { firstTimeZone, formatPromptNow } from './promptNow';
+import {
+  firstTimeZone,
+  formatPromptNow,
+  HISTORY_DATES_NOTE,
+  historySentLabels,
+  historySentMark,
+  withoutSentMark
+} from './promptNow';
 import {
   MARKETING_OPT_OUT_METADATA_KEY,
   isMarketingStopButton,
@@ -915,6 +922,10 @@ export const utils = {
   takeLeakedToolCalls,
   firstTimeZone,
   formatPromptNow,
+  HISTORY_DATES_NOTE,
+  historySentLabels,
+  historySentMark,
+  withoutSentMark,
   takeWrittenFiles,
   withoutSentFilePlaceholders,
   lintTools,
