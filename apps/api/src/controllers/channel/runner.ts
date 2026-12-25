@@ -85,7 +85,15 @@ const resolveChannelLlm = async (
         model: llmRow.model,
         baseUrl: llmRow.baseUrl,
         systemPrompt: llmRow.systemPrompt,
-        config: llmRow.config
+        // Gemini has no output limit of its own, and one runaway reply is
+        // the customer's bill.
+        config:
+          llmRow.provider === utils.constants.LLM_PROVIDER_GOOGLE
+            ? {
+                maxOutputTokens: utils.constants.DEFAULT_MAX_TOKENS,
+                ...((llmRow.config as Record<string, unknown>) || {})
+              }
+            : llmRow.config
       },
       apiKey: utils.decryptString(llmRow.apiKey, encryptionKey),
       llmId: llmRow.id,
@@ -1985,6 +1993,19 @@ const runTurn = async (
       item.kind === 'artifact' ? item.resource.title : item.uri
     )
   );
+  // A model that ran out of output, refused or returned nothing would
+  // otherwise leave the customer without an answer.
+  if (
+    !assistantText.trim() &&
+    attachments.length === 0 &&
+    heldCalls.length === 0
+  ) {
+    console.warn('channel-empty-reply', {
+      channelId: channelRow.id,
+      model: llmRow.model
+    });
+    assistantText = utils.assistantUnavailableNotice(await getLocale());
+  }
 
   // Under the model's question, what a yes actually runs — written from the
   // stored calls, not by the model. Kept on the message's metadata too, so

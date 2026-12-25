@@ -324,8 +324,9 @@ By default your channels use the **System default** model. Under **Models**
 you can bring your own. Select **Add model**, then fill in:
 
 - **Display name**: a label to recognize it by (e.g. "Production Gemini").
-- **Model**: pick from the catalog: Gemini 3.8 Flash, Gemini 3.1 Pro,
-  GPT-5.4 mini, GPT-5.5, Claude Haiku 4.5, Claude Sonnet 5, Claude Opus 5, or
+- **Model**: pick from the catalog: Gemini 3.8 Flash, Gemini 3.5 Flash-Lite,
+  Gemini 3.1 Pro, GPT-5.4 mini, GPT-5.5, Claude Haiku 4.5, Claude Haiku 5.5,
+  Claude Sonnet 5, Claude Opus 5, or
   **Custom (OpenAI-compatible)** for any service that speaks the OpenAI
   chat-completions protocol (a gateway, an aggregator, or your own server). A
   custom model also needs its **Model ID** (e.g. `anthropic/claude-opus-5`).

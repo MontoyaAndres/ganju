@@ -344,8 +344,9 @@ traer el tuyo. Selecciona **Agregar modelo** y completa:
 
 - **Nombre visible**: una etiqueta para reconocerlo (por ejemplo, "Gemini de
   producción").
-- **Modelo**: elige del catálogo: Gemini 3.8 Flash, Gemini 3.1 Pro,
-  GPT-5.4 mini, GPT-5.5, Claude Haiku 4.5, Claude Sonnet 5, Claude Opus 5, o
+- **Modelo**: elige del catálogo: Gemini 3.8 Flash, Gemini 3.5 Flash-Lite,
+  Gemini 3.1 Pro, GPT-5.4 mini, GPT-5.5, Claude Haiku 4.5, Claude Haiku 5.5,
+  Claude Sonnet 5, Claude Opus 5, o
   **Personalizado (compatible con OpenAI)** para cualquier servicio que hable el
   protocolo de chat-completions de OpenAI (una pasarela, un agregador o tu propio
   servidor). Un modelo personalizado también necesita su **ID del modelo** (por

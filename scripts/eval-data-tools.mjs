@@ -103,6 +103,9 @@ const outPath = flag('--out');
 const baselinePath = flag('--baseline');
 const verbose = args.includes('--verbose');
 const repeat = Number(flag('--repeat') ?? 1);
+// Provider settings for the models under test, as an organization's own
+// model would carry them: --config '{"maxOutputTokens":8192}'.
+const modelConfig = flag('--config') ? JSON.parse(flag('--config')) : null;
 
 const envFile = fs.existsSync(path.join(ROOT, '.env'))
   ? fs.readFileSync(path.join(ROOT, '.env'), 'utf8')
@@ -220,7 +223,7 @@ const runCase = async ({
         messages,
         tools,
         toolChoice,
-        config: null
+        config: modelConfig
       })
     );
     tokensIn += completion.usage?.tokensIn ?? 0;

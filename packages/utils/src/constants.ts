@@ -735,6 +735,11 @@ const LLM_CATALOG: ReadonlyArray<{
   },
   {
     provider: LLM_PROVIDER_GOOGLE,
+    model: 'gemini-3.5-flash-lite',
+    label: 'Gemini 3.5 Flash-Lite'
+  },
+  {
+    provider: LLM_PROVIDER_GOOGLE,
     model: 'gemini-3.1-pro-preview',
     label: 'Gemini 3.1 Pro'
   },
@@ -752,6 +757,11 @@ const LLM_CATALOG: ReadonlyArray<{
     provider: LLM_PROVIDER_ANTHROPIC,
     model: 'claude-haiku-4-5',
     label: 'Claude Haiku 4.5'
+  },
+  {
+    provider: LLM_PROVIDER_ANTHROPIC,
+    model: 'claude-haiku-5-5',
+    label: 'Claude Haiku 5.5'
   },
   {
     provider: LLM_PROVIDER_ANTHROPIC,
@@ -1126,7 +1136,9 @@ const CHUNK_SEPARATORS: Array<{ split: string | RegExp; join: string }> = [
   { split: ' ', join: ' ' }
 ];
 
-const DEFAULT_MAX_TOKENS = 4096;
+// A reply's output limit where the provider wants one or bills the customer
+// for a runaway. Thinking counts toward it on the models that think.
+const DEFAULT_MAX_TOKENS = 8192;
 
 // One page of `list-resources`. A knowledge base with a crawled site runs to
 // thousands of resources; listed whole, that is one result of several hundred
