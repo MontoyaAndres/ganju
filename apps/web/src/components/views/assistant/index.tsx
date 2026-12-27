@@ -73,7 +73,9 @@ const toolLabel = (
         ? t('toolInstructions')
         : t('toolProject');
     case 'functions':
-      if (action === 'save_draft') return t('toolWrite');
+      if (action === 'save_draft' || action === 'edit_draft') {
+        return t('toolWrite');
+      }
       if (action === 'logs') return t('toolLogs');
       if (action === 'turn_on') return t('toolTurnOn');
       return t('toolRead');
@@ -357,6 +359,13 @@ export const Assistant = () => {
   const send = async (value: string, conversationId = chatId, auto = false) => {
     const message = value.trim();
     if (!message || sending || live || shownOutgoing) return;
+    const max = utils.constants.BUILDER_MESSAGE_MAX_LENGTH;
+    if (message.length > max) {
+      snackbar.error(
+        t('messageTooLong', { count: t.n(message.length), max: t.n(max) })
+      );
+      return;
+    }
     setSending(true);
     setStoppedEarly(false);
     setOutgoing({ text: message, from: conversationId, to: conversationId });

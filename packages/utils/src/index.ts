@@ -407,6 +407,8 @@ import {
   withoutSentMark
 } from './promptNow';
 import { formatRanToolsNote, ranToolNames } from './ranTools';
+import { applyCodeEdits, readCodePart } from './codeEdits';
+import type { CodeEdit } from './codeEdits';
 import {
   MARKETING_OPT_OUT_METADATA_KEY,
   isMarketingStopButton,
@@ -926,6 +928,8 @@ export const utils = {
   HISTORY_DATES_NOTE,
   formatRanToolsNote,
   ranToolNames,
+  applyCodeEdits,
+  readCodePart,
   historySentLabels,
   historySentMark,
   withoutSentMark,
@@ -1046,6 +1050,7 @@ export type {
   ChannelFileReading,
   ChannelFileRecord,
   LeakedToolCall,
+  CodeEdit,
   ChannelMediaFile,
   ChannelMediaKind,
   ChannelMediaSender,

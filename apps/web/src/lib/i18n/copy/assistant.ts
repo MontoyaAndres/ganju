@@ -50,6 +50,8 @@ const en = {
   stop: 'Stop following',
   errorTurn: 'Something went wrong while answering. Try again.',
   errorSend: "The message couldn't be sent.",
+  messageTooLong:
+    'The message is too long: {count} characters, and the limit is {max}. Shorten it or send it in parts.',
   busy: 'The assistant is already answering in this project. Wait for it to finish.',
   rateLimited: 'Too many messages in a minute. Wait a moment and try again.',
   stoppedSteps:
@@ -216,6 +218,8 @@ export const ASSISTANT: Catalog<AssistantCopy> = {
     stop: 'Dejar de seguir',
     errorTurn: 'Algo salió mal al responder. Inténtalo de nuevo.',
     errorSend: 'No se pudo enviar el mensaje.',
+    messageTooLong:
+      'El mensaje es demasiado largo: tiene {count} caracteres y el límite es {max}. Acórtalo o envíalo en partes.',
     busy: 'El asistente ya está respondiendo en este proyecto. Espera a que termine.',
     rateLimited:
       'Demasiados mensajes en un minuto. Espera un momento e inténtalo de nuevo.',

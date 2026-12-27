@@ -3,6 +3,7 @@ import { createTwoFilesPatch } from 'diff';
 import { utils } from '@ganju/utils';
 import { db } from '@ganju/db';
 import type { Database } from '@ganju/db';
+import type { CodeEdit } from '@ganju/utils';
 
 import * as customCodeActions from '../artifact/customCodeActions';
 import {
@@ -47,6 +48,8 @@ export interface BuilderToolResult {
 }
 
 const MAX_RESULT = 24_000;
+// Leaves room for the line that says which part it is.
+const MAX_FILE_PART = MAX_RESULT - 500;
 const clip = (text: string) =>
   text.length > MAX_RESULT
     ? `${text.slice(0, MAX_RESULT)}\n…(${text.length - MAX_RESULT} more characters cut)`
@@ -89,27 +92,55 @@ Stage (needs label): set_instructions {text}, the whole new text of the bot's in
   {
     name: 'functions',
     description: `The project's actions (code).
-- read: the files, manifest and config of a version (default: the live one, or the newest draft when nothing is live). Lists recent versions too.
-- save_draft: save a new draft from the complete set of files plus the manifest (and optionally config). Returns its versionId. Nobody sees drafts. Always send every file and every action of the project, not only the changed ones. Not available when a developer uploads the live actions: use propose_patch.
+- read: the files, manifest and config of a version (default: the live one, or the newest draft when nothing is live). Lists recent versions too. When it is too long for one answer, files come as their sizes: read each with file (one path), and go on from the fromLine (and fromColumn, for one very long line) it gives while it says there is more. If the manifest comes as names too, read one action's definition with tool.
+- edit_draft: save a new draft that is a copy of versionId (default: the one read shows) with only your changes. Prefer it over save_draft for changing actions that exist: it costs less and leaves everything else exactly as it was. files adds or replaces whole files; then edits replace exact pieces of code, in order; removeFiles drops files; manifest.tools has only the new or changed actions, each complete (the rest stay); removeTools drops actions by name. Read the code you change first. To go on from a draft you saved (a second change, a fix), pass its versionId, or its changes are left out. config has only the settings that change. Same limits as save_draft.
+- save_draft: for the first actions of a project, or a rewrite. Save a new draft from the complete set of files plus the manifest (and optionally config). Returns its versionId. Nobody sees drafts. Always send every file and every action of the project, not only the changed ones. Not available when a developer uploads the live actions: use propose_patch.
 - logs: the latest real calls of the live actions (optionally one tool), with their errors and ctx.log lines.
 - turn_on {versionId}: stage making a version live (the owner applies it with the change set): a new draft, or an earlier version to go back to (one with publishedAt was live before; read lists the last 20 with their dates). Going back puts that version's actions back as they were, and drops any action added since.`,
     input_schema: obj(
       {
         action: {
           type: 'string',
-          enum: ['read', 'save_draft', 'logs', 'turn_on']
+          enum: ['read', 'edit_draft', 'save_draft', 'logs', 'turn_on']
         },
         versionId: { type: 'string' },
         files: {
           type: 'object',
           additionalProperties: { type: 'string' },
-          description: 'path -> file content (save_draft)'
+          description: 'path -> file content (save_draft, edit_draft)'
         },
-        manifest: anyObject('{ "tools": [...] } (save_draft)'),
+        file: { type: 'string', description: 'read: one file path' },
+        fromLine: {
+          type: 'integer',
+          description: 'read with file: the first line wanted (default 1)'
+        },
+        fromColumn: {
+          type: 'integer',
+          description: 'read with file: where to go on in a very long line'
+        },
+        edits: {
+          type: 'array',
+          description: 'edit_draft: pieces of code to replace, in order',
+          items: obj(
+            {
+              file: { type: 'string' },
+              old_text: {
+                type: 'string',
+                description:
+                  'copied exactly from the file, with enough around it to be there only once'
+              },
+              new_text: { type: 'string' }
+            },
+            ['file', 'old_text', 'new_text']
+          )
+        },
+        removeFiles: { type: 'array', items: { type: 'string' } },
+        removeTools: { type: 'array', items: { type: 'string' } },
+        manifest: anyObject('{ "tools": [...] } (save_draft, edit_draft)'),
         config: anyObject(
-          '{ allowedHosts?, connections?, timeoutMs? } (save_draft)'
+          '{ allowedHosts?, connections?, timeoutMs? }. save_draft: all of it, or left out to keep it. edit_draft: only what changes'
         ),
-        tool: { type: 'string', description: 'logs: one action name' },
+        tool: { type: 'string', description: 'logs, read: one action name' },
         limit: { type: 'integer' },
         label: {
           type: 'string',
@@ -639,9 +670,14 @@ const overview = async (ctx: BuilderToolContext) => {
   };
 };
 
+type VersionsSummary = Awaited<ReturnType<typeof versionsSummary>>;
+
+const shownVersionId = (summary: VersionsSummary, versionId?: string) =>
+  versionId ?? summary.liveVersionId ?? summary.versions[0]?.id;
+
 const readVersion = async (ctx: BuilderToolContext, versionId?: string) => {
   const summary = await versionsSummary(ctx);
-  const id = versionId ?? summary.liveVersionId ?? summary.versions[0]?.id;
+  const id = shownVersionId(summary, versionId);
   if (!id) return { ...summary, note: 'The project has no actions yet.' };
   const source = await customCodeActions.readSource(caller(ctx), {
     ...ids(ctx),
@@ -667,6 +703,90 @@ const readVersion = async (ctx: BuilderToolContext, versionId?: string) => {
     },
     config
   };
+};
+
+// What `read` answers: everything when it fits, or what is left to read and
+// how. Cut in the middle, the assistant could neither see the rest nor save
+// without it.
+const readActions = async (
+  ctx: BuilderToolContext,
+  input: {
+    versionId?: string;
+    file?: string;
+    fromLine?: number;
+    fromColumn?: number;
+    tool?: string;
+  }
+): Promise<string> => {
+  const version = await readVersion(ctx, input.versionId);
+  if (!('shown' in version)) return json(version);
+  const { shown } = version;
+  const files: Record<string, string> = shown.files ?? {};
+
+  if (input.file) {
+    if (!Object.keys(files).includes(input.file)) {
+      throw new Error(
+        `No file ${input.file}. The files are: ${Object.keys(files).join(', ')}`
+      );
+    }
+    const part = utils.readCodePart(
+      files[input.file],
+      input.fromLine ?? 1,
+      MAX_FILE_PART,
+      input.fromColumn ?? 1
+    );
+    const next = part.nextColumn
+      ? `fromLine ${part.fromLine} and fromColumn ${part.nextColumn}`
+      : part.toLine < part.totalLines
+        ? `fromLine ${part.toLine + 1}`
+        : null;
+    return [
+      `${input.file} of version ${shown.versionId}, lines ${part.fromLine} to ${part.toLine} of ${part.totalLines}.`,
+      part.nextColumn || (input.fromColumn ?? 1) > 1
+        ? ' This is one piece of a very long line.'
+        : '',
+      next
+        ? ` There is more: read it with ${next}.`
+        : ' That is the end of the file.',
+      ` The code starts on the next line.\n${part.text}`
+    ].join('');
+  }
+
+  if (input.tool) {
+    const found = (shown.manifest.tools as ManifestTool[]).find(
+      tool => tool.name === input.tool
+    );
+    if (!found) throw new Error(`No action ${input.tool} in this version`);
+    return json(found);
+  }
+
+  const whole = json(version);
+  if (whole.length <= MAX_RESULT) return whole;
+  const sized = {
+    ...version,
+    note: 'Too long for one answer. Read each file you need with file, and change it with edit_draft.',
+    shown: {
+      ...shown,
+      files: Object.fromEntries(
+        Object.entries(files).map(([path, text]) => [
+          path,
+          { lines: text.split('\n').length, characters: text.length }
+        ])
+      )
+    }
+  };
+  const withoutFiles = json(sized);
+  if (withoutFiles.length <= MAX_RESULT) return withoutFiles;
+  return json({
+    ...sized,
+    note: `${sized.note} The manifest is only names here: read an action's definition with tool.`,
+    shown: {
+      ...sized.shown,
+      manifest: {
+        tools: (shown.manifest.tools as ManifestTool[]).map(tool => tool.name)
+      }
+    }
+  });
 };
 
 const saveDraft = async (
@@ -715,6 +835,86 @@ const saveDraft = async (
     error: stored.error,
     warnings: created.warnings
   };
+};
+
+const editDraft = async (
+  ctx: BuilderToolContext,
+  input: {
+    versionId?: string;
+    edits?: CodeEdit[];
+    files?: Record<string, string>;
+    removeFiles?: string[];
+    manifest?: { tools?: ManifestTool[] };
+    removeTools?: string[];
+    config?: Record<string, unknown>;
+  }
+) => {
+  const summary = await versionsSummary(ctx);
+  const id = shownVersionId(summary, input.versionId);
+  if (!id) {
+    throw new Error('There are no actions to edit yet: use save_draft.');
+  }
+  // Without this, a second edit would start from the live version again and
+  // leave the first one's changes out.
+  const live = summary.versions.find(v => v.id === summary.liveVersionId);
+  const newer = summary.versions.find(
+    v => live && v.version > live.version && !v.byDeveloper
+  );
+  if (!input.versionId && newer) {
+    throw new Error(
+      `There is a draft (${newer.id}, version ${newer.version}) newer than the live version. Pass versionId: that draft's to go on from it, or ${id} to start again from the live version.`
+    );
+  }
+  const source = await customCodeActions.readSource(caller(ctx), {
+    ...ids(ctx),
+    versionId: id
+  });
+  if (source.sourceKind !== utils.constants.CUSTOM_CODE_SOURCE_KIND_EDITOR) {
+    throw new Error(
+      'A developer uploaded this version, so it is not edited here. Answer the change with propose_patch.'
+    );
+  }
+  if (!source.files) {
+    throw new Error("This version's code isn't available to edit.");
+  }
+
+  const files = utils.applyCodeEdits(
+    { ...source.files, ...input.files },
+    input.edits ?? []
+  );
+  for (const path of input.removeFiles ?? []) {
+    if (!Object.keys(files).includes(path)) throw new Error(`No file ${path}`);
+    delete files[path];
+  }
+
+  const tools = new Map(
+    (source.tools as ManifestTool[]).map(tool => [tool.name, tool])
+  );
+  for (const name of input.removeTools ?? []) {
+    if (!tools.delete(name)) throw new Error(`No action ${name}`);
+  }
+  for (const tool of input.manifest?.tools ?? []) tools.set(tool.name, tool);
+
+  // A draft's config replaces the project's whole config, the live actions'
+  // too, so settings that were not sent are kept.
+  let config: Record<string, unknown> | undefined;
+  if (input.config) {
+    const { tool } = await resolveCustomCodeToolReadOnly(
+      ctx.db,
+      ctx.organizationId,
+      ctx.projectId
+    );
+    const { activeVersionId: _, ...current } = tool
+      ? readCustomCodeConfig(tool)
+      : {};
+    config = { ...current, ...input.config };
+  }
+
+  return saveDraft(ctx, {
+    files,
+    manifest: { tools: [...tools.values()] },
+    config
+  });
 };
 
 // What turning a version on lets the bot do, from its settings rather than
@@ -1004,8 +1204,8 @@ const run = async (
         return stageProject(ctx, 'bot', action, input);
       return json(await overview(ctx));
     case 'functions':
-      if (action === 'read')
-        return json(await readVersion(ctx, input.versionId));
+      if (action === 'read') return readActions(ctx, input);
+      if (action === 'edit_draft') return json(await editDraft(ctx, input));
       if (action === 'save_draft') return json(await saveDraft(ctx, input));
       if (action === 'turn_on') return stageTurnOn(ctx, input);
       if (action === 'logs') {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { UI } from '@ganju/ui';
+import { utils } from '@ganju/utils';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
 import {
@@ -57,6 +58,7 @@ export const TryIt = ({
   onClose: () => void;
 }) => {
   const t = i18n.useT(i18n.copy.ASSISTANT);
+  const snackbar = UI.Alert.useSnackbar();
   const [session, setSession] = useState<string | null>(null);
   const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState('');
@@ -100,6 +102,13 @@ export const TryIt = ({
   const send = async (value: string) => {
     const message = value.trim();
     if (!message || !session || sending) return;
+    const max = utils.constants.BUILDER_TRY_MESSAGE_MAX_LENGTH;
+    if (message.length > max) {
+      snackbar.error(
+        t('messageTooLong', { count: t.n(message.length), max: t.n(max) })
+      );
+      return;
+    }
     setText('');
     setButtons(null);
     setSending(true);

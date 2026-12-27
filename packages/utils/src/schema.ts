@@ -1872,7 +1872,7 @@ const BUILDER_CONVERSATION = BUILDER_SCOPE.extend({
 });
 
 const BUILDER_SEND_MESSAGE = BUILDER_CONVERSATION.extend({
-  text: z.string().trim().min(1).max(8000)
+  text: z.string().trim().min(1).max(constants.BUILDER_MESSAGE_MAX_LENGTH)
 });
 
 const BUILDER_STREAM = BUILDER_CONVERSATION.extend({
@@ -1894,7 +1894,7 @@ const BUILDER_TRY = BUILDER_SCOPE.extend({
 });
 
 const BUILDER_TRY_MESSAGE = BUILDER_TRY.extend({
-  text: z.string().trim().min(1).max(4000)
+  text: z.string().trim().min(1).max(constants.BUILDER_TRY_MESSAGE_MAX_LENGTH)
 });
 
 // The organization's assistant billing: whose Anthropic key it runs on (null
