@@ -90,7 +90,9 @@ export const renderMarkdown = (markdown: string): string => {
       paragraph.push(lines[i]);
       i++;
     }
-    parts.push(`<p>${renderInline(paragraph.join('<br />'))}</p>`);
+    // After escaping, or the tag itself would show as text.
+    const text = renderInline(paragraph.join('\n'));
+    parts.push(`<p>${text.replace(/\n/g, '<br />')}</p>`);
   }
 
   return parts.join('');

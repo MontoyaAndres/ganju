@@ -406,6 +406,7 @@ import {
   historySentMark,
   withoutSentMark
 } from './promptNow';
+import { formatRanToolsNote, ranToolNames } from './ranTools';
 import {
   MARKETING_OPT_OUT_METADATA_KEY,
   isMarketingStopButton,
@@ -923,6 +924,8 @@ export const utils = {
   firstTimeZone,
   formatPromptNow,
   HISTORY_DATES_NOTE,
+  formatRanToolsNote,
+  ranToolNames,
   historySentLabels,
   historySentMark,
   withoutSentMark,

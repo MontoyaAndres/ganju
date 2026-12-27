@@ -1109,7 +1109,12 @@ const runTurn = async (
   // separately: history is on the critical path either way, so attribution for
   // custom tools costs no extra latency.
   const [
-    { history, sentAt: historySentAt, readFile: historyReadFile },
+    {
+      history,
+      sentAt: historySentAt,
+      ranTools: historyRanTools,
+      readFile: historyReadFile
+    },
     customCodeVersions
   ] = await Promise.all([
     loadRecentHistory(
@@ -1755,6 +1760,8 @@ const runTurn = async (
     // without this the model guesses today's date from its training prior.
     const contextParts = [utils.formatPromptNow(new Date(), channelTimeZone)];
     if (sentLabels.some(Boolean)) contextParts.push(utils.HISTORY_DATES_NOTE);
+    const ranToolsNote = utils.formatRanToolsNote(historyRanTools);
+    if (ranToolsNote) contextParts.push(ranToolsNote);
     // Not "absolute timestamps": asked for those, models wrote the user's
     // local hour with a `Z`, and events landed hours off. Each tool's
     // parameters say which form it takes — event start/end are local times.
@@ -2082,6 +2089,12 @@ const runTurn = async (
   const takenMeanwhile =
     !handoff && utils.isHumanHandling(fresh?.humanAt, channelRow.config);
 
+  const ranTools = utils.ranToolNames(
+    usageEvents.filter(
+      event => event.kind !== utils.constants.USAGE_KIND_PROMPT
+    )
+  );
+
   const [assistantMessage] = await dbInstance
     .insert(db.schema.channelMessage)
     .values({
@@ -2102,6 +2115,7 @@ const runTurn = async (
               )
             }
           : {}),
+        ...(ranTools.length > 0 ? { [RAN_TOOLS_METADATA_KEY]: ranTools } : {}),
         ...(bufferBatchId ? { bufferBatchId } : {}),
         // What this turn asked the participant to confirm, and what became of
         // the question they were asked last turn: run on their yes, dropped
@@ -2867,6 +2881,8 @@ const loadRecentHistory = async (
   // When each stored message was sent, by its place in `history`, which also
   // holds notes that have no time of their own.
   sentAt: { index: number; at: Date }[];
+  // The tools behind each stored reply, oldest first.
+  ranTools: string[][];
   readFile: boolean;
 }> => {
   // Over-fetch by the number of excluded rows so dropping them still leaves a
@@ -2942,6 +2958,9 @@ const loadRecentHistory = async (
   return {
     history,
     sentAt,
+    ranTools: kept
+      .filter(r => r.role === utils.constants.ROLE_MESSAGE_ASSISTANT)
+      .map(r => ranToolsOf(r.metadata)),
     readFile: kept.some(
       r =>
         r.role === utils.constants.ROLE_MESSAGE_USER &&
@@ -3048,6 +3067,19 @@ const withSentFiles = (content: string, metadata: unknown): string => {
   ];
   if (!Array.isArray(sent) || !sent.length) return content;
   return `(With this reply you sent: ${sent.join(', ')}. The customer has them; send them again only if asked.) ${content}`;
+};
+
+// Kept on the reply itself: the usage rows are written after the answer goes
+// out, and a quick next message could miss them.
+const RAN_TOOLS_METADATA_KEY = 'ranTools';
+
+const ranToolsOf = (metadata: unknown): string[] => {
+  const ran = (metadata as Record<string, unknown> | null)?.[
+    RAN_TOOLS_METADATA_KEY
+  ];
+  return Array.isArray(ran)
+    ? ran.filter((name): name is string => typeof name === 'string')
+    : [];
 };
 
 const withoutConfirmationSummary = (
