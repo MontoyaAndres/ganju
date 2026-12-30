@@ -2,7 +2,7 @@
 title: Clientes MCP
 description: Copia la URL de MCP de tu proyecto y conéctala a cualquier cliente MCP (Claude, ChatGPT, Cursor, VS Code o Gemini CLI) para que tu IA trabaje dentro de las herramientas que ya usas.
 order: 7
-updated: 2026-11-18
+updated: 2026-12-30
 ---
 
 Cada proyecto de Ganju es un **servidor de Model Context Protocol (MCP)**. Eso
@@ -59,8 +59,10 @@ Los pasos cambian un poco según el cliente, así que sigue la documentación de
 cada uno. En todos los casos pegas la **URL de MCP** (o el JSON de
 configuración):
 
-- **Claude**: Settings → **Connectors** → **Add custom connector**, y pega tu
-  URL de MCP. Mira la
+- **Claude**: abre tu [página de conectores](https://claude.ai/customize/connectors),
+  selecciona **+ Add** → **Add custom connector**, pega tu URL de MCP y deja
+  **OAuth** como método de inicio de sesión. En los planes Team y Enterprise, un
+  propietario lo agrega primero en **Organization settings → Connectors**. Mira la
   [guía de conectores personalizados de Claude](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 - **Claude Code**: agrégala desde una terminal:
 
@@ -68,9 +70,13 @@ configuración):
   claude mcp add --transport http mi-empresa https://mcp.ganju.ai/mi-empresa
   ```
 
-- **ChatGPT**: activa el **Developer mode**, luego Settings → **Connectors** →
-  **Advanced**, y agrega la URL de tu servidor. Mira
-  [Developer mode and MCP apps in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
+- **ChatGPT**: en la web, abre [Plugins](https://chatgpt.com/plugins), selecciona
+  el botón de más → **Add custom MCP server**, pega tu URL de MCP en
+  **Connection**, elige OAuth y selecciona **Create as a plugin**. Para usarlo,
+  escribe **@** en una conversación nueva. OpenAI lo ofrece para espacios de
+  trabajo Business, Enterprise y Edu, donde es posible que un administrador deba
+  permitirlo. Mira
+  [Connecting custom MCP servers in ChatGPT](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
 - **Cursor**: Settings → **Tools & MCP** → **New MCP Server**, o pon el JSON en
   `.cursor/mcp.json`. Mira la [documentación de MCP de Cursor](https://cursor.com/docs/mcp).
 - **VS Code**: Command Palette → **MCP: Add Server**, o edita

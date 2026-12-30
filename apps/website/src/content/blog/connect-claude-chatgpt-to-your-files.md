@@ -2,6 +2,7 @@
 title: How to give Claude and ChatGPT access to your own files and tools
 description: Connect Claude, ChatGPT, Cursor or Gemini CLI to your documents, Gmail, calendar and database through one MCP URL, without running a server or writing code.
 date: 2026-12-17
+updated: 2026-12-30
 author: Ganju
 ---
 
@@ -59,10 +60,11 @@ The project's **Home** page shows its MCP URL, in the form
 
 ## 4. Add it to your assistant
 
-- **Claude:** Settings → **Connectors** → **Add custom connector**, then paste
-  the URL.
-- **ChatGPT:** turn on **Developer mode**, then Settings → **Connectors** →
-  **Advanced**, and add the URL.
+- **Claude:** open your [connectors page](https://claude.ai/customize/connectors),
+  select **+ Add** → **Add custom connector**, and paste the URL.
+- **ChatGPT:** on the web, open [Plugins](https://chatgpt.com/plugins), select the
+  plus button → **Add custom MCP server**, and paste the URL under
+  **Connection**. In a new conversation, type **@** to pick it.
 - **Claude Code:**
   `claude mcp add --transport http my-company https://mcp.ganju.ai/my-company`
 - **Cursor**, **VS Code** and **Gemini CLI** work the same way. See
@@ -104,7 +106,7 @@ month, with a 7-day free trial). You pay for Claude or ChatGPT as usual.
 **Which Claude and ChatGPT plans support custom connectors?** That depends on
 each provider and changes over time. Check
 [Claude's connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
-and [ChatGPT's developer mode guide](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
+and [ChatGPT's custom MCP server guide](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt).
 
 **Can I self-host it?** Yes. Ganju is open source under Apache-2.0. See
 [Deploy](/docs/deploy/).
