@@ -6,10 +6,10 @@
 
 import { whatsappLeadingDigits } from './whatsappUserId';
 
-export const WHATSAPP_RATE_CARD_DATE = '2026-10-01';
+type Rates = Record<string, [number, number]>;
 
 // [marketing, utility (= service)]
-const RATES: Record<string, [number, number]> = {
+const RATES: Rates = {
   Argentina: [0.0618, 0.026],
   Bangladesh: [0.0732, 0.0037],
   Brazil: [0.0625, 0.0068],
@@ -58,6 +58,32 @@ const RATES: Record<string, [number, number]> = {
   'Rest of Western Europe': [0.0592, 0.0171],
   Other: [0.0604, 0.0077]
 };
+
+// Oldest first. A later card lists only the markets it changes.
+const RATE_CARDS: { date: string; rates: Rates }[] = [
+  { date: '2026-10-01', rates: RATES },
+  {
+    date: '2027-01-01',
+    rates: {
+      Colombia: [0.0125, 0.002],
+      India: [0.009, 0.0012],
+      Indonesia: [0.0327, 0.0199]
+    }
+  }
+];
+
+// Meta switches at midnight in the WhatsApp account's time zone, which Ganju
+// doesn't know, so UTC decides.
+const cardsInForce = (now: Date) => {
+  const today = now.toISOString().slice(0, 10);
+  return RATE_CARDS.filter(
+    (card, index) => index === 0 || card.date <= today
+  ).reverse();
+};
+
+/** The date of the rate card that applies now, as YYYY-MM-DD. */
+export const whatsappRateCardDate = (now = new Date()): string =>
+  cardsInForce(now)[0].date;
 
 // Calling code (with area code where +1 or +7 is shared) to market.
 const MARKETS: Record<string, string> = {
@@ -147,9 +173,12 @@ export const whatsappMarket = (waId: string): string => {
  */
 export const whatsappMessageRate = (
   waId: string,
-  kind: 'MARKETING' | 'UTILITY' | 'service'
+  kind: 'MARKETING' | 'UTILITY' | 'service',
+  now = new Date()
 ): { market: string; usd: number } => {
   const market = whatsappMarket(waId);
-  const [marketing, utility] = RATES[market] ?? RATES.Other;
+  const [marketing, utility] =
+    cardsInForce(now).find(card => card.rates[market])?.rates[market] ??
+    RATES.Other;
   return { market, usd: kind === 'MARKETING' ? marketing : utility };
 };

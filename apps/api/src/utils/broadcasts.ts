@@ -8,13 +8,13 @@ import {
   BROADCAST_MAX_REPEATING,
   BROADCAST_MAX_RUNS_PER_DAY,
   DataError,
-  WHATSAPP_RATE_CARD_DATE,
   broadcastDueStep,
   broadcastNextRun,
   broadcastRoute,
   broadcastTemplateParams,
   isRepeating,
-  whatsappMessageRate
+  whatsappMessageRate,
+  whatsappRateCardDate
 } from '@ganju/utils/data';
 
 // types
@@ -577,7 +577,7 @@ const summarise = (
     skipped,
     cost,
     usd: Math.round(cost.reduce((sum, c) => sum + c.usd, 0) * 10_000) / 10_000,
-    rateCardDate: WHATSAPP_RATE_CARD_DATE,
+    rateCardDate: whatsappRateCardDate(),
     content: {
       text: content.text,
       ...(content.rowId !== undefined ? { rowId: content.rowId } : {}),

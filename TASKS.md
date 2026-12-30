@@ -892,8 +892,8 @@ page reads as Markdown with `.md`).
 - **Prices (changed 2026-10-01):**
   - per delivered message, by market and category; rate cards in CSV or
     PDF in 16 currencies (USD and COP among them); rates change only on
-    the 1st of a quarter, with a month's notice (next: 2027-01-01, with
-    higher Colombian utility and service rates);
+    the 1st of a quarter, with a month's notice (2027-01-01 raises Colombian
+    utility and service rates from US$0.0008 to US$0.002);
   - **service messages (free-form inside the window) are charged again**,
     after 1,000 free per number a month; without a payment method the
     rest aren't delivered;
@@ -1041,8 +1041,9 @@ minutes: a new cron takes a few minutes to start on Cloudflare) with Frase 1,
 rotation on. Engine and endpoints: Engine in
 `apps/api/src/utils/broadcasts.ts`, endpoints in `controllers/broadcast`,
 shapes and routing in `packages/utils/src/broadcasts.ts`, Meta's USD list
-rates (card of 2026-10-01; the 2027-01-01 card changes Colombia, India and
-Indonesia) in `whatsappRates.ts`. Differences from the plan below:
+rates in `whatsappRates.ts` (the 2026-10-01 card, and the 2027-01-01 card,
+which changes Colombia, India and Indonesia and applies by itself from that
+date; added 2026-12-30). Meta's next change can come on 2027-04-01. Differences from the plan below:
 - Rotating content orders by `id` or a unique column, so "the next row" is
   exact.
 - "Send now" on a saved broadcast starts a run at once; the schedule goes on.
@@ -1421,7 +1422,14 @@ untested notice. With run 3's two passes, the broadcast cases are 3/3.
 
 ## Instagram, Messenger and TikTok chats
 
-Planned 2026-12-09. Started 2026-12-10: decisions taken, phase 0 under way.
+Planned 2026-12-09. Started 2026-12-10. **Status 2026-12-30:**
+
+- **Instagram and Messenger:** built and tested on dev. Meta's App Review was
+  sent on 2026-12-21 and is under way (up to 20 days, so about 2027-01-10).
+  Not in production yet: see phase 5.
+- **TikTok:** the app was approved on 2026-12-22 and the security intake form
+  went out the same day. Waiting for TikTok's questionnaire (by about
+  2027-01-06). The channel isn't built.
 
 The bot answers customers' Instagram DMs and Facebook Messenger chats the
 same way it answers WhatsApp: knowledge, tools, Data, files, voice notes. On
@@ -1970,6 +1978,20 @@ the shared code. Not committed.
 
 ### Phase 5: App Review and production
 
+**Status 2026-12-30:** the review was sent on 2026-12-21 with the videos and
+the reviewer login. Until Meta answers, dev, the reviewer login and the test
+post stay as they are. Once it's approved:
+
+1. Point the Page and Instagram webhooks to `https://api.ganju.ai`.
+2. Set the six `INSTAGRAM_` and `MESSENGER_` keys in production.
+3. Move dev back to the test Meta app and remove its redirects from the Ganju
+   app.
+4. Release the docs (phase 6): empty `UNRELEASED_DOCS`.
+5. Test both in production with a Ganju-owned account.
+6. Remove the reviewer login once the owner says so.
+
+The plan was:
+
 - Screencasts of the connect flow, a DM answered by the bot and a comment
   answered by DM, with the reviewer login (keep it until this review ends
   too).
@@ -2094,7 +2116,18 @@ and out, webhooks), but:
   is rejected again for the form, reply that it was sent on 2026-12-16 from
   hello@ganju.ai; don't send the form twice.
 
-**Next steps (owner):**
+**Done 2026-12-22:**
+
+- **App "Ganju" approved.** The Accounts API form was sent again on
+  2026-12-21, with the email address TikTok needed.
+- **The security intake form** submitted. Don't send either form again.
+- **Security documents** written for the questionnaire.
+
+**Next:** TikTok emails the questionnaire to the contact by about 2027-01-06;
+answer it from those documents. If nothing has come by 2027-01-07, write to
+TikTok's support. Messaging stays off until the review passes.
+
+**Steps planned 2026-12-16** (1 is done, and so is the form in 3):
 
 1. Create the TikTok for Business developer account and the developer app,
    and get it approved.
@@ -3182,8 +3215,8 @@ Status: phase 7 done on dev and production. Checked in production
 - Docs: written (the website Assistant page en + es in the menu and the
   welcome page; the CLI page's source snapshot and deploy guard; PRICING,
   MODELS, ARCHITECTURE, DATA_MODEL). The pricing pages already matched.
-- Still open: the owner sessions (the owner arranges them). The Anthropic
-  usage comparison is deferred (2026-11-11): nobody here has admin access to
+- The owner sessions were closed on 2026-11-12. Still open: the Anthropic
+  usage comparison, deferred on 2026-11-11 because nobody here has admin access to
   the Anthropic Console. Do it once someone can export the Usage page for
   the API's key.
 

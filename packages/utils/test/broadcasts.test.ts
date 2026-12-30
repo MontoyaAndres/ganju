@@ -191,12 +191,31 @@ test('a number is priced at its market on the rate card', async () => {
   assert.equal(whatsappMarket('79161234567'), 'Russia');
   assert.equal(whatsappMarket('5932123456'), 'Rest of Latin America');
   assert.equal(whatsappMarket('9999'), 'Other');
-  assert.deepEqual(whatsappMessageRate('573102129584', 'MARKETING'), {
-    market: 'Colombia',
-    usd: 0.0125
-  });
-  assert.deepEqual(whatsappMessageRate('573102129584', 'service'), {
-    market: 'Colombia',
-    usd: 0.0008
-  });
+});
+
+test('a message is priced with the rate card in force that day', async () => {
+  const { whatsappMessageRate, whatsappRateCardDate } =
+    await import('../src/whatsappRates.ts');
+  const december = new Date('2026-12-31T23:59:59Z');
+  const january = new Date('2027-01-01T00:00:00Z');
+  const rate = (
+    waId: string,
+    kind: 'MARKETING' | 'UTILITY' | 'service',
+    now: Date
+  ) => whatsappMessageRate(waId, kind, now).usd;
+
+  assert.equal(whatsappRateCardDate(december), '2026-10-01');
+  assert.equal(whatsappRateCardDate(january), '2027-01-01');
+  assert.equal(whatsappRateCardDate(new Date('2026-01-01')), '2026-10-01');
+
+  assert.equal(rate('573102129584', 'service', december), 0.0008);
+  assert.equal(rate('573102129584', 'service', january), 0.002);
+  assert.equal(rate('573102129584', 'UTILITY', january), 0.002);
+  assert.equal(rate('573102129584', 'MARKETING', december), 0.0125);
+  assert.equal(rate('573102129584', 'MARKETING', january), 0.0125);
+  assert.equal(rate('919812345678', 'MARKETING', january), 0.009);
+  assert.equal(rate('628123456789', 'service', january), 0.0199);
+  // Unchanged markets keep the earlier card's rate.
+  assert.equal(rate('5215512345678', 'MARKETING', january), 0.0397);
+  assert.equal(rate('9999', 'service', january), 0.0077);
 });

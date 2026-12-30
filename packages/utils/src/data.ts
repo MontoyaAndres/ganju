@@ -203,9 +203,9 @@ export {
   normaliseSchedule
 } from './broadcasts';
 export {
-  WHATSAPP_RATE_CARD_DATE,
   whatsappMarket,
-  whatsappMessageRate
+  whatsappMessageRate,
+  whatsappRateCardDate
 } from './whatsappRates';
 export type {
   BroadcastAudience,
