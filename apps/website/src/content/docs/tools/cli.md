@@ -379,7 +379,7 @@ first (it prints `saved as draft vN — not published`). With `--version`, it
 uploads nothing.
 
 When the function can write to the project's database (its code calls
-`ctx.data.insert`, `update` or `delete`, and its `data.access` isn't `read`),
+`ctx.data.insert`, `update`, `delete` or `write`, and its `data.access` isn't `read`),
 `test` says so and asks before running it. `--yes` skips the question. Outside a
 terminal, as in CI or a coding agent, it won't run without `--yes`.
 

@@ -391,7 +391,7 @@ nuevo (muestra `saved as draft vN — not published`). Con `--version`, no sube
 nada.
 
 Cuando la función puede escribir en la base de datos del proyecto (su código
-llama a `ctx.data.insert`, `update` o `delete`, y su `data.access` no es
+llama a `ctx.data.insert`, `update`, `delete` o `write`, y su `data.access` no es
 `read`), `test` lo avisa y pregunta antes de ejecutarla. `--yes` se salta la
 pregunta. Fuera de una terminal, como en CI o un agente de código, no la
 ejecuta sin `--yes`.

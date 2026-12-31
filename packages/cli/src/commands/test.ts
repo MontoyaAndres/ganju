@@ -174,8 +174,8 @@ const report = (result: TestResult): void => {
 
 // Property names survive minifying, so the calls show in the bundle. It's
 // the whole project's bundle, so a function next to a writer is flagged too.
-const writesData = (code: string): boolean =>
-  /\bdata\.(insert|update|delete)\(/.test(code);
+export const writesData = (code: string): boolean =>
+  /\bdata\.(insert|update|delete|write)\(/.test(code);
 
 /**
  * A test runs against the real database, so a function that writes leaves
