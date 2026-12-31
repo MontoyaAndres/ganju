@@ -296,6 +296,37 @@ secret, and add this step:
     GANJU_API_TOKEN: ${{ secrets.GANJU_API_TOKEN }}
 ```
 
+## Start from a ready-made example
+
+Our GitHub repository has [seven small projects](https://github.com/MontoyaAndres/ganju/tree/main/examples)
+you can deploy as they are and then change:
+
+| Example | What it does | What you need |
+| --- | --- | --- |
+| [Weather](https://github.com/MontoyaAndres/ganju/tree/main/examples/weather) | Tells you the weather now, or the forecast for up to 7 days | Nothing |
+| [GitHub issues](https://github.com/MontoyaAndres/ganju/tree/main/examples/github-issues) | Lists the issues in a repository and opens new ones | A GitHub token |
+| [Team notes](https://github.com/MontoyaAndres/ganju/tree/main/examples/team-notes) | Saves notes and finds them later by meaning | Nothing |
+| [Calendar free time](https://github.com/MontoyaAndres/ganju/tree/main/examples/calendar-free-time) | Finds open slots for a meeting | Google Calendar connected |
+| [News digest](https://github.com/MontoyaAndres/ganju/tree/main/examples/news-digest) | Emails the top Hacker News stories as an attached file | Gmail connected |
+| [Order desk](https://github.com/MontoyaAndres/ganju/tree/main/examples/order-desk) | Looks up sample orders, adds notes, and makes refunds | **Confirm sensitive actions** turned on, so it asks before a refund |
+| [Restaurant orders](https://github.com/MontoyaAndres/ganju/tree/main/examples/data-orders) | Saves orders, updates the stock, and messages the kitchen and the customer | A database, and a Telegram channel for the kitchen |
+
+**Weather** is the easiest to try first, because it needs no account or key:
+
+```bash
+git clone https://github.com/MontoyaAndres/ganju.git
+cd ganju/examples/weather
+ganju link
+ganju test current-weather --input '{"city":"Bogotá"}'
+ganju deploy
+```
+
+Then ask Claude or your bot: *"What's the weather in Lisbon this weekend?"*
+
+Deploy each example to a project you use for testing, since it replaces the
+actions already there. The [examples page](/docs/tools/examples/) explains the
+setup and the code of each one.
+
 ## Let an AI agent write it for you
 
 Ganju has a [skill for coding agents](/docs/tools/agent-skill/). Install it, open

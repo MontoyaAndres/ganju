@@ -301,6 +301,38 @@ repositorio y agrega este paso:
     GANJU_API_TOKEN: ${{ secrets.GANJU_API_TOKEN }}
 ```
 
+## Empieza desde un ejemplo listo
+
+Nuestro repositorio de GitHub tiene [siete proyectos pequeños](https://github.com/MontoyaAndres/ganju/tree/main/examples)
+que puedes desplegar tal cual y luego cambiar:
+
+| Ejemplo | Qué hace | Qué necesitas |
+| --- | --- | --- |
+| [Clima](https://github.com/MontoyaAndres/ganju/tree/main/examples/weather) | Dice el clima de ahora o el pronóstico de hasta 7 días | Nada |
+| [Issues de GitHub](https://github.com/MontoyaAndres/ganju/tree/main/examples/github-issues) | Muestra los issues de un repositorio y abre nuevos | Un token de GitHub |
+| [Notas del equipo](https://github.com/MontoyaAndres/ganju/tree/main/examples/team-notes) | Guarda notas y las encuentra después por su significado | Nada |
+| [Tiempo libre en el calendario](https://github.com/MontoyaAndres/ganju/tree/main/examples/calendar-free-time) | Encuentra espacios libres para una reunión | Google Calendar conectado |
+| [Resumen de noticias](https://github.com/MontoyaAndres/ganju/tree/main/examples/news-digest) | Envía por correo las noticias principales de Hacker News en un archivo adjunto | Gmail conectado |
+| [Escritorio de pedidos](https://github.com/MontoyaAndres/ganju/tree/main/examples/order-desk) | Consulta pedidos de muestra, agrega notas y hace reembolsos | **Confirmar acciones sensibles** activado, para que pregunte antes de un reembolso |
+| [Pedidos de un restaurante](https://github.com/MontoyaAndres/ganju/tree/main/examples/data-orders) | Guarda pedidos, actualiza las existencias y les escribe a la cocina y al cliente | Una base de datos y un canal de Telegram para la cocina |
+
+**Clima** es el más fácil para empezar, porque no necesita cuenta ni llave:
+
+```bash
+git clone https://github.com/MontoyaAndres/ganju.git
+cd ganju/examples/weather
+ganju link
+ganju test current-weather --input '{"city":"Bogotá"}'
+ganju deploy
+```
+
+Después pregúntale a Claude o a tu bot: *"¿Cómo estará el clima en Lisboa este
+fin de semana?"*
+
+Despliega cada ejemplo en un proyecto de pruebas, porque reemplaza las acciones
+que ya estén ahí. La [página de ejemplos](/es/docs/tools/examples/) explica la
+configuración y el código de cada uno.
+
 ## Deja que un agente de IA lo escriba por ti
 
 Ganju tiene un [skill para agentes de programación](/es/docs/tools/agent-skill/).
