@@ -190,6 +190,7 @@ import type {
   ResolvedAttachment,
   ResolveAttachmentResult
 } from './attachment';
+import { RedirectRefusedError, screenedFetch } from './screenedFetch';
 import { ipv4InPrivateRange, isBlockedHost, isBlockedUrl } from './ssrf';
 import {
   requiresLlmBaseUrl,
@@ -770,6 +771,8 @@ export const utils = {
   ipv4InPrivateRange,
   isBlockedUrl,
   isBlockedHost,
+  RedirectRefusedError,
+  screenedFetch,
   requiresLlmBaseUrl,
   isAllowedLlmBaseUrl,
   llmBaseUrlIssue,

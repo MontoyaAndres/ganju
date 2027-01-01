@@ -66,6 +66,19 @@ const hostAllowed = (hostname: string, allowedHosts?: string[]): boolean => {
   );
 };
 
+const refusal = (url: URL, allowedHosts?: string[]): string | null => {
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    return 'only http and https URLs are allowed.';
+  }
+  if (!hostAllowed(url.hostname, allowedHosts)) {
+    return `host "${url.hostname}" is not in the allowed list.`;
+  }
+  if (utils.isBlockedHost(url.hostname)) {
+    return `host "${url.hostname}" is not allowed (private or loopback address).`;
+  }
+  return null;
+};
+
 const getByPath = (obj: unknown, path: string): unknown => {
   let cursor: unknown = obj;
   for (const segment of path.split('.')) {
@@ -113,23 +126,13 @@ export const executeHttpEndpoint = async (
   } catch {
     return fail('Error: the configured URL is invalid after interpolation.');
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return fail('Error: only http and https URLs are allowed.');
-  }
   for (const q of config.query) {
     url.searchParams.append(q.name, interpolate(q.value, args, 'raw'));
   }
 
-  // SSRF screen the final host. allowedHosts (if set) takes precedence, and
-  // private/loopback ranges are rejected regardless.
-  if (!hostAllowed(url.hostname, config.allowedHosts)) {
-    return fail(`Error: host "${url.hostname}" is not in the allowed list.`);
-  }
-  if (utils.isBlockedHost(url.hostname)) {
-    return fail(
-      `Error: host "${url.hostname}" is not allowed (private or loopback address).`
-    );
-  }
+  // Checked before the credential is attached, and again on every redirect.
+  const refused = refusal(url, config.allowedHosts);
+  if (refused) return fail(`Error: ${refused}`);
 
   // Headers + auth.
   const headers = new Headers();
@@ -198,17 +201,20 @@ export const executeHttpEndpoint = async (
   const timer = setTimeout(() => controller.abort(), config.timeoutMs);
   let response: Response;
   try {
-    response = await fetch(url.toString(), {
-      method: config.method,
-      headers,
-      body,
-      redirect: 'follow',
-      signal: controller.signal
-    });
+    response = await utils.screenedFetch(
+      url.toString(),
+      { method: config.method, headers, body, signal: controller.signal },
+      hop => refusal(hop, config.allowedHosts)
+    );
   } catch (error) {
     clearTimeout(timer);
     if (error instanceof Error && error.name === 'AbortError') {
       return fail(`Error: request timed out after ${config.timeoutMs}ms.`);
+    }
+    if (error instanceof utils.RedirectRefusedError) {
+      return fail(
+        `Error: the endpoint redirected and the redirect was refused: ${error.message}`
+      );
     }
     return fail(
       `Error: request failed — ${
