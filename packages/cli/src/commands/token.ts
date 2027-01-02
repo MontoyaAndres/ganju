@@ -1,4 +1,4 @@
-import { commandContext } from '../context.js';
+import { commandContext, onProject } from '../context.js';
 import { CliError } from '../errors.js';
 import {
   color,
@@ -77,7 +77,7 @@ const list = async (options: { json?: boolean }): Promise<void> => {
 
   if (rows.length === 0) {
     note('No access tokens on this project');
-    note(color.gray('  ganju token create "GitHub Actions"'));
+    note(color.gray(`  ganju token create "GitHub Actions"${onProject()}`));
     return;
   }
 

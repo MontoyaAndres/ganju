@@ -1,5 +1,5 @@
 import { bundleProject } from '../bundle.js';
-import { commandContext, describeTarget } from '../context.js';
+import { commandContext, describeTarget, onProject } from '../context.js';
 import { printLintFindings, warnOpenEgress } from '../lint.js';
 import { CliError } from '../errors.js';
 import { appLive } from '../guard.js';
@@ -119,7 +119,7 @@ export const deploy = async (flags: {
     success(`saved v${version.version} as a draft — nothing is live yet`);
     note(
       color.gray(
-        `  publish it with \`ganju deploy\`, or try it with \`ganju test <tool>\``
+        `  publish it with \`ganju deploy${onProject()}\`, or try it with \`ganju test <tool>${onProject()}\``
       )
     );
     return;
@@ -223,7 +223,7 @@ const guardAppChanges = async (
 
   if (!process.stdin.isTTY || !process.stderr.isTTY) {
     throw new CliError('Stopped — nothing was deployed', {
-      hint: 'Run `ganju deploy --force` to replace it anyway.'
+      hint: `Run \`ganju deploy --force${onProject()}\` to replace it anyway.`
     });
   }
   if (!(await confirm('Replace it?'))) {

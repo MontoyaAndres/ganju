@@ -16,6 +16,7 @@ import {
   success,
   table
 } from '../../output.js';
+import { onProject } from '../../context.js';
 import {
   confirmDestructive,
   dataContext,
@@ -60,7 +61,11 @@ export const tables = async (options: DataOptions): Promise<void> => {
   }
   if (!list.length) {
     note('No tables yet');
-    note(color.gray('  ganju data table create <name> --schema <file>'));
+    note(
+      color.gray(
+        `  ganju data table create <name> --schema <file>${onProject()}`
+      )
+    );
     return;
   }
   for (const [index, t] of list.entries()) {
@@ -109,7 +114,7 @@ const syncTable = async (name: string | undefined, options: DataOptions) => {
   success(
     `queued a sync of ${color.bold(name)} from ${found.source.title ?? found.source.uri}`
   );
-  note(color.gray('  `ganju data tables` shows how it went'));
+  note(color.gray(`  \`ganju data tables${onProject()}\` shows how it went`));
 };
 
 /**

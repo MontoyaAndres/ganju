@@ -246,6 +246,17 @@ To do, in order of value:
     pages, and `references/` for agents that can't fetch. Almost every other
     command needs the network anyway, and the docs would add about 1 MB to
     each install.
+11. **Three small gaps we found ourselves:** built on 2027-01-02 (ship with
+    CLI 0.0.38, no API change).
+    - A notice when a newer version is on npm: once a day, one line after the
+      command, only at a terminal (never in CI, with a token or with
+      `--json`). `GANJU_NO_UPDATE_CHECK` turns it off.
+    - `ganju <command> --help` and `ganju help <command>` print that command's
+      own usage, flags and an example, not the whole list.
+    - `--project <name or id>` (or `GANJU_PROJECT`) runs any command on
+      another project of the linked organization without relinking, so a
+      deploy can be tried on a test project first. The command says which
+      project it used.
 
 Deferred, with the reason:
 
@@ -1998,9 +2009,13 @@ Done:
 Left:
 
 1. Instagram: a photo, comment-to-DM and a person's reply all worked in
-   production on 2027-01-02. Messenger has only been tried there with text.
-2. Dev's old Instagram and Messenger channels were connected through the Ganju
-   app: reconnect them with the test app before using them.
+   production on 2027-01-02. Messenger: the owner confirmed on 2027-01-02 that
+   it works in production too. Nothing left here.
+2. Dev's old Instagram and Messenger channels (project "Demo store") are the
+   same Page and account production uses now, so they were paused on
+   2027-01-02 and stay that way. Don't reconnect them with the test app: both
+   apps would get every message and two bots would answer. To test on dev,
+   connect an account production doesn't use.
 
 The plan was:
 

@@ -1,4 +1,4 @@
-import { commandContext, describeTarget } from '../context.js';
+import { commandContext, describeTarget, onProject } from '../context.js';
 import { CliError } from '../errors.js';
 import {
   color,
@@ -47,7 +47,9 @@ export const versions = async (flags: { json?: boolean }): Promise<void> => {
   }
 
   if (list.versions.length === 0) {
-    note(`No versions on ${describeTarget(target)} yet — run \`ganju deploy\``);
+    note(
+      `No versions on ${describeTarget(target)} yet — run \`ganju deploy${onProject()}\``
+    );
     return;
   }
 

@@ -1,6 +1,8 @@
 import { parseArgs } from 'node:util';
 
+import { onProject, otherProject, useProject } from './context.js';
 import { CliError, isCliError } from './errors.js';
+import { COMMANDS, commandHelp } from './help.js';
 import { color, fail, note, say } from './output.js';
 import { build } from './commands/build.js';
 import { channel } from './commands/channel.js';
@@ -18,6 +20,7 @@ import { secret } from './commands/secret.js';
 import { test } from './commands/test.js';
 import { token } from './commands/token.js';
 import { rollback, versions } from './commands/versions.js';
+import { newerVersion, wantsUpdateNotice } from './update.js';
 
 /**
  * The whole CLI, dispatched by hand.
@@ -91,8 +94,8 @@ declare const __GANJU_CLI_VERSION__: string;
 const VERSION =
   typeof __GANJU_CLI_VERSION__ === 'string' ? __GANJU_CLI_VERSION__ : 'dev';
 
-const usage = () => {
-  say(`${color.bold('ganju')} — write, deploy and debug custom tools, and manage the bot's
+const helpText = (): string =>
+  `${color.bold('ganju')} — write, deploy and debug custom tools, and manage the bot's
 instructions, knowledge and data
 
 ${color.bold('Getting started')}
@@ -142,7 +145,10 @@ ${color.bold('Other')}
   ganju logout                  forget the stored token
 
 ${color.bold('Flags')}
-  -h, --help                    this message, from any command
+  -h, --help                    this message; after a command, that command's
+                                own help (ganju deploy --help)
+  --project <name|id>           any command on a project: use another project
+                                of the linked organization, not the linked one
   --draft                      deploy: save the version without publishing it
   --force                       deploy: replace a live version made in the app
   --no-minify                   build/deploy: keep the bundle readable
@@ -210,8 +216,9 @@ ${color.bold('Environment')}
   GANJU_API_URL                 which deployment to talk to
   GANJU_API_TOKEN               a token for a machine with no browser
                                 (ganju token create mints a durable one)
-  GANJU_SECRET_VALUE            secret set: the value, kept out of shell history`);
-};
+  GANJU_PROJECT                 the same as --project, for a pipeline
+  GANJU_SECRET_VALUE            secret set: the value, kept out of shell history
+  GANJU_NO_UPDATE_CHECK         don't mention a newer version of the CLI`;
 
 /**
  * `--sort -price` the way people type it. parseArgs reads a value that starts
@@ -259,7 +266,9 @@ const main = async (argv: string[]): Promise<void> => {
     command === '--help' ||
     command === '-h'
   ) {
-    usage();
+    // `ganju help deploy`
+    if (rest[0] === 'data') dataUsage();
+    else say(commandHelp(rest[0] ?? '') ?? helpText());
     return;
   }
   if (command === '--version' || command === '-v' || command === 'version') {
@@ -288,7 +297,7 @@ const main = async (argv: string[]): Promise<void> => {
 
   if (values.help) {
     if (command === 'data') dataUsage();
-    else usage();
+    else say(commandHelp(command) ?? helpText());
     return;
   }
 
@@ -296,6 +305,13 @@ const main = async (argv: string[]): Promise<void> => {
     values[name as keyof typeof values] as T | undefined;
   const limit = flag<string>('limit');
   const minify = !flag<boolean>('no-minify');
+  // For link and init, --project is the project to link to; the rest that don't
+  // act on a project have no use for it.
+  if (command === 'data' || COMMANDS[command]?.project) {
+    useProject(
+      otherProject(flag<string>('project'), process.env.GANJU_PROJECT)
+    );
+  }
 
   switch (command) {
     case 'init':
@@ -415,16 +431,53 @@ const main = async (argv: string[]): Promise<void> => {
   }
 };
 
-main(process.argv.slice(2)).catch((error: unknown) => {
-  if (isCliError(error)) {
-    fail(error.message);
-    if (error.hint) note(`  ${color.gray(error.hint)}`);
-    process.exitCode = error.exitCode;
+/** After the command's own output, and only for a person at a terminal. */
+const mentionUpdate = async (argv: string[]): Promise<void> => {
+  if (
+    !wantsUpdateNotice(process.env, {
+      tty: Boolean(process.stderr.isTTY),
+      json: argv.includes('--json'),
+      version: VERSION
+    })
+  ) {
     return;
   }
-  // Not a CliError means not something the user did — keep the stack, it is the
-  // only thing that will locate the bug.
-  fail(error instanceof Error ? error.message : String(error));
-  if (error instanceof Error && error.stack) note(color.gray(error.stack));
-  process.exitCode = 1;
-});
+  const latest = await newerVersion(VERSION);
+  if (!latest) return;
+  note(
+    color.gray(
+      `\n  ganju ${latest} is out (this is ${VERSION}): npm install -g @ganju/cli@latest`
+    )
+  );
+};
+
+const argv = process.argv.slice(2);
+main(argv)
+  .then(() => mentionUpdate(argv))
+  .catch((error: unknown) => {
+    if (isCliError(error)) {
+      fail(error.message);
+      if (error.hint) {
+        note(`  ${color.gray(error.hint)}`);
+        // Most hints are an example of the command, without the project.
+        if (
+          onProject() &&
+          error.hint.includes('ganju ') &&
+          !error.hint.includes('--project')
+        ) {
+          note(
+            color.gray(
+              `  Add${onProject()}: without it, the command runs on the linked project.`
+            )
+          );
+        }
+      }
+      process.exitCode = error.exitCode;
+      return;
+    }
+    // Not a CliError means not something the user did — keep the stack, it is the
+    // only thing that will locate the bug.
+    fail(error instanceof Error ? error.message : String(error));
+    if (error instanceof Error && error.stack) note(color.gray(error.stack));
+    process.exitCode = 1;
+  });

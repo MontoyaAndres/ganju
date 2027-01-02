@@ -120,7 +120,7 @@ defines is an error, so a typo never runs a command you didn't mean.
 
 | Flag | Commands | What it does |
 | --- | --- | --- |
-| `-h`, `--help` | any | The help text. `ganju data --help` shows the data commands. |
+| `-h`, `--help` | any | After a command, that command's own usage, flags and an example (`ganju deploy --help`, or `ganju help deploy`). Alone, every command. |
 | `--draft` | `deploy` | Save the version without publishing it. |
 | `--force` | `deploy` | Replace a live version made in the app without asking. |
 | `--no-minify` | `build`, `deploy` | Keep the bundle readable. |
@@ -134,6 +134,7 @@ defines is an error, so a typo never runs a command you didn't mean.
 | `--follow` | `logs` | Keep polling for new calls. |
 | `--organization <name or id>` | `link` | Skip the organization prompt. |
 | `--project <name or id>` | `link` | Skip the project prompt. |
+| `--project <name or id>` | every other command that acts on a project | Run it on another project of the linked organization, without changing `ganju.json`. Needs CLI 0.0.38: older versions ignore it and use the linked project. See [Try it on a test project first](#try-it-on-a-test-project-first). |
 | `--status` | `link` | Show what is linked. |
 | `--expires <days\|never>` | `token create` | When the token stops working. |
 | `--file <path>` | `instructions set`, `chat` | Read the instructions from a file (`-` for standard input), or the test cases. |
@@ -336,6 +337,25 @@ rather than resuming a draft whose bundle never arrived.
 
 **A deploy replaces every function of the project** with the ones in the
 folder. A function that isn't in `ganju.json` stops existing on the server.
+
+### Try it on a test project first
+
+**This needs CLI 0.0.38 or later.** Older versions accept `--project` here and
+ignore it, so the command runs on the linked project. Check with
+`ganju version`, and update with `npm install -g @ganju/cli@latest`.
+
+`ganju.json` is linked to one project. To run a command on another project of
+the same organization, name it with `--project`, by name or id:
+
+```bash
+ganju deploy --project "Support bot (test)"
+ganju chat "Hola" --project "Support bot (test)"
+ganju deploy
+```
+
+The command says which project it's acting on, and `ganju.json` doesn't
+change. In a pipeline, set `GANJU_PROJECT` instead; with a token, which is
+scoped to one project, use that project's id.
 
 ### Deploying over changes made in the app
 
@@ -803,6 +823,12 @@ What to know about tokens:
 | `GANJU_API_TOKEN` | A token for a machine with no browser. Replaces the stored login. |
 | `GANJU_SECRET_VALUE` | `ganju secret set NAME` reads the value from here. |
 | `GANJU_CONFIG_DIR` | Where the login is stored. Default `~/.ganju`. |
+| `GANJU_PROJECT` | The same as `--project`: another project of the linked organization, by name or id. Needs CLI 0.0.38. Set but empty, the command stops instead of using the linked project. |
+| `GANJU_NO_UPDATE_CHECK` | Set it to stop the CLI from mentioning a newer version. |
+
+Once a day, the CLI asks npm whether a newer version exists and, if so, says so
+in one line after the command. It only does this at a terminal: never in CI,
+with a token, with `--json` or when the output is piped.
 
 ## What the CLI doesn't cover
 

@@ -362,6 +362,8 @@ there.
 | `GANJU_API_TOKEN` | An access token for a machine with no browser (CI, a container, SSH). Bypasses the stored login entirely. `ganju token create` mints a durable one |
 | `GANJU_SECRET_VALUE` | `ganju secret set NAME` reads the value from here, to keep it out of shell history |
 | `GANJU_CONFIG_DIR` | Where the token store lives. Default `~/.ganju` |
+| `GANJU_PROJECT` | Run on another project of the linked organization, by name or id. The same as `--project` on any command but `link` and `init`. Needs 0.0.38: older versions ignore both and use the linked project |
+| `GANJU_NO_UPDATE_CHECK` | Stops the once-a-day notice that a newer version is on npm (it only shows at a terminal) |
 
 ## Signing in
 

@@ -98,7 +98,12 @@ commands.
 Check where you stand with `ganju whoami` and `ganju link --status`.
 
 For help, run `ganju help`. It lists every command and flag and is safe on
-every version. Current releases refuse unknown flags and accept `--help` on
+every version. From CLI 0.0.38, `ganju <command> --help` prints only that
+command's flags, and `--project "<name or id>"` on any command runs it on
+another project of the linked organization without relinking (say which
+project you used). **Check `ganju version` before using `--project`:** older
+versions accept it and silently run on the linked project, usually the live
+one. Current releases refuse unknown flags and accept `--help` on
 any command. Older releases silently ignored flags they didn't know, so there
 `ganju init --help` scaffolds a project and `ganju deploy --help` deploys.
 Don't guess flags either way: the draft-only deploy is `ganju deploy --draft`,

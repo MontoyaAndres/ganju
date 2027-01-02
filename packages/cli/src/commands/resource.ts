@@ -3,7 +3,7 @@ import { basename } from 'node:path';
 
 import * as constants from '@ganju/utils/cliConstants';
 
-import { commandContext, type CommandContext } from '../context.js';
+import { commandContext, onProject, type CommandContext } from '../context.js';
 import { CliError, isApiError } from '../errors.js';
 import {
   color,
@@ -97,7 +97,7 @@ const list = async (options: ResourceOptions): Promise<void> => {
   }
   if (rows.length === 0) {
     note('This project has no knowledge yet');
-    note(color.gray('  ganju resource add <file>'));
+    note(color.gray(`  ganju resource add <file>${onProject()}`));
     return;
   }
   table([
@@ -142,7 +142,7 @@ const waitUntilReady = async (
     if (!current.some(row => row.status === 'PENDING')) return current;
     if (Date.now() > deadline) {
       throw new CliError('Still indexing after 15 minutes', {
-        hint: 'It goes on without this command. Check it with `ganju resource list`.'
+        hint: `It goes on without this command. Check it with \`ganju resource list${onProject()}\`.`
       });
     }
   }
@@ -165,7 +165,7 @@ const finish = async (
   } else {
     note(
       color.gray(
-        '  indexing now — `ganju resource list` shows when it’s ready, or add --wait'
+        `  indexing now — \`ganju resource list${onProject()}\` shows when it’s ready, or add --wait`
       )
     );
   }

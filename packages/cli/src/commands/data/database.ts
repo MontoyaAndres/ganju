@@ -14,6 +14,7 @@ import {
   table,
   warn
 } from '../../output.js';
+import { onProject } from '../../context.js';
 import {
   confirmDestructive,
   dataContext,
@@ -98,7 +99,7 @@ export const create = async (options: DataOptions): Promise<void> => {
   );
   note(
     color.gray(
-      '  next: ganju data table create <name> --schema <file>, or ganju data schema push'
+      `  next: ganju data table create <name> --schema <file>${onProject()}, or ganju data schema push${onProject()}`
     )
   );
 };
@@ -112,7 +113,7 @@ export const info = async (options: DataOptions): Promise<void> => {
   }
   if (!database) {
     note('This project has no database');
-    note(color.gray('  ganju data create'));
+    note(color.gray(`  ganju data create${onProject()}`));
     return;
   }
   printDatabase(database);
@@ -138,8 +139,8 @@ export const info = async (options: DataOptions): Promise<void> => {
       note(
         color.gray(
           advice.kind === 'unused'
-            ? `    ganju data index dismiss ${advice.id}`
-            : `    ganju data index add ${advice.id}   (or dismiss)`
+            ? `    ganju data index dismiss ${advice.id}${onProject()}`
+            : `    ganju data index add ${advice.id}${onProject()}   (or dismiss)`
         )
       );
     }
@@ -149,18 +150,18 @@ export const info = async (options: DataOptions): Promise<void> => {
     const copy = database.copy;
     if (copy.status === 'failed') {
       warn(`copying ${copy.table} failed: ${copy.error ?? 'no reason given'}`);
-      note(color.gray('  ganju data copy dismiss'));
+      note(color.gray(`  ganju data copy dismiss${onProject()}`));
     } else {
       note(
         `${color.gray('›')} copying ${copy.table}: ${copy.copied.toLocaleString('en')} of ${copy.rows.toLocaleString('en')} rows`
       );
-      note(color.gray('  ganju data copy wait'));
+      note(color.gray(`  ganju data copy wait${onProject()}`));
     }
   }
   if (database.deleteAfter) {
     note(
       color.gray(
-        `\n  ganju data restore   brings it back, until ${formatWhen(database.deleteAfter)}`
+        `\n  ganju data restore${onProject()}   brings it back, until ${formatWhen(database.deleteAfter)}`
       )
     );
   }
@@ -198,7 +199,7 @@ export const drop = async (options: DataOptions): Promise<void> => {
       `The database is ${database.status.toLowerCase()}, not ready`,
       {
         hint: database.deleteAfter
-          ? 'It is already deleted; `ganju data restore` brings it back.'
+          ? `It is already deleted; \`ganju data restore${onProject()}\` brings it back.`
           : undefined
       }
     );
@@ -224,7 +225,7 @@ export const drop = async (options: DataOptions): Promise<void> => {
   if (deleted.deleteAfter) {
     note(
       color.gray(
-        `  ganju data restore   brings it back, until ${formatWhen(deleted.deleteAfter)}`
+        `  ganju data restore${onProject()}   brings it back, until ${formatWhen(deleted.deleteAfter)}`
       )
     );
   }
@@ -295,7 +296,7 @@ export const checkpoint = async (options: DataOptions): Promise<void> => {
   say(result.bookmark);
   note(
     color.gray(
-      '  ganju data restore --bookmark <it> --yes   puts the database back to now'
+      `  ganju data restore --bookmark <it> --yes${onProject()}   puts the database back to now`
     )
   );
 };

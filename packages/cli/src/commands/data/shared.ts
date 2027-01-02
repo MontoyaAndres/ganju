@@ -2,7 +2,11 @@ import { readFile } from 'node:fs/promises';
 
 import type { DataTable, DataTableCopy } from '@ganju/utils/data';
 
-import { commandContext, type CommandContext } from '../../context.js';
+import {
+  commandContext,
+  onProject,
+  type CommandContext
+} from '../../context.js';
 import { parseJson, parseJsonOrLines } from '../../data/json.js';
 import { DataApi } from '../../data/routes.js';
 import { CliError } from '../../errors.js';
@@ -87,7 +91,7 @@ export const requireDatabase = async (data: DataApi): Promise<Database> => {
   const database = await getDatabase(data);
   if (!database) {
     throw new CliError('This project has no database', {
-      hint: 'Run `ganju data create` to make one.'
+      hint: `Run \`ganju data create${onProject()}\` to make one.`
     });
   }
   return database;
@@ -102,7 +106,7 @@ export const findTable = (tables: DataTable[], name: string): DataTable => {
     throw new CliError(`There is no table "${name}"`, {
       hint: tables.length
         ? `Tables: ${tables.map(t => t.name).join(', ')}`
-        : 'Run `ganju data table create` to make one.'
+        : `Run \`ganju data table create${onProject()}\` to make one.`
     });
   }
   return table;
@@ -173,7 +177,7 @@ export const waitForCopy = async (
   if (!copy) return;
   if (options.wait === false) {
     note(`${color.gray('›')} copying ${describeCopy(copy)} in the background`);
-    note(color.gray('  ganju data copy wait   to follow it'));
+    note(color.gray(`  ganju data copy wait${onProject()}   to follow it`));
     return;
   }
   const live = !!process.stderr.isTTY;
@@ -185,7 +189,7 @@ export const waitForCopy = async (
       throw new CliError(
         `The copy of ${current.table} failed: ${current.error ?? 'no reason given'}`,
         {
-          hint: 'The table is as it was. `ganju data copy dismiss` clears this, so the column can be changed again.'
+          hint: `The table is as it was. \`ganju data copy dismiss${onProject()}\` clears this, so the column can be changed again.`
         }
       );
     }
@@ -267,7 +271,7 @@ export const noteUndo = (bookmark: string | null | undefined, what: string) => {
   if (!bookmark) return;
   note(
     color.gray(
-      `  to undo ${what}: ganju data restore --bookmark ${bookmark} --yes`
+      `  to undo ${what}: ganju data restore --bookmark ${bookmark} --yes${onProject()}`
     )
   );
   warn(

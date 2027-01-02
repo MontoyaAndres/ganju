@@ -3,7 +3,7 @@ import { text as readStream } from 'node:stream/consumers';
 
 import * as constants from '@ganju/utils/cliConstants';
 
-import { commandContext } from '../context.js';
+import { commandContext, onProject } from '../context.js';
 import { CliError } from '../errors.js';
 import { color, json as printJson, note, say, success } from '../output.js';
 
@@ -66,7 +66,7 @@ const get = async (options: InstructionsOptions): Promise<void> => {
   }
   if (!text) {
     note('This project has no bot instructions yet');
-    note(color.gray(`  ${USAGE}`));
+    note(color.gray(`  ganju instructions set --file bot.md${onProject()}`));
     return;
   }
   say(text);

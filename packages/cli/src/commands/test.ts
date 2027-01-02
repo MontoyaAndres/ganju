@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 
 import type { ApiClient } from '../api.js';
 import { bundleProject } from '../bundle.js';
-import { commandContext } from '../context.js';
+import { commandContext, onProject } from '../context.js';
 import { CliError } from '../errors.js';
 import {
   color,
@@ -253,7 +253,7 @@ const resolveVersion = async (
   if (requested === 'active') {
     if (!list.activeVersionId) {
       throw new CliError('This artifact has no live version yet', {
-        hint: 'Run `ganju deploy` first, or test the current code with no --version.'
+        hint: `Run \`ganju deploy${onProject()}\` first, or test the current code with no --version.`
       });
     }
     return list.activeVersionId;

@@ -123,7 +123,7 @@ querías.
 
 | Flag | Comandos | Qué hace |
 | --- | --- | --- |
-| `-h`, `--help` | todos | La ayuda. `ganju data --help` muestra los comandos de datos. |
+| `-h`, `--help` | todos | Después de un comando, su propia ayuda: uso, flags y un ejemplo (`ganju deploy --help`, o `ganju help deploy`). Solo, todos los comandos. |
 | `--draft` | `deploy` | Guarda la versión sin publicarla. |
 | `--force` | `deploy` | Reemplaza sin preguntar una versión en vivo hecha en la app. |
 | `--no-minify` | `build`, `deploy` | Deja el bundle legible. |
@@ -137,6 +137,7 @@ querías.
 | `--follow` | `logs` | Sigue consultando si hay llamadas nuevas. |
 | `--organization <nombre o id>` | `link` | Se salta la pregunta de la organización. |
 | `--project <nombre o id>` | `link` | Se salta la pregunta del proyecto. |
+| `--project <nombre o id>` | cualquier otro comando que actúa sobre un proyecto | Lo ejecuta en otro proyecto de la organización vinculada, sin cambiar `ganju.json`. Necesita la CLI 0.0.38: las versiones anteriores lo ignoran y usan el proyecto vinculado. Mira [Pruébalo primero en un proyecto de prueba](#pruébalo-primero-en-un-proyecto-de-prueba). |
 | `--status` | `link` | Muestra lo que está vinculado. |
 | `--expires <días\|never>` | `token create` | Cuándo deja de funcionar el token. |
 | `--file <ruta>` | `instructions set`, `chat` | Lee las instrucciones de un archivo (`-` para la entrada estándar), o los casos de prueba. |
@@ -344,6 +345,27 @@ nuevo en vez de retomar un borrador cuyo bundle nunca llegó.
 **Un despliegue reemplaza todas las funciones del proyecto** con las de la
 carpeta. Una función que no está en `ganju.json` deja de existir en el
 servidor.
+
+### Pruébalo primero en un proyecto de prueba
+
+**Necesitas la CLI 0.0.38 o posterior.** Las versiones anteriores aceptan
+`--project` aquí y lo ignoran, así que el comando se ejecuta en el proyecto
+vinculado. Revisa la tuya con `ganju version` y actualízala con
+`npm install -g @ganju/cli@latest`.
+
+`ganju.json` está vinculado a un solo proyecto. Para ejecutar un comando en
+otro proyecto de la misma organización, indícalo con `--project`, por nombre o
+por id:
+
+```bash
+ganju deploy --project "Bot de soporte (prueba)"
+ganju chat "Hola" --project "Bot de soporte (prueba)"
+ganju deploy
+```
+
+El comando dice en qué proyecto está actuando, y `ganju.json` no cambia. En un
+pipeline, usa `GANJU_PROJECT`; con un token, que sirve para un solo proyecto,
+usa el id de ese proyecto.
 
 ### Desplegar encima de cambios hechos en la app
 
@@ -825,6 +847,12 @@ como `revoke`.
 | `GANJU_API_TOKEN` | Un token para una máquina sin navegador. Reemplaza la sesión guardada. |
 | `GANJU_SECRET_VALUE` | `ganju secret set NOMBRE` lee el valor de aquí. |
 | `GANJU_CONFIG_DIR` | Dónde se guarda la sesión. Por defecto `~/.ganju`. |
+| `GANJU_PROJECT` | Lo mismo que `--project`: otro proyecto de la organización vinculada, por nombre o por id. Necesita la CLI 0.0.38. Si está definida pero vacía, el comando se detiene en vez de usar el proyecto vinculado. |
+| `GANJU_NO_UPDATE_CHECK` | Defínela para que la CLI no avise de una versión más nueva. |
+
+Una vez al día, la CLI le pregunta a npm si hay una versión más nueva y, si la
+hay, lo dice en una línea después del comando. Solo lo hace en una terminal:
+nunca en CI, con un token, con `--json` ni cuando la salida va a otro programa.
 
 ## Lo que la CLI no cubre
 
