@@ -131,6 +131,7 @@ querías.
 | `--input '<json>'` | `test` | Los argumentos con los que se llama la herramienta. |
 | `--input-file <ruta>` | `test` | Lo mismo, desde un archivo. |
 | `--version <n\|latest\|active>` | `test` | Ejecuta una versión existente en vez del código de la carpeta. |
+| `--keep-draft` | `test` | Conserva el borrador que sube la prueba, en vez de borrarlo. |
 | `--tool <nombre>` | `logs` | Solo las llamadas de esta herramienta. |
 | `--limit <n>` | `logs` | Cuántas entradas (20 por defecto). |
 | `--follow` | `logs` | Sigue consultando si hay llamadas nuevas. |
@@ -400,9 +401,10 @@ borra al terminar. Tu versión en vivo sigue atendiendo a los clientes todo el
 tiempo. Una herramienta que envía un correo o escribe una fila lo hace de
 verdad, así que dirige las pruebas a ti o a datos de prueba.
 
-Sin `--version`, `test` empaqueta la carpeta y primero la sube como un borrador
-nuevo (muestra `saved as draft vN — not published`). Con `--version`, no sube
-nada.
+Sin `--version`, `test` empaqueta la carpeta y primero la sube como un
+borrador, y lo borra cuando termina la prueba, así las pruebas no gastan
+números de versión. `--keep-draft` lo conserva (muestra `saved as draft vN —
+not published`). Con `--version`, no sube nada.
 
 El borrador lleva los ajustes de `ganju.json` (`connections`, `allowedHosts`,
 `timeoutMs`, `resourceAccess`), y la prueba corre con ellos. La versión

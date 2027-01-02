@@ -65,6 +65,7 @@ const FLAGS = {
   // ganju data
   name: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
+  'keep-draft': { type: 'boolean' },
   confirm: { type: 'string' },
   at: { type: 'string' },
   bookmark: { type: 'string' },
@@ -150,6 +151,7 @@ ${color.bold('Flags')}
   --input '<json>'              test: the arguments to call the tool with
   --input-file <path>           test: the same, from a file
   --version <n|latest|active>   test: run an existing version instead of this code
+  --keep-draft                  test: keep the draft the test uploads
   --tool <name>                 logs: only this tool
   --limit <n>                   logs: how many entries (default 20)
   --follow                      logs: keep polling for new calls
@@ -330,7 +332,8 @@ const main = async (argv: string[]): Promise<void> => {
         inputFile: flag('input-file'),
         version: flag('version'),
         json: flag('json'),
-        yes: flag('yes')
+        yes: flag('yes'),
+        keepDraft: flag('keep-draft')
       });
     case 'logs':
       return logs({

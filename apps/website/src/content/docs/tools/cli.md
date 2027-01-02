@@ -128,6 +128,7 @@ defines is an error, so a typo never runs a command you didn't mean.
 | `--input '<json>'` | `test` | The arguments to call the tool with. |
 | `--input-file <path>` | `test` | The same, from a file. |
 | `--version <n\|latest\|active>` | `test` | Run an existing version instead of the code in the folder. |
+| `--keep-draft` | `test` | Keep the draft the test uploads, instead of removing it. |
 | `--tool <name>` | `logs` | Only this tool's calls. |
 | `--limit <n>` | `logs` | How many entries (default 20). |
 | `--follow` | `logs` | Keep polling for new calls. |
@@ -390,9 +391,10 @@ connections, secrets and egress rules, and the preview is deleted afterwards.
 Your live version keeps serving clients throughout. A tool that sends an email
 or writes a row does it for real, so point tests at yourself or at test data.
 
-Without `--version`, `test` bundles the folder and uploads it as a new draft
-first (it prints `saved as draft vN — not published`). With `--version`, it
-uploads nothing.
+Without `--version`, `test` bundles the folder and uploads it as a draft
+first, and removes that draft when the run ends, so tests don't use up version
+numbers. `--keep-draft` keeps it (it prints `saved as draft vN — not
+published`). With `--version`, it uploads nothing.
 
 The draft carries the settings in `ganju.json` (`connections`, `allowedHosts`,
 `timeoutMs`, `resourceAccess`), and the test runs with them. The live version

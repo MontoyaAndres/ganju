@@ -72,8 +72,9 @@ const describeViolation = (violation: SchemaViolation): string =>
  *
  * By default it tests the code in front of you, which means uploading it first:
  * a draft is created and the bundle attached, exactly as `ganju deploy --draft`
- * would, and nothing is published. `--version` skips all of that and tests one
- * that already exists.
+ * would, and nothing is published. That draft is removed when the run ends,
+ * unless `--keep-draft`. `--version` skips all of that and tests one that
+ * already exists.
  */
 export const test = async (
   toolName: string | undefined,
@@ -83,6 +84,7 @@ export const test = async (
     version?: string;
     json?: boolean;
     yes?: boolean;
+    keepDraft?: boolean;
   }
 ): Promise<void> => {
   if (!toolName) {
@@ -96,6 +98,7 @@ export const test = async (
 
   const declared = project.file.tools?.find(tool => tool.name === toolName);
   let versionId: string;
+  let draft: VersionRow | null = null;
   if (flags.version) {
     if (declared?.data?.access === 'write') {
       await confirmWrites(toolName, flags);
@@ -108,14 +111,20 @@ export const test = async (
     if (declared?.data?.access !== 'read' && writesData(bundle.code)) {
       await confirmWrites(toolName, flags);
     }
-    versionId = await uploadDraft(project, api, artifactPath, bundle.code);
+    draft = await uploadDraft(project, api, artifactPath, bundle.code);
+    versionId = draft.id;
   }
 
-  step(`running ${color.bold(toolName)}`);
-  const result = await api.request<TestResult>(
-    `${artifactPath}/custom-code/version/${versionId}/test`,
-    { method: 'POST', json: { tool: toolName, input } }
-  );
+  let result: TestResult;
+  try {
+    step(`running ${color.bold(toolName)}`);
+    result = await api.request<TestResult>(
+      `${artifactPath}/custom-code/version/${versionId}/test`,
+      { method: 'POST', json: { tool: toolName, input } }
+    );
+  } finally {
+    if (draft) await discardDraft(api, artifactPath, draft, flags.keepDraft);
+  }
 
   if (flags.json) {
     printJson(result);
@@ -270,16 +279,15 @@ const resolveVersion = async (
 /**
  * Upload the current code as a draft so it can be tested.
  *
- * This does leave a version row behind — the same one the dashboard's Save draft
- * button leaves — because a version is the unit of both code and contract, and
- * there is nothing for the test endpoint to name that is not one.
+ * A version is the unit of both code and contract, and there is nothing for
+ * the test endpoint to name that is not one. `discardDraft` removes it after.
  */
 const uploadDraft = async (
   project: LoadedProject,
   api: ApiClient,
   artifactPath: string,
   code: string
-): Promise<string> => {
+): Promise<VersionRow> => {
   const tools = readTools(project);
   const config = buildConfig(project.file);
   const version = await api.request<VersionRow>(
@@ -302,6 +310,29 @@ const uploadDraft = async (
     }
   );
 
-  note(color.gray(`  saved as draft v${version.version} — not published`));
-  return version.id;
+  return version;
+};
+
+/**
+ * Remove the draft a test uploaded, so tests don't pile up as versions or use
+ * up their numbers. An API from before this existed keeps it, as it always
+ * did, and a failure here never fails the test.
+ */
+export const discardDraft = async (
+  api: ApiClient,
+  artifactPath: string,
+  draft: VersionRow,
+  keep?: boolean
+): Promise<void> => {
+  const kept = (): void => {
+    note(color.gray(`  saved as draft v${draft.version} — not published`));
+  };
+  if (keep) return kept();
+  try {
+    await api.request(`${artifactPath}/custom-code/version/${draft.id}`, {
+      method: 'DELETE'
+    });
+  } catch {
+    kept();
+  }
 };

@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
 import type { CustomCodeToolConfig, JsonSchema } from '@ganju/utils';
 import { db } from '@ganju/db';
@@ -44,6 +44,9 @@ type CreateVersionValues = Parsed<
 >;
 type UploadBundleValues = Parsed<
   typeof utils.Schema.ARTIFACT_CUSTOM_CODE_UPLOAD_BUNDLE
+>;
+type DeleteDraftValues = Parsed<
+  typeof utils.Schema.ARTIFACT_CUSTOM_CODE_DELETE_DRAFT
 >;
 type GetSourceValues = Parsed<
   typeof utils.Schema.ARTIFACT_CUSTOM_CODE_GET_SOURCE
@@ -230,6 +233,56 @@ export const storeBundle = async (
   }
 
   return updated;
+};
+
+/**
+ * Remove a draft that was never published, with its stored code. What a test
+ * run leaves behind otherwise: a version nobody asked for, and its number.
+ */
+export const deleteDraft = async (
+  caller: CustomCodeCaller,
+  currentValues: DeleteDraftValues
+) => {
+  const dbInstance = caller.db;
+
+  const { tool } = await resolveCustomCodeToolReadOnly(
+    dbInstance,
+    currentValues.organizationId,
+    currentValues.projectId
+  );
+  if (!tool) {
+    throw new Error('Version not found');
+  }
+  await loadVersionForTool(dbInstance, tool.id, currentValues.versionId);
+
+  // The conditions are in the delete itself, so a publish landing meanwhile
+  // wins and the version stays.
+  const [deleted] = await dbInstance
+    .delete(db.schema.artifactToolVersion)
+    .where(
+      and(
+        eq(db.schema.artifactToolVersion.id, currentValues.versionId),
+        eq(db.schema.artifactToolVersion.artifactToolId, tool.id),
+        eq(
+          db.schema.artifactToolVersion.status,
+          utils.constants.CUSTOM_CODE_VERSION_STATUS_DRAFT
+        ),
+        isNull(db.schema.artifactToolVersion.publishedAt)
+      )
+    )
+    .returning();
+  if (!deleted) {
+    throw new Error('Only a draft that was never published can be deleted.');
+  }
+
+  const bucket = caller.env.STORAGE_BUCKET;
+  if (bucket) {
+    for (const key of [deleted.sourceKey, deleted.sourceSnapshotKey]) {
+      if (key) await bucket.delete(key).catch(() => undefined);
+    }
+  }
+
+  return { id: deleted.id, version: deleted.version };
 };
 
 export const readSource = async (

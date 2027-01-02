@@ -130,7 +130,8 @@ safety, run `npx tsc --noEmit` as well.
 
 **`ganju test` is real.** It uploads the current code as a draft version,
 deploys it to a preview script, calls the tool once with real secrets,
-connections and egress rules, then deletes the preview. So a test of a tool
+connections and egress rules, then deletes the preview and the draft
+(`--keep-draft` keeps the draft). So a test of a tool
 that sends email sends a real email, and a test that creates a GitHub issue
 creates one. Before testing a tool with side effects, tell the user what will
 happen, and point it at a safe target such as their own address or a scratch

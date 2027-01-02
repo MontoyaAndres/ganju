@@ -204,8 +204,10 @@ To do, in order of value:
      project right away, so a test changed the live version's hosts. Settings
      are now kept on each version and applied when it goes live; a test runs
      with its draft's own.
-   - test drafts take version numbers (4 tests, then the first deploy was v5).
-     Either don't number test drafts or delete them after the run;
+   - built on 2027-01-02 (ships with CLI 0.0.37, needs the API deployed
+     first): a test removes its draft when the run ends, so tests don't use up
+     version numbers. `--keep-draft` keeps it. An older API keeps the draft, as
+     before;
    - `--rollback`: run the writes and undo them, showing what would have been
      written. That's hard on the data object. A checkpoint before and an
      offer to restore after (`ganju data checkpoint` exists) may be enough.

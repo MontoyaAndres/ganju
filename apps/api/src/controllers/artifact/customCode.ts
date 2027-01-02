@@ -446,7 +446,9 @@ export const deleteCustomCodeSecrets = async (
 
 // Allocate the next version number for a tool. max+1 rather than count+1 so a
 // deleted version never causes a number to be reused — users refer to these as
-// "v3" and two different v3s would make the version list a lie. The unique index
+// "v3" and two different v3s would make the version list a lie. The one
+// exception is the newest draft, removed before it was ever published: a test
+// run's, which nobody was told the number of. The unique index
 // on (artifactToolId, version) is what makes a concurrent upload fail loudly
 // rather than silently produce a duplicate.
 export const nextVersionNumber = async (

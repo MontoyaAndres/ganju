@@ -786,6 +786,11 @@ app
     UserMiddleware.verify,
     ArtifactController.createCustomCodeVersion
   )
+  .delete(
+    '/organization/:organizationId/project/:projectId/artifact/custom-code/version/:versionId',
+    UserMiddleware.verify,
+    ArtifactController.deleteCustomCodeDraft
+  )
   .put(
     '/organization/:organizationId/project/:projectId/artifact/custom-code/version/:versionId/bundle',
     UserMiddleware.verify,

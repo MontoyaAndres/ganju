@@ -915,6 +915,22 @@ const uploadCustomCodeSnapshot = async (c: Context<AppEnv>) => {
  * it is, and you can't edit this one" rather than a 403 that reads like the
  * version is missing. The dashboard shows it read-only.
  */
+const deleteCustomCodeDraft = async (c: Context<AppEnv>) => {
+  const currentValues =
+    await utils.Schema.ARTIFACT_CUSTOM_CODE_DELETE_DRAFT.parseAsync({
+      versionId: c.req.param('versionId'),
+      projectId: c.req.param('projectId'),
+      userId: c.get('user').id,
+      organizationId: c.req.param('organizationId')
+    });
+  return c.json(
+    await customCodeActions.deleteDraft(
+      { env: c.env, db: db.create(c) },
+      currentValues
+    )
+  );
+};
+
 const getCustomCodeVersionSource = async (c: Context<AppEnv>) => {
   const currentValues =
     await utils.Schema.ARTIFACT_CUSTOM_CODE_GET_SOURCE.parseAsync({
@@ -1957,6 +1973,7 @@ export const ArtifactController = {
   listCustomCodeVersions,
   listCustomCodeLogs,
   getCustomCodeVersionSource,
+  deleteCustomCodeDraft,
   testCustomCodeVersion,
   listConnections,
   removeCredential,
