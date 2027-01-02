@@ -881,8 +881,12 @@ export const FunctionsPanel = ({
   const toggleExposed = async (name: string, next: boolean) => {
     if (togglingTool) return;
     const names = (activeVersion?.tools || []).map(t => t.name);
+    // Only this version's functions: a name left from another one would make
+    // the list look complete and turn the rest on.
     const current =
-      allowedTools && allowedTools.length > 0 ? allowedTools : names;
+      allowedTools && allowedTools.length > 0
+        ? names.filter(entry => allowedTools.includes(entry))
+        : names;
     const updated = next
       ? Array.from(new Set([...current, name]))
       : current.filter(entry => entry !== name);

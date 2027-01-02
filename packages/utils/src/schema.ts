@@ -1589,8 +1589,8 @@ const CUSTOM_CODE_CONFIG = z.object({
   // off to shorten a bloated tool list must not require a redeploy or leave the
   // author's manifest disagreeing with their own file.
   //
-  // Names that no longer appear in the active manifest are simply never matched,
-  // so a version that drops a tool leaves nothing to clean up here.
+  // Rewritten when another version goes live, so each function keeps its own
+  // switch and a new one starts on.
   allowedTools: z
     .array(z.string().min(1).max(constants.CUSTOM_CODE_TOOL_NAME_MAX))
     .max(constants.CUSTOM_CODE_MAX_TOOLS)

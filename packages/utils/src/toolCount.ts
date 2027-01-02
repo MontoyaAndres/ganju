@@ -51,3 +51,33 @@ export const countInstallTools = (
     .filter((name): name is string => typeof name === 'string');
   return allowedCount(names, install.config);
 };
+
+// An allow-list entry no function can be named, since an empty list means
+// all of them: a list holding only this switches every function off.
+export const CUSTOM_CODE_NO_TOOLS = '(none)';
+
+/**
+ * The allow-list a custom-code row needs once another version goes live, so
+ * each function keeps its own switch: one the live version also has stays as
+ * it is, one only the returning version had goes back to how it was then, and
+ * a new name starts on. Undefined when everything is on.
+ */
+export const allowedToolsOnceLive = (input: {
+  names: string[];
+  live: { names: string[]; allowed?: string[] };
+  // How a version that was live before had its switches.
+  before?: { allowed?: string[] };
+}): string[] | undefined => {
+  const isOn = (allowed: string[] | undefined, name: string) =>
+    !allowed?.length || allowed.includes(name);
+  const on = input.names.filter(name =>
+    isOn(
+      input.live.names.includes(name)
+        ? input.live.allowed
+        : input.before?.allowed,
+      name
+    )
+  );
+  if (on.length === input.names.length) return undefined;
+  return on.length > 0 ? on : [CUSTOM_CODE_NO_TOOLS];
+};

@@ -3,7 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { countInstallTools } from '../src/toolCount.ts';
+import {
+  CUSTOM_CODE_NO_TOOLS,
+  allowedToolsOnceLive,
+  countInstallTools
+} from '../src/toolCount.ts';
 
 const github = (allowedTools?: unknown) => ({
   toolKey: 'mcp-proxy',
@@ -80,4 +84,63 @@ test('a custom-code script counts its published functions the allow-list keeps',
   assert.equal(countInstallTools(script(), []), 0);
   // Without its functions, the row is one.
   assert.equal(countInstallTools(script()), 1);
+});
+
+test('a new version keeps each switch and starts new functions on', () => {
+  const live = { names: ['a', 'b'], allowed: ['a'] };
+  assert.deepEqual(allowedToolsOnceLive({ names: ['a', 'b', 'c'], live }), [
+    'a',
+    'c'
+  ]);
+  // The one that was off is gone: nothing left to list.
+  assert.equal(allowedToolsOnceLive({ names: ['a', 'c'], live }), undefined);
+  assert.equal(allowedToolsOnceLive({ names: ['x', 'y'], live }), undefined);
+  assert.equal(
+    allowedToolsOnceLive({ names: ['a'], live: { names: ['a'], allowed: [] } }),
+    undefined
+  );
+});
+
+test("a rollback keeps today's switches and restores the rest", () => {
+  const live = { names: ['a', 'b'], allowed: ['a'] };
+  assert.deepEqual(
+    allowedToolsOnceLive({
+      names: ['a', 'b', 'old', 'older'],
+      live,
+      before: { allowed: ['b', 'old'] }
+    }),
+    ['a', 'old']
+  );
+});
+
+test('all off stays off instead of becoming an empty list', () => {
+  const allowed = allowedToolsOnceLive({
+    names: ['b'],
+    live: { names: ['a', 'b'], allowed: ['a'] }
+  });
+  assert.deepEqual(allowed, [CUSTOM_CODE_NO_TOOLS]);
+  const count = (names: string[], allowedTools?: string[]) =>
+    countInstallTools(
+      { toolKey: 'custom-code', config: { allowedTools }, metadata: null },
+      names
+    );
+  assert.equal(count(['b'], allowed), 0);
+
+  // Every name in both lists is one of the returning version's own.
+  const back = allowedToolsOnceLive({
+    names: ['a', 'x'],
+    live: { names: ['a'], allowed: [CUSTOM_CODE_NO_TOOLS] },
+    before: { allowed: ['a'] }
+  });
+  assert.deepEqual(back, [CUSTOM_CODE_NO_TOOLS]);
+  assert.equal(count(['a', 'x'], back), 0);
+
+  // The marker alone never counts as a function being on.
+  assert.deepEqual(
+    allowedToolsOnceLive({
+      names: ['a', 'c'],
+      live: { names: ['a'], allowed: [CUSTOM_CODE_NO_TOOLS] }
+    }),
+    ['c']
+  );
 });

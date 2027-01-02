@@ -98,7 +98,11 @@ import {
 } from './jsonSchemaToZodShape';
 import type { SchemaViolation } from './jsonSchemaToZodShape';
 import { buildProxyToolName } from './mcpProxy';
-import { countInstallTools } from './toolCount';
+import {
+  CUSTOM_CODE_NO_TOOLS,
+  allowedToolsOnceLive,
+  countInstallTools
+} from './toolCount';
 import {
   capText,
   findNextCursor,
@@ -736,6 +740,8 @@ export const utils = {
   jsonSchemaToZodShape,
   validateAgainstJsonSchema,
   buildProxyToolName,
+  CUSTOM_CODE_NO_TOOLS,
+  allowedToolsOnceLive,
   countInstallTools,
   capText,
   findNextCursor,

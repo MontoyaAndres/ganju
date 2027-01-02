@@ -41,22 +41,35 @@ export const versionConfig = (
   };
 };
 
-// The tool's settings once `version` is live. A version going live for the
-// first time brings the settings sent with it, whole. One that was live before
-// brings back the ones it ran with, and leaves which actions the owner has
-// switched on as they are now.
-const configOnceLive = (
-  tool: Pick<CustomCodeToolRow, 'config'>,
-  version: Pick<CustomCodeVersionRow, 'id' | 'config' | 'publishedAt'>
-): CustomCodeToolConfig => {
+const toolNames = (version: Pick<CustomCodeVersionRow, 'tools'>): string[] =>
+  (version.tools as Array<{ name: string }>).map(entry => entry.name);
+
+// The tool's settings once `version` is live: the ones kept on it, when it has
+// them. Which functions are on is the owner's choice, not the version's, so
+// every function keeps its own switch.
+const configOnceLive = async (
+  executor: DbExecutor,
+  tool: Pick<CustomCodeToolRow, 'id' | 'config'>,
+  version: Pick<CustomCodeVersionRow, 'id' | 'tools' | 'config' | 'publishedAt'>
+): Promise<CustomCodeToolConfig> => {
   const current = readCustomCodeConfig(tool);
-  if (!version.config || version.id === current.activeVersionId) {
-    return current;
-  }
-  const own = version.config as CustomCodeToolConfig;
-  return version.publishedAt
-    ? { ...own, allowedTools: current.allowedTools }
-    : own;
+  if (version.id === current.activeVersionId) return current;
+  const own = version.config as CustomCodeToolConfig | null;
+  const live = current.activeVersionId
+    ? await loadVersionForTool(executor, tool.id, current.activeVersionId)
+    : null;
+  return {
+    ...(own ?? current),
+    allowedTools: utils.allowedToolsOnceLive({
+      names: toolNames(version),
+      live: {
+        names: live ? toolNames(live) : [],
+        allowed: current.allowedTools
+      },
+      // A draft's copy of the list is from when it was written.
+      ...(version.publishedAt ? { before: { allowed: own?.allowedTools } } : {})
+    })
+  };
 };
 
 // Resolve project → artifact, scoped to the org. Every custom-code endpoint
@@ -375,11 +388,25 @@ export const lintCustomCodeManifest = async (
 
   // Functions the owner switched off stay off in the new version, so they
   // aren't counted — though they are still checked, since they may come back.
-  const allowedTools = customCodeConfig?.allowedTools ?? [];
-  const hidden =
-    allowedTools.length > 0
-      ? manifest.tools.filter(tool => !allowedTools.includes(tool.name)).length
-      : 0;
+  // One the live version doesn't have starts on.
+  const names = manifest.tools.map(tool => tool.name);
+  const live = customCodeConfig?.activeVersionId
+    ? await loadVersionForTool(
+        executor,
+        customCodeToolId,
+        customCodeConfig.activeVersionId
+      ).catch(() => null)
+    : null;
+  const allowed = utils.allowedToolsOnceLive({
+    names,
+    live: {
+      names: live ? toolNames(live) : [],
+      allowed: customCodeConfig?.allowedTools
+    }
+  });
+  const hidden = allowed
+    ? names.filter(name => !allowed.includes(name)).length
+    : 0;
 
   return utils.lintTools(manifest.tools, {
     others,
@@ -541,7 +568,7 @@ export const activateVersion = async (
   // back to it puts them back too.
   const current = readCustomCodeConfig(tool);
   if (current.activeVersionId && current.activeVersionId !== version.id) {
-    const { activeVersionId: _, allowedTools: __, ...settings } = current;
+    const { activeVersionId: _, ...settings } = current;
     await tx
       .update(db.schema.artifactToolVersion)
       .set({ config: settings })
@@ -552,7 +579,7 @@ export const activateVersion = async (
     .update(db.schema.artifactTool)
     .set({
       config: {
-        ...configOnceLive(tool, version),
+        ...(await configOnceLive(tx, tool, version)),
         activeVersionId: activated.id
       }
     })
@@ -573,11 +600,11 @@ export const assertVersionWithinQuota = async (
 ): Promise<void> => {
   if (!tool.enabled) return;
   const before = await Plan.countInstallToolsIn(executor, tool);
-  // Counted with the settings the version brings, which may switch actions
-  // back on.
+  // Counted with the switches the version will have, which may turn functions
+  // on.
   const after = utils.countInstallTools(
-    { ...tool, config: configOnceLive(tool, version) },
-    (version.tools as Array<{ name: string }>).map(entry => entry.name)
+    { ...tool, config: await configOnceLive(executor, tool, version) },
+    toolNames(version)
   );
   if (after > before) {
     Plan.assertToolQuota(
