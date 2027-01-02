@@ -95,6 +95,19 @@ interface ProjectChat {
 
 const CHATS_LIMIT = 200;
 const CHAT_PREVIEW = 60;
+const loadChats = async (base: string, channelId: string) => {
+  const result = await dataRequest<ProjectChat[]>(
+    base.replace(/\/artifact\/data$/, ''),
+    `/channel/${channelId}/conversation`,
+    { query: { limit: CHATS_LIMIT, groupsFirst: 'true' } }
+  );
+  return result.ok && Array.isArray(result.data) ? result.data : [];
+};
+const chatLabel = (chat: ProjectChat) =>
+  chat.title?.replace(/^DM · /, '').trim() || chat.externalConversationId;
+const chatKey = (channelId: string, chatId: string) =>
+  `${channelId}\u0000${chatId}`;
+
 // The option that types an id instead of picking a chat.
 const OTHER_CHAT = '\u0000other';
 
@@ -221,6 +234,7 @@ export const TriggersTab = ({ base, table, readOnly }: TriggersTabProps) => {
   // A new webhook's secret, shown once.
   const [secret, setSecret] = useState<string | null>(null);
   const targets = useTargets(base);
+  const [chatNames, setChatNames] = useState<Map<string, string>>(new Map());
 
   const load = async () => {
     const result = await dataRequest<{
@@ -278,6 +292,30 @@ export const TriggersTab = ({ base, table, readOnly }: TriggersTabProps) => {
     load();
   };
 
+  // The chats the triggers post to, by name; one it can't find shows its id.
+  useEffect(() => {
+    const channelIds = new Set(
+      (triggers ?? []).flatMap(({ action }) =>
+        action.type === 'chat' ? [action.channelId] : []
+      )
+    );
+    if (channelIds.size === 0) return;
+    let current = true;
+    Promise.all(
+      [...channelIds].map(async id =>
+        (await loadChats(base, id)).map(
+          chat =>
+            [chatKey(id, chat.externalConversationId), chatLabel(chat)] as const
+        )
+      )
+    ).then(names => {
+      if (current) setChatNames(new Map(names.flat()));
+    });
+    return () => {
+      current = false;
+    };
+  }, [base, triggers]);
+
   const actionSummary = (action: DataTriggerAction) => {
     switch (action.type) {
       case 'function':
@@ -286,7 +324,7 @@ export const TriggersTab = ({ base, table, readOnly }: TriggersTabProps) => {
         return action.url;
       case 'chat': {
         const channel = targets.channels.find(ch => ch.id === action.channelId);
-        return `${channel?.label ?? action.channelId} · ${action.chatId}`;
+        return `${channel?.label ?? action.channelId} · ${chatNames.get(chatKey(action.channelId, action.chatId)) ?? action.chatId}`;
       }
       case 'email':
         return action.to.join(', ');
@@ -712,13 +750,8 @@ const TriggerDialog = ({
     if (!open || actionType !== 'chat' || !channelId) return;
     let current = true;
     setChats(null);
-    dataRequest<ProjectChat[]>(
-      base.replace(/\/artifact\/data$/, ''),
-      `/channel/${channelId}/conversation`,
-      { query: { limit: CHATS_LIMIT, groupsFirst: 'true' } }
-    ).then(result => {
-      if (!current) return;
-      setChats(result.ok && Array.isArray(result.data) ? result.data : []);
+    loadChats(base, channelId).then(found => {
+      if (current) setChats(found);
     });
     return () => {
       current = false;
@@ -796,8 +829,7 @@ const TriggerDialog = ({
   const typesChatId = typingChat || chats?.length === 0;
   const chatOptions = [
     ...(chats ?? []).map(chat => ({
-      label:
-        chat.title?.replace(/^DM · /, '').trim() || chat.externalConversationId,
+      label: chatLabel(chat),
       value: chat.externalConversationId,
       description: [
         t(`triggerChatScope_${chat.scope}`),
