@@ -225,6 +225,9 @@ For `instagram_manage_comments`. Use the same account as video 2.
 
 ## Instructions for the reviewer
 
+The review ended on 2027-01-01 and the password sign-in was removed. For a new
+review, bring it back from commit 1503e8a.
+
 Paste the password only into Meta's form.
 
 > Ganju is a web app where businesses create an assistant that answers their

@@ -1987,13 +1987,13 @@ Done:
 - A text message on each was answered in production, on Ganju-owned accounts.
 - Dev uses the test Meta app's keys again.
 - The docs pages are released and the website lists both channels (phase 6).
+- Dev's redirect addresses are off the Ganju Meta app.
+- The reviewer's password sign-in is removed from the code.
 
 Left:
 
-1. Remove dev's redirect addresses from the Ganju Meta app.
-2. Remove the reviewer login once the owner says so.
-3. Try photos, comment-to-DM and a person's reply in production.
-4. Dev's old Instagram and Messenger channels were connected through the Ganju
+1. Try photos, comment-to-DM and a person's reply in production.
+2. Dev's old Instagram and Messenger channels were connected through the Ganju
    app: reconnect them with the test app before using them.
 
 The plan was:
