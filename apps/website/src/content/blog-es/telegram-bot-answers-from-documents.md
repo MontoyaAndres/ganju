@@ -99,8 +99,9 @@ de un documento que dice otra cosa: elimínala y vuelve a preguntar.
 
 ## Úsalo en un grupo
 
-Agrega el bot a un grupo de Telegram y también responde ahí, pero solo cuando
-alguien lo **menciona**, **responde** a uno de sus mensajes o le envía un comando.
+Agrega el bot a un grupo de Telegram y hazlo **administrador**, sin permisos
+especiales: si no, Telegram no le pasa las menciones a un bot nuevo. Así también
+responde ahí, pero solo cuando alguien lo **menciona**, **responde** a uno de sus mensajes o le envía un comando.
 Ignora el resto de la conversación. Si no puedes agregarlo, revisa **Allow
 Groups** en BotFather (`/mybots` → tu bot → **Bot Settings**).
 

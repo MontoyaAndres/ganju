@@ -95,7 +95,9 @@ document that says something different: remove it and ask again.
 
 ## Use it in a group
 
-Add the bot to a Telegram group and it answers there too, but only when someone
+Add the bot to a Telegram group and make it an **administrator**, with no special
+permissions: Telegram doesn't pass mentions to a new bot otherwise. It then
+answers there too, but only when someone
 **mentions** it, **replies** to one of its messages or sends it a command. It
 ignores the rest of the conversation. If you can't add it, check **Allow Groups**
 in BotFather (`/mybots` → your bot → **Bot Settings**).

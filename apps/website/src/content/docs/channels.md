@@ -324,7 +324,8 @@ See [Settings](/docs/settings/) for plans and usage.
   `messages` field. On Slack, **Socket Mode** must be **off**. With it on, Slack
   sends events over its socket instead of to Ganju's Request URL.
 - **It answers in DMs but not in a group.** Mention the bot (`@yourbot`). It
-  ignores group chatter that isn't addressed to it.
+  ignores group chatter that isn't addressed to it. On Telegram, first
+  [let it read the group](/docs/channels/telegram/#let-the-bot-read-a-group).
 - **It answers late.** That's **Reply timing** waiting for a pause. Pick a shorter
   wait, or **Answer every message**.
 - **A customer stopped getting answers.** They probably hit **Replies per

@@ -2,7 +2,7 @@
 title: Disparadores y webhooks
 description: Ejecuta algo cuando cambian las filas de una tabla o un tiempo después de la fecha de una fila (una función, un webhook firmado, un mensaje de chat, un correo o un mensaje al cliente), y cómo funcionan las pruebas, la entrega, los reintentos y las firmas de los webhooks.
 order: 57
-updated: 2026-11-13
+updated: 2027-01-02
 ---
 
 Un **disparador** es una regla sobre una tabla: cuando se agrega, cambia o
@@ -176,7 +176,8 @@ los reintentos y las firmas de webhook que se describen en esta página.
 canales de Telegram, Slack y Discord del proyecto, y **Chat** los grupos,
 canales y personas a los que el bot de ese canal ya respondió, con los grupos
 primero. Si falta el grupo de tu equipo, agrega el bot, menciónalo ahí y elige
-**Actualizar la lista**. **Otro chat (escribe su id)** recibe el id del grupo
+**Actualizar la lista**. En Telegram, primero
+[permite que el bot lea el grupo](/es/docs/channels/telegram/#permite-que-el-bot-lea-un-grupo). **Otro chat (escribe su id)** recibe el id del grupo
 de Telegram (como `-1001234`) o el id del canal de Slack o Discord.
 Los textos llevan hasta 2.000 caracteres.
 

@@ -343,7 +343,9 @@ Mira planes y consumo en [Configuración](/es/docs/settings/).
   estar **apagado**: si está activo, Slack envía los eventos por su socket en
   vez de a la Request URL de Ganju.
 - **Responde en mensajes directos pero no en un grupo.** Menciona al bot
-  (`@tubot`). Ignora la conversación del grupo que no va dirigida a él.
+  (`@tubot`). Ignora la conversación del grupo que no va dirigida a él. En
+  Telegram, primero
+  [permítele leer el grupo](/es/docs/channels/telegram/#permite-que-el-bot-lea-un-grupo).
 - **Responde tarde.** Es el **Tiempo de respuesta** esperando una pausa. Elige
   una espera más corta, o **Responder cada mensaje**.
 - **Un cliente dejó de recibir respuestas.** Seguramente llegó a sus

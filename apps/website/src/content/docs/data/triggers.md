@@ -2,7 +2,7 @@
 title: Triggers and webhooks
 description: Run something when a table's rows change or a set time after a row's date (a function, a signed webhook, a chat message, an email or a message to the customer), and how testing, delivery, retries and webhook signatures work.
 order: 57
-updated: 2026-11-13
+updated: 2027-01-02
 ---
 
 A **trigger** is a rule on a table: when a row is added, changed or deleted,
@@ -164,7 +164,8 @@ are **triggers only** and any that is no longer deployed. **Channel** lists
 the project's Telegram, Slack and Discord channels, and **Chat** the groups,
 channels and people that channel's bot has already answered, groups first. If
 your team's group is missing, add the bot to it, mention it there and choose
-**Refresh the list**. **Another chat (type its id)** takes the Telegram group's
+**Refresh the list**. On Telegram, first
+[let the bot read the group](/docs/channels/telegram/#let-the-bot-read-a-group). **Another chat (type its id)** takes the Telegram group's
 id (such as `-1001234`) or the Slack or Discord channel's id.
 Texts are up to 2,000 characters.
 

@@ -2,7 +2,7 @@
 title: Telegram
 description: "Conecta un bot de Telegram en un minuto: créalo con @BotFather, pega el token y Ganju registra el webhook y el menú de comandos por ti."
 order: 51
-updated: 2026-12-17
+updated: 2027-01-02
 ---
 
 **Telegram** es el canal más rápido de configurar. Creas un bot con
@@ -52,9 +52,11 @@ envía un mensaje. Responde usando tus recursos, herramientas e
 [instrucciones del bot](/es/docs/channels/#dile-a-tu-bot-cómo-responder).
 
 - **Chats privados**: el bot responde todos los mensajes.
-- **Grupos**: agrega el bot al grupo. Solo responde cuando lo **mencionan con
-  @**, cuando alguien **responde** a uno de sus mensajes, o cuando un comando va
-  dirigido a él (`/comando@tubot`). Ignora el resto de la conversación del grupo.
+- **Grupos**: agrega el bot al grupo y
+  [permítele leer el grupo](#permite-que-el-bot-lea-un-grupo). Solo responde
+  cuando lo **mencionan con @**, cuando alguien **responde** a uno de sus
+  mensajes, o cuando un comando va dirigido a él (`/comando@tubot`). Ignora el
+  resto de la conversación del grupo.
 - **Comandos**: escribe **/** para ver tus prompts en el menú, con sus
   descripciones. El texto después de un comando llena la primera variable del
   prompt. Telegram muestra hasta 100 comandos.
@@ -73,6 +75,21 @@ envía un mensaje. Responde usando tus recursos, herramientas e
 
 Las respuestas largas se dividen en varios mensajes.
 
+### Permite que el bot lea un grupo
+
+Telegram activa el **modo de privacidad** en todos los bots nuevos. Con ese modo,
+un bot en un grupo recibe los comandos dirigidos a él y las respuestas a sus
+mensajes, pero no una simple **mención con @**. Elige una de estas opciones:
+
+- **Para un grupo:** haz que el bot sea **administrador** del grupo. No necesita
+  permisos especiales.
+- **Para todos los grupos:** en @BotFather, envía **`/setprivacy`**, elige tu bot
+  y selecciona **Disable**. Después saca el bot de los grupos donde ya estaba y
+  vuelve a agregarlo.
+
+Así Telegram le envía a Ganju todos los mensajes del grupo. El bot sigue
+ignorando los que no son para él, y Ganju no los guarda.
+
 ## Cambia o revoca el token
 
 Si el token se filtra, revócalo en BotFather con **`/mybots` → tu bot → API
@@ -84,8 +101,9 @@ conectarlo. Eliminar un canal borra su historial de conversaciones.
 
 - **"Conectar" falla de inmediato.** El token está mal o fue revocado. Cópialo de
   nuevo desde BotFather (`/mybots` → tu bot → API Token).
-- **El bot no responde en un grupo.** Menciónalo (`@tubot`) o responde a uno de
-  sus mensajes. Revisa también que BotFather le permita unirse a grupos
+- **El bot no responde en un grupo.** Primero
+  [permítele leer el grupo](#permite-que-el-bot-lea-un-grupo) y luego menciónalo
+  (`@tubot`) o responde a uno de sus mensajes. Revisa también que BotFather le permita unirse a grupos
   (`/mybots` → tu bot → Bot Settings → Allow Groups).
 - **El bot dejó de responder después de usar el token en otro lado.** Otro
   servicio reemplazó el webhook. Elimina el canal y vuelve a conectarlo.

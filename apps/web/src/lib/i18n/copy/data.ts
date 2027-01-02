@@ -654,7 +654,7 @@ const en = {
   triggerChatScope_channel: 'Channel',
   triggerChatOther: 'Another chat (type its id)',
   triggerChatHelp:
-    "Chats the bot has already answered in. Is your team's group missing? Add the bot to it, mention it there and refresh.",
+    "Chats the bot has already answered in. Is your team's group missing? Add the bot to it (on Telegram, as an administrator), mention it there and refresh.",
   triggerChatRefresh: 'Refresh the list',
   triggerChatId: 'Chat id',
   triggerChatIdHelp:
@@ -1409,7 +1409,7 @@ export const DATA: Catalog<DataCopy> = {
     triggerChatScope_channel: 'Canal',
     triggerChatOther: 'Otro chat (escribe su id)',
     triggerChatHelp:
-      'Chats donde el bot ya respondió. ¿Falta el grupo de tu equipo? Agrega el bot, menciónalo ahí y actualiza.',
+      'Chats donde el bot ya respondió. ¿Falta el grupo de tu equipo? Agrega el bot (en Telegram, como administrador), menciónalo ahí y actualiza.',
     triggerChatRefresh: 'Actualizar la lista',
     triggerChatId: 'Id del chat',
     triggerChatIdHelp:

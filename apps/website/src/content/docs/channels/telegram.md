@@ -2,7 +2,7 @@
 title: Telegram
 description: "Connect a Telegram bot in a minute: create it with @BotFather, paste the token, and Ganju registers the webhook and the command menu for you."
 order: 51
-updated: 2026-12-17
+updated: 2027-01-02
 ---
 
 **Telegram** is the quickest channel to set up. You create a bot with Telegram's
@@ -52,7 +52,8 @@ send a message. It replies using your resources, tools and
 [bot instructions](/docs/channels/#tell-your-bot-how-to-answer).
 
 - **Private chats**: the bot answers every message.
-- **Groups**: add the bot to the group. It answers only when it's
+- **Groups**: add the bot to the group and
+  [let it read the group](#let-the-bot-read-a-group). It answers only when it's
   **@mentioned**, when someone **replies** to one of its messages, or when a
   command is addressed to it (`/command@yourbot`). Other group chatter is
   ignored.
@@ -74,6 +75,21 @@ send a message. It replies using your resources, tools and
 
 Long answers are split into several messages.
 
+### Let the bot read a group
+
+Telegram turns on **privacy mode** for every new bot. With it on, a bot in a
+group receives commands addressed to it and replies to its messages, but not a
+plain **@mention**. Choose one of these:
+
+- **For one group:** make the bot an **administrator** of the group. It needs no
+  special permissions.
+- **For every group:** in @BotFather, send **`/setprivacy`**, choose your bot and
+  select **Disable**. Then remove the bot from any group it was already in and
+  add it again.
+
+Telegram then sends Ganju every message in the group. The bot still ignores the
+ones that aren't for it, and Ganju doesn't save them.
+
 ## Change or revoke the token
 
 If the token leaks, revoke it in BotFather via **`/mybots` → your bot → API
@@ -85,8 +101,9 @@ Removing a channel deletes its conversation history.
 
 - **"Connect" fails right away.** The token is wrong or was revoked. Copy it
   again from BotFather (`/mybots` → your bot → API Token).
-- **The bot doesn't answer in a group.** Mention it (`@yourbot`) or reply to one
-  of its messages. Check also that BotFather lets it join groups
+- **The bot doesn't answer in a group.** First
+  [let it read the group](#let-the-bot-read-a-group), then mention it
+  (`@yourbot`) or reply to one of its messages. Check also that BotFather lets it join groups
   (`/mybots` → your bot → Bot Settings → Allow Groups).
 - **The bot stopped answering after you used the token elsewhere.** Another
   service replaced the webhook. Remove the channel and connect it again.
