@@ -245,7 +245,7 @@ export const handleTelegramWebhook = async (c: Context<AppEnv>) => {
     platform: utils.constants.CHANNEL_PLATFORM_TELEGRAM,
     externalConversationId: String(message.chat.id),
     conversationTitle,
-    conversationScope: message.chat.type,
+    conversationScope: scopeForTelegram(message.chat.type),
     externalParticipantId: String(message.from.id),
     participantDisplayName: displayName || message.from.username || null,
     participantMetadata: {
@@ -507,6 +507,13 @@ type TelegramReplyMarkup =
 // message carries one markup, so the keyboard takes the place of the source
 // links on that one reply.
 //
+// Telegram calls a larger group a "supergroup"; here it is a group like any
+// other.
+const scopeForTelegram = (chatType: string) =>
+  chatType === 'supergroup'
+    ? utils.constants.CHANNEL_CONVERSATION_SCOPE_GROUP
+    : chatType;
+
 // Private chats only: in a group the bot hears only what is addressed to it,
 // and a keyboard tap isn't, so there the question is answered by replying.
 // Once the question is closed the keyboard is taken away, unless this reply

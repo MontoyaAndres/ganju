@@ -648,6 +648,14 @@ const en = {
   triggerWebhookHelp: 'An https URL. Each event is sent to it as a JSON POST.',
   triggerChannel: 'Channel',
   triggerChannelNone: 'Connect a Telegram, Slack or Discord channel first.',
+  triggerChat: 'Chat',
+  triggerChatScope_private: 'Private chat',
+  triggerChatScope_group: 'Group',
+  triggerChatScope_channel: 'Channel',
+  triggerChatOther: 'Another chat (type its id)',
+  triggerChatHelp:
+    "Chats the bot has already answered in. Is your team's group missing? Add the bot to it, mention it there and refresh.",
+  triggerChatRefresh: 'Refresh the list',
   triggerChatId: 'Chat id',
   triggerChatIdHelp:
     'The Telegram group id, e.g. -1001234; Slack/Discord channel id.',
@@ -1395,6 +1403,14 @@ export const DATA: Catalog<DataCopy> = {
       'Una URL https. Cada evento se le envía como un POST con JSON.',
     triggerChannel: 'Canal',
     triggerChannelNone: 'Primero conecta un canal de Telegram, Slack o Discord.',
+    triggerChat: 'Chat',
+    triggerChatScope_private: 'Chat privado',
+    triggerChatScope_group: 'Grupo',
+    triggerChatScope_channel: 'Canal',
+    triggerChatOther: 'Otro chat (escribe su id)',
+    triggerChatHelp:
+      'Chats donde el bot ya respondió. ¿Falta el grupo de tu equipo? Agrega el bot, menciónalo ahí y actualiza.',
+    triggerChatRefresh: 'Actualizar la lista',
     triggerChatId: 'Id del chat',
     triggerChatIdHelp:
       'El id del grupo de Telegram, p. ej. -1001234; el id del canal de Slack o Discord.',

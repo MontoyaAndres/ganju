@@ -218,18 +218,19 @@ To do, in order of value:
 6. **`ganju conversations` (#6):** list, show one (messages, resources cited,
    tools called) and `--follow`. Customer personal data hidden by default,
    with a flag to show it. Decide who may see it first.
-7. **Chat picker for the "Send a chat message" trigger (#11):** the action
-   already exists with no code (Triggers tab, `{{column}}` templates and
-   conditions); the user didn't find it and wrote a function. The gap is
-   typing the Chat id: list the groups and channels the bot has seen instead.
-   Also check that the Assistant offers this action for "notify my team when
-   an urgent case comes in".
+7. **Chat picker for the "Send a chat message" trigger (#11):** built on
+   2027-01-02. The form lists the chats the bot has answered in, groups first,
+   and still takes a typed id. Telegram supergroups now work: their chat type
+   was refused, so the bot failed there and the chat was never saved.
+   Left: Discord chats show an id, not the channel's name, and check that the
+   Assistant offers this action for "notify my team when an urgent case comes
+   in".
 8. **`personal` columns:** stored and shown by `ganju data tables`, but nothing
    acts on them. The user listed it as a strength, so they think it does
    something. Decide what it should do (hide in exports, logs and channel
    answers) or drop it.
-9. **The project switcher keeps the old name after a rename** until the page
-   reloads (it loads once). Small.
+9. **The project switcher kept the old name after a rename:** fixed on
+   2027-01-02; it reloads every time it opens.
 10. **`ganju docs <topic>`:** print a docs page from inside the CLI package, so
     a coding agent has Ganju's docs offline and matching the installed
     version. The `ganju-cli` skill now tells agents to fetch the `.md` pages

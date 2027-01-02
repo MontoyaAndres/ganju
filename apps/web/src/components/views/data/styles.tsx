@@ -1229,6 +1229,21 @@ export const DialogContent = styled.div`
       color: ${theme.colors.bastille}99;
     }
 
+    .dialog-link {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+        opacity: 0.6;
+      }
+    }
+
     .dialog-warning {
       color: ${theme.colors.romanCoffee};
     }

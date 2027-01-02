@@ -173,8 +173,11 @@ los reintentos y las firmas de webhook que se describen en esta página.
 
 **Función** lista las funciones desplegadas en el proyecto, y marca las que son
 **solo disparadores** y las que ya no están desplegadas. **Canal** lista los
-canales de Telegram, Slack y Discord del proyecto; el **Id del chat** es el id
-del grupo de Telegram (como `-1001234`) o el id del canal de Slack o Discord.
+canales de Telegram, Slack y Discord del proyecto, y **Chat** los grupos,
+canales y personas a los que el bot de ese canal ya respondió, con los grupos
+primero. Si falta el grupo de tu equipo, agrega el bot, menciónalo ahí y elige
+**Actualizar la lista**. **Otro chat (escribe su id)** recibe el id del grupo
+de Telegram (como `-1001234`) o el id del canal de Slack o Discord.
 Los textos llevan hasta 2.000 caracteres.
 
 En un mensaje, `{{columna}}` inserta el valor de esa columna de la fila, como

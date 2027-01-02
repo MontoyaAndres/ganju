@@ -937,9 +937,16 @@ const listConversations = async (c: Context<AppEnv>) => {
           : [])
       )
     : undefined;
+  // For picking where to post: a quiet team group comes before the customers.
+  const groupsFirst = c.req.query('groupsFirst') === 'true';
   const rows = await select()
     .where(and(eq(conversation.channelId, currentValues.channelId), matches))
     .orderBy(
+      ...(groupsFirst
+        ? [
+            sql`(${conversation.scope} = ${utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE})`
+          ]
+        : []),
       sql`${conversation.lastMessageAt} desc nulls last`,
       desc(conversation.id)
     )

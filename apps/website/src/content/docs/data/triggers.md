@@ -161,8 +161,11 @@ this page.
 
 **Function** lists the functions deployed in the project, marking those that
 are **triggers only** and any that is no longer deployed. **Channel** lists
-the project's Telegram, Slack and Discord channels; **Chat id** is the
-Telegram group's id (such as `-1001234`) or the Slack or Discord channel's id.
+the project's Telegram, Slack and Discord channels, and **Chat** the groups,
+channels and people that channel's bot has already answered, groups first. If
+your team's group is missing, add the bot to it, mention it there and choose
+**Refresh the list**. **Another chat (type its id)** takes the Telegram group's
+id (such as `-1001234`) or the Slack or Discord channel's id.
 Texts are up to 2,000 characters.
 
 In a message, `{{column}}` inserts that column's value from the row, as plain

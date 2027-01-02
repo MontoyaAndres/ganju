@@ -85,6 +85,19 @@ interface ProjectChannel {
   label: string;
 }
 
+// A chat the bot has already been written to from.
+interface ProjectChat {
+  externalConversationId: string;
+  title: string | null;
+  scope: 'private' | 'group' | 'channel';
+  lastMessage: string | null;
+}
+
+const CHATS_LIMIT = 200;
+const CHAT_PREVIEW = 60;
+// The option that types an id instead of picking a chat.
+const OTHER_CHAT = '\u0000other';
+
 // An approved WhatsApp template on one of the project's channels.
 interface ProjectTemplate {
   name: string;
@@ -633,6 +646,10 @@ const TriggerDialog = ({
   const [webhook, setWebhook] = useState('');
   const [channelId, setChannelId] = useState('');
   const [chatId, setChatId] = useState('');
+  // Null while the picked channel's chats load.
+  const [chats, setChats] = useState<ProjectChat[] | null>(null);
+  const [chatsVersion, setChatsVersion] = useState(0);
+  const [typingChat, setTypingChat] = useState(false);
   const [text, setText] = useState('');
   const [emailTo, setEmailTo] = useState('');
   const [subject, setSubject] = useState('');
@@ -672,6 +689,7 @@ const TriggerDialog = ({
     setWebhook(action?.type === 'webhook' ? action.url : '');
     setChannelId(action?.type === 'chat' ? action.channelId : '');
     setChatId(action?.type === 'chat' ? action.chatId : '');
+    setTypingChat(false);
     setText(
       action?.type === 'chat' ||
         action?.type === 'email' ||
@@ -689,6 +707,23 @@ const TriggerDialog = ({
     setRateLimit(String(trigger?.rateLimit ?? DATA_TRIGGER_DEFAULT_RATE));
     setError(null);
   }, [open, trigger]);
+
+  useEffect(() => {
+    if (!open || actionType !== 'chat' || !channelId) return;
+    let current = true;
+    setChats(null);
+    dataRequest<ProjectChat[]>(
+      base.replace(/\/artifact\/data$/, ''),
+      `/channel/${channelId}/conversation`,
+      { query: { limit: CHATS_LIMIT, groupsFirst: 'true' } }
+    ).then(result => {
+      if (!current) return;
+      setChats(result.ok && Array.isArray(result.data) ? result.data : []);
+    });
+    return () => {
+      current = false;
+    };
+  }, [open, base, actionType, channelId, chatsVersion]);
 
   // The dialog scrolls; a save error lands under the fields, out of view.
   useEffect(() => {
@@ -757,6 +792,38 @@ const TriggerDialog = ({
       ? [{ label: channelId, value: channelId }]
       : [])
   ];
+
+  const typesChatId = typingChat || chats?.length === 0;
+  const chatOptions = [
+    ...(chats ?? []).map(chat => ({
+      label:
+        chat.title?.replace(/^DM · /, '').trim() || chat.externalConversationId,
+      value: chat.externalConversationId,
+      description: [
+        t(`triggerChatScope_${chat.scope}`),
+        chat.lastMessage?.replace(/\s+/g, ' ').trim().slice(0, CHAT_PREVIEW)
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    })),
+    ...(chatId &&
+    !typesChatId &&
+    !chats?.some(chat => chat.externalConversationId === chatId)
+      ? [{ label: chatId, value: chatId }]
+      : []),
+    { label: t('triggerChatOther'), value: OTHER_CHAT }
+  ];
+  const pickChannel = (next: string) => {
+    if (next === channelId) return;
+    setChannelId(next);
+    // A chat belongs to one channel's bot.
+    setChatId('');
+    setTypingChat(false);
+  };
+  const pickChat = (next: string) => {
+    setTypingChat(next === OTHER_CHAT);
+    setChatId(next === OTHER_CHAT ? '' : next);
+  };
 
   const pickedTemplate = templates.find(
     tpl => tpl.name === templateName && tpl.language === templateLanguage
@@ -1254,19 +1321,45 @@ const TriggerDialog = ({
                   label={t('triggerChannel')}
                   value={channelId}
                   disabled={saving}
-                  onChange={e => setChannelId(String(e.target.value))}
+                  onChange={e => pickChannel(String(e.target.value))}
                   options={channelOptions}
                 />
-                <UI.Input
+                <UI.Select
                   size="small"
-                  label={t('triggerChatId')}
-                  placeholder="-1001234567890"
-                  value={chatId}
-                  disabled={saving}
-                  helperText={t('triggerChatIdHelp')}
-                  onChange={e => setChatId(e.target.value)}
+                  label={t('triggerChat')}
+                  value={typesChatId ? OTHER_CHAT : chatId}
+                  disabled={saving || !channelId || chats === null}
+                  onChange={e => pickChat(String(e.target.value))}
+                  options={chatOptions}
                 />
               </div>
+            )}
+            {channelId && typesChatId && (
+              <UI.Input
+                size="small"
+                label={t('triggerChatId')}
+                placeholder="-1001234567890"
+                value={chatId}
+                disabled={saving}
+                helperText={t('triggerChatIdHelp')}
+                onChange={e => setChatId(e.target.value)}
+              />
+            )}
+            {channelId && (
+              <p className="dialog-muted">
+                {t('triggerChatHelp')}{' '}
+                <button
+                  type="button"
+                  className="dialog-link"
+                  disabled={saving || chats === null}
+                  onClick={() => {
+                    setTypingChat(false);
+                    setChatsVersion(version => version + 1);
+                  }}
+                >
+                  {t('triggerChatRefresh')}
+                </button>
+              </p>
             )}
           </>
         )}

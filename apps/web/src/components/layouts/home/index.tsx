@@ -520,13 +520,10 @@ const HomeLayout = ({ page }: { page: HomePage }) => {
         url: '/organization',
         config: { credentials: 'include' }
       });
-      if (Array.isArray(data)) {
-        setOrganizations(data);
-      } else {
-        setOrganizations([]);
-      }
+      // A failed refresh keeps the list already shown.
+      setOrganizations(prev => (Array.isArray(data) ? data : (prev ?? [])));
     } catch {
-      setOrganizations([]);
+      setOrganizations(prev => prev ?? []);
     } finally {
       setOrgsLoading(false);
     }
@@ -538,9 +535,8 @@ const HomeLayout = ({ page }: { page: HomePage }) => {
     setSelectedOrgId(currentOrgId);
     setExpandedOrgIds(currentOrgId ? new Set([currentOrgId]) : new Set());
     setSwitcherOpen(true);
-    if (organizations === null) {
-      loadOrganizations();
-    }
+    // Every time, so a project renamed or created elsewhere shows up.
+    loadOrganizations();
   };
 
   const handleToggleOrg = (orgId: string) => {
