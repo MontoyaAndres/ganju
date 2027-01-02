@@ -26,7 +26,7 @@ with `GANJU_API_URL`.
 | `ganju init [dir]` | Scaffold a `ganju.json` and a handler that deploys as-is |
 | `ganju login` / `logout` / `whoami` | Sign in on this machine, and out |
 | `ganju link` | Point `ganju.json` at an organization and project, creating the file if there is none (`--status` to just read it) |
-| `ganju build` | Lint the tools, compile and minify, write `.ganju/bundle.js`, report the size. `--strict` fails on lint warnings |
+| `ganju build` | Lint the tools, compile and minify, write `.ganju/bundle.js`, report the size. `--strict` fails on lint warnings and on an empty `allowedHosts` |
 | `ganju deploy` | Build, upload and publish (`--draft` to stop before publishing, `--force` to replace a live version made in the app) |
 | `ganju test <tool>` | Run one tool against a sample input without publishing it |
 | `ganju logs` | Recent calls, with their `ctx.log` output (`--follow` to keep watching) |

@@ -508,7 +508,7 @@ const en = {
   settingsLimits: 'Egress and limits',
   settingsAllowedHosts: 'Allowed hosts',
   settingsAllowedHostsHelp:
-    'Comma-separated. Leave empty to allow any public host. Private and loopback addresses are always blocked, whatever this says.',
+    'Comma-separated. Leave empty to allow any public host, or write none to allow no hosts. Private and loopback addresses are always blocked, whatever this says.',
   settingsTimeout: 'Timeout (ms)',
   settingsTimeoutHelp:
     'How long one call may take. Default {default}, capped at {max}.',
@@ -1130,7 +1130,7 @@ export const TOOLS: Catalog<ToolsCopy> = {
     settingsLimits: 'Salida y límites',
     settingsAllowedHosts: 'Hosts permitidos',
     settingsAllowedHostsHelp:
-      'Separados por comas. Déjalo vacío para permitir cualquier host público. Las direcciones privadas y de loopback siempre están bloqueadas, diga lo que diga esta lista.',
+      'Separados por comas. Déjalo vacío para permitir cualquier host público, o escribe none para no permitir ninguno. Las direcciones privadas y de loopback siempre están bloqueadas, diga lo que diga esta lista.',
     settingsTimeout: 'Tiempo límite (ms)',
     settingsTimeoutHelp:
       'Cuánto puede tardar una llamada. Por defecto {default}, con un tope de {max}.',

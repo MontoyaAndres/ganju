@@ -225,9 +225,9 @@ return { uri: saved.uri, created: saved.created, indexed: saved.indexed };
   puede quitar lo que escribió una herramienta, nunca un archivo que alguien
   subió, reciba el uri que reciba.
 
-Este ejemplo no llama a hosts externos. Su `allowedHosts` está vacío, y **vacío
-significa cualquier host público**, no ninguno. Si lo extiendes para que
-consulte algo, agrega ese host.
+Este ejemplo no llama a hosts externos. Su `allowedHosts` es `["none"]`, así que
+no puede llegar a ninguno. Si lo extiendes para que consulte algo, pon ese host
+en su lugar. No dejes la lista vacía: eso significa cualquier host público.
 
 ## Tiempo libre en el calendario
 

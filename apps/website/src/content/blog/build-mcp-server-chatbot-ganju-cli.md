@@ -228,9 +228,9 @@ ganju data delete reservations 1
 ganju data update products 1 --input '{"stock":{"increment":1}}'
 ```
 
-Use the ids you see in your own tables. `ganju build` also warns that
-`allowedHosts` is empty, which means your code may call any public website. This
-action doesn't call any. When yours does, list those hosts in `ganju.json`.
+Use the ids you see in your own tables. In `ganju.json`,
+`allowedHosts` is `["none"]`, which means your code can't call other websites.
+This action doesn't need to. When yours does, put those hosts there instead.
 
 ## 6. Use it as an MCP server
 

@@ -183,8 +183,9 @@ Prefer `ganju init my-tools --ts --empty`: `--ts` writes TypeScript with a
 a real tool that answers `"unknown"`. `--organization`/`--project` link the
 folder in the same command when the user is signed in.
 
-The scaffold leaves `allowedHosts` empty, which means *any* public host, and
-`init`, `build` and `deploy` warn about it. List the hosts the code calls.
+The scaffold sets `allowedHosts` to `["none"]`: no outside hosts. Replace it with
+the hosts the code calls. Never leave it empty, which means *any* public host.
+CLI versions before 0.0.36 scaffold it empty.
 CLI versions before 0.0.27 have no `--ts` or `--empty`; check `ganju version`.
 
 Declare the tool in `ganju.json`:
@@ -262,8 +263,8 @@ failed deploys and failed calls:
   `minimum`/`maximum` and `items`. The output schema's top level must be
   `"type": "object"`.
 - **Every host your code `fetch`es must be in `allowedHosts`.** An entry covers
-  its subdomains, so `example.com` allows `api.example.com`. An **empty list
-  means any public host**. Private and loopback addresses are always blocked.
+  its subdomains, so `example.com` allows `api.example.com`. `["none"]`
+  allows no hosts, and an **empty list means any public host**. Private and loopback addresses are always blocked.
 - **The code runs as a Worker, not in Node.** Use `fetch`, `crypto.subtle`,
   `TextEncoder`, `URL` and `Intl`. There's no `fs`, no `process`, no `node:*`
   modules and no `require`. npm packages work if they have a browser or worker
@@ -404,12 +405,12 @@ https://ganju.ai/docs/tools/examples/
 
 - `ganju build --strict` passes, which also means the tool linter has nothing
   to say about descriptions, inputs or annotations. If there's a tsconfig,
-  `tsc --noEmit` passes too. `--strict` doesn't fail on an empty
-  `allowedHosts`, so check that one yourself (below).
+  `tsc --noEmit` passes too. It also fails on an empty
+  `allowedHosts` (before 0.0.36 it didn't, so check that one yourself).
 - Every tool passes `ganju test` with a realistic input and no schema
   violations, including one failure case such as a not-found or bad input,
   showing an error message the model can act on.
-- Every `fetch` host is in `allowedHosts`, and every `ctx.connection` provider
+- Every `fetch` host is in `allowedHosts` (`["none"]` if there are none), and every `ctx.connection` provider
   is in `connections`.
 - No secret values in files, commands or the conversation.
 - The user has agreed before `ganju deploy` to a project that's in use. After

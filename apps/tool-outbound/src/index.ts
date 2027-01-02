@@ -35,6 +35,7 @@ const parseAllowedHosts = (raw: string | undefined): string[] => {
 // and its subdomains, so "acme.com" permits "api.acme.com" without listing each.
 const hostAllowed = (hostname: string, allowedHosts: string[]): boolean => {
   if (allowedHosts.length === 0) return true;
+  if (allowedHosts.includes(utils.constants.CUSTOM_CODE_NO_HOSTS)) return false;
   const host = hostname.toLowerCase();
   return allowedHosts.some(
     allowed => host === allowed || host.endsWith(`.${allowed}`)
@@ -77,6 +78,11 @@ export default {
       env[utils.constants.CUSTOM_CODE_OUTBOUND_PARAM_ALLOWED_HOSTS]
     );
     if (!isPlatformHost && !hostAllowed(url.hostname, allowedHosts)) {
+      if (allowedHosts.includes(utils.constants.CUSTOM_CODE_NO_HOSTS)) {
+        return deny(
+          `this tool calls no outside hosts (allowedHosts is "none"), so it can't reach "${url.hostname}". Put that host in allowedHosts instead of "none" and publish a new version.`
+        );
+      }
       return deny(
         `"${url.hostname}" is not in this tool's allowed hosts. Add it to allowedHosts and publish a new version.`
       );

@@ -2,7 +2,7 @@
 title: Functions
 description: "Your own tools in code: the Assistant writes them for you, developers deploy them with the CLI, and the Tools page shows what is live, lets you test it and roll back."
 order: 36
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 **Functions** are tools written in code. In the app they're called
@@ -179,8 +179,8 @@ same values in `ganju.json`; a change in either place shows in the other.
   the next call, with no redeploy. The Assistant asks for the ones it needs
   with a card where you paste the key.
 - **Allowed hosts**: a comma-separated allowlist for outbound requests. **Empty
-  means any public host**, not none. Private and loopback addresses are always
-  blocked.
+  means any public host**. Write `none` to allow no hosts. Private and loopback
+  addresses are always blocked.
 - **Timeout (ms)**: how long one call may take. Default 10,000, at most 30,000.
 - **Resource access**: how far `ctx.resources.create` and `.delete` reach.
   **Only what this tool wrote** is the default and the safe one; **Every

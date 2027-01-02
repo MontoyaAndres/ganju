@@ -1,6 +1,6 @@
 {
   "connections": [],
-  "allowedHosts": [],
+  "allowedHosts": ["none"],
   "timeoutMs": 10000,
   "tools": [
     {

@@ -205,11 +205,12 @@ To do, in order of value:
    - `--rollback`: run the writes and undo them, showing what would have been
      written. That's hard on the data object. A checkpoint before and an
      offer to restore after (`ganju data checkpoint` exists) may be enough.
-4. **A way to say "no outside hosts" (#4):** today `allowedHosts: []` means any
-   public host, and nothing means none. Add an explicit value, used by the
-   outbound worker, the API schema, `ganju.json` and the Assistant's
-   `save_draft`. Then make it `init`'s default and let `build --strict` fail
-   on an empty list.
+4. **A way to say "no outside hosts" (#4):** built on 2027-01-02.
+   `allowedHosts: ["none"]`, and only that, blocks every outside host; an empty
+   list still means any public host, so nothing live changes. `init` starts
+   with it, the Assistant uses it, and `build --strict` fails on an empty list.
+   The platform's own hosts (Google and Microsoft sign-in, embeddings, the chat
+   apps' APIs) stay reachable from any function.
 5. **`ganju.data.json` tooling (#5):**
    - publish a JSON Schema generated from `DATA_TABLE_INPUT`/`DATA_QUERY_INPUT`
      (the website doesn't depend on utils yet) and have `pull` write
@@ -224,7 +225,8 @@ To do, in order of value:
    was refused, so the bot failed there and the chat was never saved.
    The Assistant reads the same chats (project `chats`), so "tell my team when
    an order comes in" needs no id from the owner.
-   Left: Discord chats show an id, not the channel's name.
+   Discord channels are saved by name; an older chat gets its name with its
+   next message.
 8. **`personal` columns:** stored and shown by `ganju data tables`, but nothing
    acts on them. The user listed it as a strength, so they think it does
    something. Decide what it should do (hide in exports, logs and channel

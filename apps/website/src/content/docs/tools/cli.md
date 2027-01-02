@@ -50,8 +50,9 @@ ganju init my-tools --organization "Acme" --project "Orders bot"   # and link it
 `--project` link the folder right away when you're already signed in. The steps
 `init` prints next leave out what's already done.
 
-`allowedHosts` starts empty, and **empty means any public host**: `init`,
-`build` and `deploy` say so until you list the hosts your functions call.
+`allowedHosts` starts as `["none"]`, so your functions can't call outside hosts
+until you replace it with the ones they need. An **empty list means any public
+host**, and `build` and `deploy` warn about it.
 
 `ganju deploy` prints each step, and ends with the tools now live:
 
@@ -123,7 +124,7 @@ defines is an error, so a typo never runs a command you didn't mean.
 | `--draft` | `deploy` | Save the version without publishing it. |
 | `--force` | `deploy` | Replace a live version made in the app without asking. |
 | `--no-minify` | `build`, `deploy` | Keep the bundle readable. |
-| `--strict` | `build` | Fail when the tool linter has warnings. |
+| `--strict` | `build` | Fail when the tool linter has warnings, or `allowedHosts` is empty. |
 | `--input '<json>'` | `test` | The arguments to call the tool with. |
 | `--input-file <path>` | `test` | The same, from a file. |
 | `--version <n\|latest\|active>` | `test` | Run an existing version instead of the code in the folder. |
@@ -195,7 +196,7 @@ request.
 | `apiUrl` | Which Ganju deployment to talk to. Default `https://api.ganju.ai`. `GANJU_API_URL` overrides it. |
 | `main` | Your own router, for projects whose tools don't name an `entry`. Default `src/index.ts`. |
 | `connections` | The connected accounts the code may ask a token for, and send files as, e.g. `google-gmail`, `google-calendar`. Anything else is refused when the tool runs. |
-| `allowedHosts` | The hosts `fetch` may reach. An entry allows its subdomains too. **Empty or left out means any public host**. Private and loopback addresses are always blocked. |
+| `allowedHosts` | The hosts `fetch` may reach. An entry allows its subdomains too. `["none"]` means no outside hosts, and must be the only entry. **Empty or left out means any public host**. The addresses Ganju's own features use (Google and Microsoft sign-in, and the chat apps' APIs for `ctx.channels`) always stay reachable. Private and loopback addresses are always blocked. |
 | `timeoutMs` | How long one call may take. Default 10,000, at most 30,000. |
 | `resourceAccess` | How far `ctx.resources.create` and `.delete` reach: `"own"` (the default, only what the tools wrote) or `"all"`. |
 | `uploadSource` | Whether `deploy` uploads the readable source beside the bundle. On unless `false`. |
@@ -308,9 +309,9 @@ warns about:
   itself;
 - **two tools that look alike** in name or description.
 
-Warnings never stop a build. `--strict` makes them fail it. The warning about
-an empty `allowedHosts` isn't one of them: no value means "no hosts", so a
-project whose functions call nothing outside couldn't pass.
+Warnings never stop a build. `--strict` makes them fail it, and so does
+an empty `allowedHosts`: list the hosts your functions call, or use `["none"]`
+if they call none. CLI versions before 0.0.36 didn't fail on it.
 
 `ganju deploy` prints the same checks, run by the API against the whole
 server, so they also cover overlap with the project's other tools and warn

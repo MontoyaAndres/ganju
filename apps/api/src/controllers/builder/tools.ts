@@ -155,7 +155,7 @@ Stage (needs label): set_instructions {text}, the whole new text of the bot's in
         removeTools: { type: 'array', items: { type: 'string' } },
         manifest: anyObject('{ "tools": [...] } (save_draft, edit_draft)'),
         config: anyObject(
-          '{ allowedHosts?, connections?, timeoutMs? }. save_draft: all of it, or left out to keep it. edit_draft: only what changes'
+          '{ allowedHosts? (["none"] when no action fetches), connections?, timeoutMs? }. save_draft: all of it, or left out to keep it. edit_draft: only what changes'
         ),
         tool: { type: 'string', description: 'logs, read: one action name' },
         limit: { type: 'integer' },
@@ -1003,7 +1003,9 @@ const turnOnEffects = async (ctx: BuilderToolContext, versionId: string) => {
       onlyReads: Boolean(action.annotations?.readOnlyHint),
       data: action.data ?? null
     })),
-    hosts: config?.allowedHosts ?? [],
+    hosts: (config?.allowedHosts ?? []).filter(
+      host => host !== utils.constants.CUSTOM_CODE_NO_HOSTS
+    ),
     accounts: config?.connections ?? []
   };
 };

@@ -49,6 +49,7 @@ harmless. The next deploy creates a fresh one.
 | `the input does not match the tool's own input schema` + paths | Test input is wrong, or the schema is stricter than intended | Fix the `--input`, or relax the schema |
 | `the output does not match the declared output schema` | Returned `null`, a wrong type, or a non-object | Omit absent fields; match the declared types |
 | Response 403 `Blocked by Ganju: "host" is not in this tool's allowed hosts` | Host missing from `allowedHosts` | Add it and redeploy. `fetch` doesn't throw here; check `response.ok` |
+| Response 403 `Blocked by Ganju: this tool calls no outside hosts` | `allowedHosts` is `["none"]` | Put the host there instead of `"none"` and redeploy |
 | `Blocked by Ganju: … private, loopback or link-local address` | Calling localhost or an internal IP | Not possible; expose a public endpoint |
 | `Blocked by Ganju: this artifact has exceeded its outbound request limit` | Over 60 outbound requests a minute | Fewer requests per call, caching, or batching |
 | `"X" is not one of this tool's declared connections` | Missing from `connections` | Add it and redeploy |

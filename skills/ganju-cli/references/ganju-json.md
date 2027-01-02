@@ -12,7 +12,7 @@ command works from a subfolder.
 | `apiUrl` | you, optional | Another Ganju deployment. `GANJU_API_URL` overrides it. Default `https://api.ganju.ai` |
 | `main` | you, optional | The router file when tools have no `entry`. Default `src/index.ts` |
 | `connections` | you | OAuth providers the code may use via `ctx.connection` / `ctx.sendFile` (list below) |
-| `allowedHosts` | you | Hosts `fetch` may reach. An entry covers its subdomains. **Empty = any public host** |
+| `allowedHosts` | you | Hosts `fetch` may reach. An entry covers its subdomains. `["none"]` = no hosts. **Empty = any public host** |
 | `timeoutMs` | you, optional | Wall-clock budget per call. Default 10000, max 30000 |
 | `resourceAccess` | you, optional | `"own"` (default): `ctx.resources.create/delete` only touch what a tool wrote. `"all"`: can also replace and delete uploaded and crawled resources |
 | `tools` | you | Up to 50 tool declarations |

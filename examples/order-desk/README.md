@@ -39,8 +39,8 @@ The orders are sample data in `src/lib/orders.ts`: A-1001 (delivered), A-1002
 (shipped), A-1003 (processing) and A-1004 (cancelled). Notes and refunds are
 saved on the project as one JSON resource per order under
 `resource://orders/<id>`, so nothing needs connecting. To use a real store,
-replace `loadOrder` and `saveOrder` with its API and list its host in
-`allowedHosts`.
+replace `loadOrder` and `saveOrder` with its API and put its host in
+`allowedHosts` instead of `"none"`.
 
 ## Run it
 

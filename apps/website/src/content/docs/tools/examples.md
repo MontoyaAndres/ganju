@@ -218,9 +218,9 @@ return { uri: saved.uri, created: saved.created, indexed: saved.indexed };
   only remove what a tool wrote, never a file someone uploaded, whatever uri
   it's given.
 
-This one calls no outside hosts. Its `allowedHosts` is empty, and **empty
-means any public host**, not none. If you extend it to fetch something, list
-that host.
+This one calls no outside hosts. Its `allowedHosts` is `["none"]`, so
+it can't reach any. If you extend it to fetch something, put that host there
+instead. Don't leave the list empty: that means any public host.
 
 ## Calendar free time
 

@@ -1748,14 +1748,21 @@ const CUSTOM_CODE_OUTBOUND_PARAM_ARTIFACT_ID = 'artifactId' as 'artifactId';
 const CUSTOM_CODE_OUTBOUND_PARAM_ALLOWED_HOSTS =
   'allowedHosts' as 'allowedHosts';
 
+// The one entry that means "no outside hosts", since an empty list means any.
+// It has no dot, so it can't be a public host's name.
+const CUSTOM_CODE_NO_HOSTS = 'none' as 'none';
+const CUSTOM_CODE_NO_HOSTS_MIXED_MESSAGE =
+  'allowedHosts: "none" means no outside hosts, so it must be the only entry';
+
 // Hosts the outbound worker allows regardless of a tool's `allowedHosts`.
 //
 // The dispatch namespace routes every subrequest that originates inside it
 // through the outbound worker — including the ones the BROKER makes on the
 // script's behalf, which is not obvious until you watch it happen. Without this
 // list, `ctx.resources.search` breaks the moment a tool sets an allow-list
-// (the embedding call is a fetch to Gemini), and so does refreshing a
-// connection (a fetch to the provider's token endpoint).
+// (the embedding call is a fetch to Gemini), and so do refreshing a
+// connection (a fetch to the provider's token endpoint) and a message sent
+// with ctx.channels (a fetch to the chat app's API).
 //
 // `allowedHosts` exists to bound where a tool's OWN code may reach, so the
 // platform's capabilities have no business being caught by it. Reaching these
@@ -1771,7 +1778,11 @@ const CUSTOM_CODE_PLATFORM_HOSTS = [
   // step with oauthProviders by hostname rather than by URL.
   'oauth2.googleapis.com',
   'login.microsoftonline.com',
-  'slack.com'
+  'slack.com',
+  // Where ctx.channels sends and posts.
+  'api.telegram.org',
+  'discord.com',
+  'graph.facebook.com'
 ];
 
 // `GANJU_TOOL_TOKEN` is `<base64url(payload)>.<base64url(hmac)>`, signed with
@@ -3453,6 +3464,8 @@ export const constants = {
   CUSTOM_CODE_BROKER_PATH_CHANNELS_TEMPLATES,
   CUSTOM_CODE_OUTBOUND_PARAM_ARTIFACT_ID,
   CUSTOM_CODE_OUTBOUND_PARAM_ALLOWED_HOSTS,
+  CUSTOM_CODE_NO_HOSTS,
+  CUSTOM_CODE_NO_HOSTS_MIXED_MESSAGE,
   CUSTOM_CODE_PLATFORM_HOSTS,
   CUSTOM_CODE_TOKEN_SECRET_ENV,
   CUSTOM_CODE_TOKEN_VERSION,

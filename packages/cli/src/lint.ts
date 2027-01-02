@@ -30,13 +30,13 @@ export const printLintFindings = (findings: ToolLintFinding[]): void => {
 };
 
 /**
- * Empty `allowedHosts` lets functions reach any public host. Not part of
- * `--strict`: there's no value that means "none", so a project whose
- * functions call nothing outside couldn't make it pass.
+ * Empty `allowedHosts` lets functions reach any public host. Warns, and says
+ * whether it did.
  */
-export const warnOpenEgress = (file: ProjectFile): void => {
-  if (file.allowedHosts?.length) return;
+export const warnOpenEgress = (file: ProjectFile): boolean => {
+  if (file.allowedHosts?.length) return false;
   warn(
-    'allowedHosts is empty, so your functions can call any public host. List the hosts they call in ganju.json.'
+    'allowedHosts is empty, so your functions can call any public host. List the hosts they call in ganju.json, or ["none"] if they call none.'
   );
+  return true;
 };

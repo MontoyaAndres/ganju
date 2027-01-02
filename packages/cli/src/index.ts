@@ -145,8 +145,8 @@ ${color.bold('Flags')}
   --draft                      deploy: save the version without publishing it
   --force                       deploy: replace a live version made in the app
   --no-minify                   build/deploy: keep the bundle readable
-  --strict                      build: fail when the tool linter has warnings
-                                (not on an empty allowedHosts)
+  --strict                      build: fail on tool linter warnings, or when
+                                allowedHosts is empty
   --input '<json>'              test: the arguments to call the tool with
   --input-file <path>           test: the same, from a file
   --version <n|latest|active>   test: run an existing version instead of this code

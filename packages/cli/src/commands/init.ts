@@ -3,7 +3,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { readAccount } from '../credentials.js';
 import { CliError } from '../errors.js';
-import { color, note, success, warn } from '../output.js';
+import { color, note, success } from '../output.js';
 import {
   PROJECT_FILE,
   apiUrlFor,
@@ -102,7 +102,7 @@ const projectFile = (
   // provider names the field to add, and someone who has never seen it has
   // nowhere obvious to put it.
   connections: [],
-  allowedHosts: [],
+  allowedHosts: ['none'],
   tools: options.empty
     ? []
     : [
@@ -212,8 +212,8 @@ export const init = async (
     }
   }
   success(`created ${written.join(', ')}`);
-  warn(
-    'allowedHosts is empty, which lets your functions call any public host. List the hosts they call in ganju.json.'
+  note(
+    'Your functions can\'t call outside hosts yet. When one needs to, replace "none" in allowedHosts (ganju.json) with its host.'
   );
 
   const signedIn =

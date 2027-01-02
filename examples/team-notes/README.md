@@ -33,9 +33,8 @@ All five `ctx.resources` methods, one per tool:
 - **`resourceAccess: "own"`.** `delete-note` can only remove what a tool
   wrote, never a file someone uploaded.
 
-No external hosts are called. `allowedHosts` is left empty, which means *any
-public host*, not *none*. Add a host there if you extend the tool to fetch
-something.
+No external hosts are called, so `allowedHosts` is `["none"]`. Put a host there
+instead if you extend the tool to fetch something.
 
 ## Run it
 

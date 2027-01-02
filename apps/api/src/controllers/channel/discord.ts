@@ -1,5 +1,5 @@
 import { Context } from 'hono';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, utils as dbUtils } from '@ganju/db';
 import { utils } from '@ganju/utils';
 import type {
@@ -237,6 +237,41 @@ const sendDiscordTyping = async (
     method: 'POST',
     headers: { Authorization: `Bot ${botToken}` }
   }).catch(() => undefined);
+};
+
+// A server channel's name, which the gateway's message doesn't carry. Asked
+// of Discord only until the chat has one saved; its id stands in when the
+// name can't be read.
+const getDiscordChannelTitle = async (
+  dbInstance: ReturnType<typeof db.create>,
+  channelRowId: string,
+  botToken: string,
+  channelId: string,
+  scope: string
+): Promise<string> => {
+  const [saved] = await dbInstance
+    .select({ title: db.schema.channelConversation.title })
+    .from(db.schema.channelConversation)
+    .where(
+      and(
+        eq(db.schema.channelConversation.channelId, channelRowId),
+        eq(db.schema.channelConversation.externalConversationId, channelId)
+      )
+    )
+    .limit(1);
+  if (saved?.title?.startsWith('#')) return saved.title;
+  const fallback = saved?.title || `${scope} · ${channelId}`;
+  try {
+    const response = await fetch(`${DISCORD_BASE}/channels/${channelId}`, {
+      headers: { Authorization: `Bot ${botToken}` },
+      signal: AbortSignal.timeout(3000)
+    });
+    if (!response.ok) return fallback;
+    const channel = (await response.json()) as { name?: string | null };
+    return channel.name ? `#${channel.name}` : fallback;
+  } catch {
+    return fallback;
+  }
 };
 
 const createDiscordNotifier = (
@@ -495,9 +530,6 @@ export const handleDiscordIngest = async (c: Context<AppEnv>) => {
   const credentials = loadCredentials(c, channelRow.credentials);
   const scope = scopeForDiscord(message.isDm);
   const displayName = message.author.displayName || `user-${message.author.id}`;
-  const conversationTitle = message.isDm
-    ? `DM · ${displayName}`
-    : `${scope} · ${message.channelId}`;
 
   const cleanText = stripBotMention(message.content || '', message.botUserId);
   const voice: BufferedVoiceNote | null = message.voice?.url
@@ -551,7 +583,18 @@ export const handleDiscordIngest = async (c: Context<AppEnv>) => {
 
   // Acknowledge straight away — the typing indicator is the only signal the
   // user gets while a burst is still being collected.
-  await sendDiscordTyping(credentials.botToken, message.channelId);
+  const [conversationTitle] = await Promise.all([
+    message.isDm
+      ? `DM · ${displayName}`
+      : getDiscordChannelTitle(
+          dbInstance,
+          channelRow.id,
+          credentials.botToken,
+          message.channelId,
+          scope
+        ),
+    sendDiscordTyping(credentials.botToken, message.channelId)
+  ]);
 
   const envelope: ChannelBufferEnvelope = {
     channelId: channelRow.id,
@@ -774,10 +817,18 @@ interface DiscordInteraction {
   message?: { id: string; components?: unknown[] };
   locale?: string;
   channel_id?: string;
+  channel?: { name?: string | null };
   guild_id?: string;
   member?: { user?: { id: string; username?: string; global_name?: string } };
   user?: { id: string; username?: string; global_name?: string };
 }
+
+const interactionChannelTitle = (
+  interaction: DiscordInteraction
+): string | null =>
+  interaction.guild_id && interaction.channel?.name
+    ? `#${interaction.channel.name}`
+    : null;
 
 const verifyDiscordSignature = async (
   publicKey: string,
@@ -967,7 +1018,7 @@ export const handleDiscordInteraction = async (c: Context<AppEnv>) => {
     channelId: channelRow.id,
     platform: utils.constants.CHANNEL_PLATFORM_DISCORD,
     externalConversationId: conversationId,
-    conversationTitle: null,
+    conversationTitle: interactionChannelTitle(interaction),
     conversationScope: scope,
     externalParticipantId: userId,
     participantDisplayName: displayName,
@@ -1154,7 +1205,7 @@ const handleConfirmationButton = async (
     platform: utils.constants.CHANNEL_PLATFORM_DISCORD,
     externalConversationId: conversationId,
     conversationTitle: interaction.guild_id
-      ? `${scope} · ${conversationId}`
+      ? interactionChannelTitle(interaction)
       : `DM · ${displayName}`,
     conversationScope: scope,
     externalParticipantId: userId,

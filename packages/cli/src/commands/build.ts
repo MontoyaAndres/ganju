@@ -26,7 +26,8 @@ export const OUTPUT_FILE = 'bundle.js';
  * cheaper than failing on a deploy.
  *
  * It also lints how the tools read to a model — descriptions, annotations,
- * undescribed inputs, look-alike tools. Warnings only, unless `--strict`.
+ * undescribed inputs, look-alike tools — and an
+ * `allowedHosts` left open. Warnings only, unless `--strict`.
  */
 export const build = async (flags: {
   minify?: boolean;
@@ -39,9 +40,9 @@ export const build = async (flags: {
   // Before the bundle, so `--strict` in CI fails without waiting on esbuild.
   const findings = lintProjectTools(tools);
   printLintFindings(findings);
-  warnOpenEgress(project.file);
-  if (flags.strict && findings.length > 0) {
-    throw new CliError('Build failed: --strict and the linter has warnings', {
+  const openEgress = warnOpenEgress(project.file);
+  if (flags.strict && (findings.length > 0 || openEgress)) {
+    throw new CliError('Build failed: --strict and there are warnings', {
       hint: 'Fix them in ganju.json, or drop --strict to build anyway.'
     });
   }

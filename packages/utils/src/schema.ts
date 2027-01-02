@@ -1644,6 +1644,17 @@ const CUSTOM_CODE_CONFIG_WRITE = CUSTOM_CODE_CONFIG.superRefine((cfg, ctx) => {
       message: constants.CUSTOM_CODE_UNKNOWN_CONNECTION_MESSAGE
     });
   });
+  if (
+    cfg.allowedHosts &&
+    cfg.allowedHosts.length > 1 &&
+    cfg.allowedHosts.includes(constants.CUSTOM_CODE_NO_HOSTS)
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['allowedHosts'],
+      message: constants.CUSTOM_CODE_NO_HOSTS_MIXED_MESSAGE
+    });
+  }
 });
 
 // One tool entry in an uploaded manifest. This is the CONTRACT half of a

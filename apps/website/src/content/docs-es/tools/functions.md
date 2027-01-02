@@ -2,7 +2,7 @@
 title: Funciones
 description: Tus propias herramientas en código. El Asistente las escribe por ti, los desarrolladores las despliegan con la CLI, y la página Herramientas muestra lo que está en vivo, te deja probarlo y volver atrás.
 order: 36
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Las **funciones** son herramientas escritas en código. En la app se llaman
@@ -191,8 +191,9 @@ un lugar se ve en el otro.
   siguiente llamada, sin volver a desplegar. El Asistente pide los que necesita
   con una tarjeta donde pegas la clave.
 - **Hosts permitidos**: una lista separada por comas para las peticiones
-  salientes. **Vacía significa cualquier host público**, no ninguno. Las
-  direcciones privadas y de loopback siempre están bloqueadas.
+  salientes. **Vacía significa cualquier host público**. Escribe `none` para no
+  permitir ninguno. Las direcciones privadas y de loopback siempre están
+  bloqueadas.
 - **Tiempo límite (ms)**: cuánto puede tardar una llamada. Por defecto 10.000,
   máximo 30.000.
 - **Acceso a recursos**: hasta dónde llegan `ctx.resources.create` y `.delete`.

@@ -52,9 +52,9 @@ ganju init my-tools --organization "Acme" --project "Bot de pedidos"   # y lo vi
 `--project` vinculan la carpeta de una vez si ya iniciaste sesión. Los pasos
 que `init` muestra después omiten lo que ya está hecho.
 
-`allowedHosts` empieza vacío, y **vacío significa cualquier host público**:
-`init`, `build` y `deploy` lo avisan hasta que pongas los hosts que llaman tus
-funciones.
+`allowedHosts` empieza como `["none"]`, así que tus funciones no pueden llamar a
+hosts externos hasta que lo reemplaces por los que necesitan. Una lista **vacía
+significa cualquier host público**, y `build` y `deploy` lo avisan.
 
 `ganju deploy` muestra cada paso y termina con las herramientas ya en vivo:
 
@@ -127,7 +127,7 @@ querías.
 | `--draft` | `deploy` | Guarda la versión sin publicarla. |
 | `--force` | `deploy` | Reemplaza sin preguntar una versión en vivo hecha en la app. |
 | `--no-minify` | `build`, `deploy` | Deja el bundle legible. |
-| `--strict` | `build` | Falla si el linter de herramientas tiene advertencias. |
+| `--strict` | `build` | Falla si el linter de herramientas tiene advertencias o si `allowedHosts` está vacío. |
 | `--input '<json>'` | `test` | Los argumentos con los que se llama la herramienta. |
 | `--input-file <ruta>` | `test` | Lo mismo, desde un archivo. |
 | `--version <n\|latest\|active>` | `test` | Ejecuta una versión existente en vez del código de la carpeta. |
@@ -199,7 +199,7 @@ necesita se revisan en el mismo pull request.
 | `apiUrl` | Con qué despliegue de Ganju hablar. Por defecto `https://api.ganju.ai`. `GANJU_API_URL` lo reemplaza. |
 | `main` | Tu propio router, para proyectos cuyas herramientas no indican un `entry`. Por defecto `src/index.ts`. |
 | `connections` | Las cuentas conectadas para las que el código puede pedir un token y enviar archivos, p. ej. `google-gmail`, `google-calendar`. Cualquier otra se rechaza cuando la herramienta corre. |
-| `allowedHosts` | Los hosts a los que puede llegar `fetch`. Una entrada permite también sus subdominios. **Vacío u omitido significa cualquier host público**. Las direcciones privadas y de loopback siempre están bloqueadas. |
+| `allowedHosts` | Los hosts a los que puede llegar `fetch`. Una entrada permite también sus subdominios. `["none"]` significa ningún host externo, y debe ser la única entrada. **Vacío u omitido significa cualquier host público**. Las direcciones que usan las funciones propias de Ganju (el inicio de sesión de Google y Microsoft, y las APIs de las apps de chat para `ctx.channels`) siempre quedan accesibles. Las direcciones privadas y de loopback siempre están bloqueadas. |
 | `timeoutMs` | Cuánto puede tardar una llamada. Por defecto 10.000, máximo 30.000. |
 | `resourceAccess` | Hasta dónde llegan `ctx.resources.create` y `.delete`: `"own"` (por defecto, solo lo que escribieron las herramientas) o `"all"`. |
 | `uploadSource` | Si `deploy` sube el código legible junto al bundle. Activado salvo que pongas `false`. |
@@ -316,10 +316,10 @@ adivine sus argumentos. Advierte sobre:
   reserva para sí;
 - **dos herramientas que se parecen** en nombre o descripción.
 
-Las advertencias nunca detienen una compilación. `--strict` hace que fallen.
-El aviso de `allowedHosts` vacío no es una de ellas: ningún valor significa
-"ningún host", así que un proyecto cuyas funciones no llaman afuera no podría
-pasar.
+Las advertencias nunca detienen una compilación. `--strict` hace que falle,
+y también un `allowedHosts` vacío: pon los hosts que llaman tus funciones, o usa
+`["none"]` si no llaman a ninguno. Las versiones de la CLI anteriores a la 0.0.36
+no fallaban por eso.
 
 `ganju deploy` muestra las mismas revisiones, que la API corre sobre todo el
 servidor, así que también cubren el parecido con las demás herramientas del
