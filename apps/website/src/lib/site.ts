@@ -9,7 +9,7 @@ export const SITE = {
   tagline: 'Connect your AI to your files, tools & apps.',
   homeTitle: 'Ganju | AI Bots and Assistants Connected to Your Files & Apps',
   description:
-    'Ganju connects AI assistants like Claude, ChatGPT and Gemini, plus your WhatsApp, Telegram, Slack and Discord bots, to your own files, tools and apps. Set it up in minutes, no coding required. Open source.',
+    'Ganju connects AI assistants like Claude, ChatGPT and Gemini, plus your WhatsApp, Instagram, Messenger, Telegram, Slack and Discord bots, to your own files, tools and apps. Set it up in minutes, no coding required. Open source.',
   social: {
     x: 'https://x.com/Ganju1123',
     instagram: 'https://www.instagram.com/ganju1123/',
@@ -46,7 +46,7 @@ export const SITE_ES = {
   tagline: 'Conecta tu IA con tus archivos, herramientas y apps.',
   homeTitle: 'Ganju | Bots y asistentes de IA conectados a tus archivos y apps',
   description:
-    'Ganju conecta asistentes de IA como Claude, ChatGPT y Gemini, además de tus bots de WhatsApp, Telegram, Slack y Discord, con tus propios archivos, herramientas y aplicaciones. Se configura en minutos, sin programar. Código abierto.'
+    'Ganju conecta asistentes de IA como Claude, ChatGPT y Gemini, además de tus bots de WhatsApp, Instagram, Messenger, Telegram, Slack y Discord, con tus propios archivos, herramientas y aplicaciones. Se configura en minutos, sin programar. Código abierto.'
 } as const;
 
 const ORG_ID = `${SITE.url}/#organization`;

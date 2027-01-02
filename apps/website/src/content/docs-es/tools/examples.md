@@ -2,7 +2,7 @@
 title: Ejemplos
 description: Siete proyectos de funciones listos para desplegar (clima, issues de GitHub, notas del equipo, tiempo libre en el calendario, un resumen de noticias por correo, un escritorio de soporte que confirma los reembolsos y los pedidos de un restaurante sobre la base de datos del proyecto). Cada uno muestra algo que puedes copiar en tus propias herramientas.
 order: 38
-updated: 2026-11-13
+updated: 2027-01-02
 ---
 
 Siete proyectos pequeños que puedes desplegar tal cual con la
@@ -360,7 +360,8 @@ pregunta *"El pedido A-1001 llegó con una taza rota, ¿me reembolsas esa taza?"
 Con el interruptor activado, la búsqueda y la nota corren de inmediato. El
 reembolso no corre hasta que la persona dice que sí:
 
-- **En un canal** (Telegram, WhatsApp, Slack, Discord), el bot retiene la
+- **En un canal** (WhatsApp, Instagram, Messenger, Telegram, Slack,
+  Discord), el bot retiene la
   llamada y pregunta en el chat, mostrando debajo de su pregunta exactamente lo
   que un sí ejecuta:
 

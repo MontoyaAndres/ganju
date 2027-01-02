@@ -1,20 +1,21 @@
 ---
 title: Canales
-description: Ofrece tu IA a clientes y equipos en las apps que ya usan (Telegram, WhatsApp, Slack y Discord) y dile cómo responder.
+description: Ofrece tu IA a clientes y equipos en las apps que ya usan (WhatsApp, Instagram, Messenger, Telegram, Slack y Discord) y dile cómo responder.
 order: 7
-updated: 2026-11-25
+updated: 2027-01-02
 minutes: 5
 outcome: "Un bot en vivo en Telegram (u otra app) que responde con tu conocimiento y tus acciones."
 ---
 
 Los **canales** son la forma de llevar tu asistente a otras personas: clientes,
-tu equipo o personas específicas. Conecta **Telegram**, **WhatsApp**, **Slack** o
-**Discord** y chatean con él en la app que ya usan. Todo lo que configuraste
+tu equipo o personas específicas. Conecta **WhatsApp**, **Instagram**,
+**Messenger**, **Telegram**, **Slack** o **Discord** y chatean con él en la app que ya usan. Todo lo que configuraste
 (conocimiento, datos y herramientas) viene incluido automáticamente.
 
 > **¿Quieres el panorama completo?** Esta es la versión rápida. La guía completa
 > de **[Canales](/es/docs/channels/)** tiene la configuración paso a paso de
 > [Telegram](/es/docs/channels/telegram/), [WhatsApp](/es/docs/channels/whatsapp/),
+> [Instagram](/es/docs/channels/instagram/), [Messenger](/es/docs/channels/messenger/),
 > [Slack](/es/docs/channels/slack/) y [Discord](/es/docs/channels/discord/).
 
 ## Dile al bot cómo responder
@@ -43,7 +44,7 @@ elige una **Plataforma**, el **Modelo de lenguaje** (o deja el **Modelo por
 defecto**) y completa las credenciales de esa plataforma. Para Telegram basta con
 un **Token del bot**, y Ganju registra el webhook por ti.
 
-![El panel Conectar canal con las opciones Telegram, Slack, WhatsApp y Discord y un campo para el token del bot](/images/new-channel.webp)
+![El panel Conectar canal con las opciones Telegram, Slack, WhatsApp, Discord, Instagram y Messenger y un campo para el token del bot](/images/new-channel.webp)
 
 Lo que pide cada plataforma:
 
@@ -53,6 +54,8 @@ Lo que pide cada plataforma:
 | Slack | Token del bot, Signing secret |
 | Discord | Token del bot, Application ID, Public key |
 | WhatsApp | Ninguna con **Conectar con Meta**; con un token: Access token, Phone number ID, Verify token, App secret |
+| Instagram | Ninguna: **Conectar con Instagram** |
+| Messenger | Ninguna: **Conectar con Facebook** |
 
 Slack, Discord y WhatsApp con un token te dan después una URL para pegar en la plataforma
 (**Request URL**, **Interactions Endpoint URL** o **Callback URL**). Las páginas

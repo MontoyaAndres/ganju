@@ -1,8 +1,8 @@
 ---
 title: Primeros pasos
-description: "Siete páginas cortas te llevan de no tener cuenta a un bot que le responde a gente real en Telegram, WhatsApp, Slack o Discord. Todo cabe en la prueba gratis de 7 días de Pro."
+description: "Siete páginas cortas te llevan de no tener cuenta a un bot que le responde a gente real en WhatsApp, Instagram, Messenger, Telegram, Slack o Discord. Todo cabe en la prueba gratis de 7 días de Pro."
 order: 1
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 ## Cómo encajan las piezas
@@ -79,8 +79,8 @@ hacer tu asistente, cada bloque tiene una guía más completa:
   [endpoints HTTP](/es/docs/tools/http-endpoints/) y
   [funciones](/es/docs/tools/functions/), y el
   [`ganju` CLI](/es/docs/tools/cli/) que las publica.
-- **[Canales](/es/docs/channels/)**: la configuración de Telegram, WhatsApp,
-  Slack y Discord, plataforma por plataforma.
+- **[Canales](/es/docs/channels/)**: la configuración de WhatsApp, Instagram,
+  Messenger, Telegram, Slack y Discord, plataforma por plataforma.
 - **[Clientes MCP](/es/docs/mcp/)**: conecta Claude, ChatGPT, Cursor o VS Code
   al mismo proyecto.
 - **[Analítica](/es/docs/analytics/)**: lo que te dice el panel de Inicio.

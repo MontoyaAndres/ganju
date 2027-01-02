@@ -2,7 +2,7 @@
 title: Recursos
 description: 'Dale a tu IA conocimiento para buscar: importa desde Google Drive o OneDrive, sube archivos o pega texto, rastrea un sitio web, mantenlo todo sincronizado y cita tus fuentes.'
 order: 3
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Los **recursos** son los documentos y el conocimiento en los que tu asistente
@@ -168,7 +168,7 @@ muestra debajo de la respuesta como una fuente numerada:
 - una **página web** enlaza a la página misma, con el dominio del sitio.
 
 En Telegram y Discord las fuentes llegan como botones debajo del mensaje; en
-Slack y WhatsApp, como una lista corta de enlaces **Sources**. Desactiva el interruptor
+Slack, WhatsApp, Instagram y Messenger, como una lista corta de enlaces **Sources**. Desactiva el interruptor
 (**Oculto en las citas**) y el bot sigue usando el recurso, pero nunca lo
 muestra como fuente. Sirve para notas internas.
 

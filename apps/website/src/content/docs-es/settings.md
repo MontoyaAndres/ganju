@@ -2,7 +2,7 @@
 title: Configuración
 description: 'La sala de control de tu organización: cámbiale el nombre, administra la facturación y el consumo, invita miembros, crea tokens de acceso, trae tus propios modelos de lenguaje y maneja las acciones destructivas.'
 order: 6
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 **Ajustes** es la sala de control de tu organización. Ábrelo desde el menú de tu
@@ -38,7 +38,8 @@ pregunta a la persona antes de cualquier acción que llegue a otra persona o que
 no se pueda deshacer, y solo la ejecuta si responde que sí. Aplica a todos los
 proyectos de la organización.
 
-- **En los canales** (Telegram, WhatsApp, Slack, Discord), el bot retiene la
+- **En los canales** (WhatsApp, Instagram, Messenger, Telegram, Slack,
+  Discord), el bot retiene la
   llamada y pregunta en el chat. Debajo de su pregunta lista exactamente lo que
   ejecutará un sí (la herramienta y cada argumento), escrito por la plataforma,
   no por el modelo. Solo la persona a la que se le preguntó puede responder. Un

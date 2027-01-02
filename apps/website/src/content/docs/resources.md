@@ -2,7 +2,7 @@
 title: Resources
 description: 'Give your AI knowledge to search: import from Google Drive or OneDrive, upload files or paste text, crawl a website, keep it all in sync, and cite your sources.'
 order: 3
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 **Resources** are the documents and knowledge your assistant can search, so it
@@ -156,8 +156,8 @@ as a numbered source:
 - a **file** links to its download, with the page number for PDFs (`p. 12`);
 - a **website page** links to the page itself, labeled with the site's domain.
 
-On Telegram and Discord the sources come as buttons under the message; on Slack and
-WhatsApp
+On Telegram and Discord the sources come as buttons under the message; on Slack,
+WhatsApp, Instagram and Messenger
 as a short **Sources** list of links. Turn the switch off
 (**Hidden from citations**) and the bot still uses the resource, but never shows
 it as a source, which is useful for internal notes.

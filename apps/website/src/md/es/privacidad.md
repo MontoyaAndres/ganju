@@ -135,8 +135,8 @@ asistentes, registramos:
 
 ### Tráfico de canales de chat
 
-Para cada canal de Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger o TikTok que conectes (Instagram, Messenger y TikTok a
-medida que estén disponibles en Ganju):
+Para cada canal de Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger o TikTok que conectes (TikTok cuando
+esté disponible en Ganju):
 
 - Conversaciones (el identificador externo del chat, un título y si es un mensaje
   directo, un grupo o un canal)

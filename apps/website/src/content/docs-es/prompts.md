@@ -2,7 +2,7 @@
 title: Prompts
 description: Arma plantillas de prompts reutilizables y de varios turnos con variables tipadas. Cada una se vuelve un comando en tus canales de chat vinculados y un prompt en cualquier cliente MCP.
 order: 2
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Los **prompts** son plantillas de mensajes reutilizables que tu proyecto expone a
@@ -160,6 +160,7 @@ Cómo encuentra la gente los comandos depende de la app:
 | [Discord](/es/docs/channels/discord/) | Como slash command nativo con una opción `text` opcional. Necesita la Interactions Endpoint URL. |
 | [Slack](/es/docs/channels/slack/) | Crea un slash command de Slack con el mismo nombre que apunte a la Request URL de Ganju. |
 | [WhatsApp](/es/docs/channels/whatsapp/) | No hay menú: la gente escribe `/comando` al inicio del mensaje. |
+| [Instagram](/es/docs/channels/instagram/) y [Messenger](/es/docs/channels/messenger/) | No disponible: ahí no se pueden usar prompts. |
 
 Telegram y Discord muestran como máximo 100 comandos, y ahí el nombre de un
 comando se corta a 32 caracteres y debe empezar con una letra. El nombre `link`

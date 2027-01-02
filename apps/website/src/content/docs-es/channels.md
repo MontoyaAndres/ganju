@@ -1,8 +1,8 @@
 ---
 title: Canales
-description: Lleva tu asistente a personas reales en las apps que ya usan (Telegram, WhatsApp, Slack y Discord), ajusta cómo responde y mira cada conversación.
+description: Lleva tu asistente a personas reales en las apps que ya usan (WhatsApp, Instagram, Messenger, Telegram, Slack y Discord), ajusta cómo responde y mira cada conversación.
 order: 5
-updated: 2026-12-23
+updated: 2027-01-02
 ---
 
 Los **canales** son la forma de poner tu asistente frente a otras personas. Todo
@@ -16,7 +16,7 @@ más avanzado.
 ## Por qué usar canales
 
 - **Encuentra a la gente donde está.** No hay una app nueva que instalar: tu
-  asistente vive en Telegram, WhatsApp, Slack o Discord.
+  asistente vive en WhatsApp, Instagram, Messenger, Telegram, Slack o Discord.
 - **Un asistente, disponible en todas partes.** Cada canal sirve los mismos
   prompts, recursos, herramientas e instrucciones del bot, así que las
   respuestas son consistentes entre apps.
@@ -29,13 +29,15 @@ más avanzado.
 
 ## Qué hay disponible
 
-Ganju soporta cuatro plataformas de mensajería. Cada una tiene su propia página
-con instrucciones paso a paso para crear las credenciales que necesita:
+Ganju soporta seis plataformas de mensajería. Cada una tiene su propia página
+con instrucciones paso a paso:
 
 | Plataforma | Qué necesitas | Dónde responde |
 | --- | --- | --- |
 | **[Telegram](/es/docs/channels/telegram/)** | Un token de bot de @BotFather | Chats privados; en grupos cuando lo mencionan o le responden |
 | **[WhatsApp](/es/docs/channels/whatsapp/)** | Tu número en la app WhatsApp Business, o una app de Meta con la Cloud API | Chats uno a uno con tu número |
+| **[Instagram](/es/docs/channels/instagram/)** | Una cuenta profesional en un portafolio comercial de Meta; inicias sesión, sin tokens | Mensajes directos; también le puede escribir a quien comenta tus publicaciones |
+| **[Messenger](/es/docs/channels/messenger/)** | Una página de Facebook cuyos mensajes puedas gestionar; inicias sesión, sin tokens | Chats privados con tu página |
 | **[Slack](/es/docs/channels/slack/)** | Una app de Slack: bot token y signing secret | Mensajes directos; en canales cuando lo mencionan con @ |
 | **[Discord](/es/docs/channels/discord/)** | Una aplicación de Discord: bot token, application ID y public key | Mensajes directos; en servidores cuando lo mencionan con @ |
 
@@ -44,14 +46,16 @@ con instrucciones paso a paso para crear las credenciales que necesita:
 Abre **Canales** en la barra lateral del proyecto y selecciona **Agregar canal**.
 El panel **Conectar canal** te pide:
 
-1. **Plataforma**: Telegram, Slack, WhatsApp o Discord.
+1. **Plataforma**: Telegram, Slack, WhatsApp, Discord, Instagram o
+   Messenger.
 2. **Modelo de lenguaje**: deja **Modelo por defecto**, o elige uno de los
    modelos de tu organización (mira [más abajo](#elige-el-modelo-de-lenguaje)).
-3. Las credenciales de la plataforma. El panel explica cada campo y, para Slack,
+3. Las credenciales de la plataforma o, en Instagram y Messenger, un botón para
+   iniciar sesión. El panel explica cada campo y, para Slack,
    Discord y WhatsApp, muestra los scopes, intents o campos del webhook que
    necesita la app.
 
-![El panel Conectar canal: Telegram, Slack, WhatsApp y Discord, el Modelo de lenguaje y el campo del token del bot](/images/channels-connect-panel.webp)
+![El panel Conectar canal: Telegram, Slack, WhatsApp, Discord, Instagram y Messenger, el Modelo de lenguaje y el campo del token del bot](/images/channels-connect-panel.webp)
 
 Selecciona **Conectar**. Ganju revisa las credenciales con la plataforma antes de
 guardarlas (un token equivocado se rechaza de inmediato) y las guarda cifradas.
@@ -60,13 +64,15 @@ Luego:
 - **Telegram** queda listo al instante: Ganju registra el webhook y el menú de
   comandos por ti.
 - **WhatsApp** también queda listo al instante si usas **Conectar con Meta**.
+- **Instagram** y **Messenger** quedan listos cuando inicias sesión y eliges la
+  cuenta o la página.
 - **Slack**, **Discord** y **WhatsApp con un token** necesitan un paso más: el **Resumen** del
   canal muestra una URL para pegar de vuelta en esa plataforma (la **Request
   URL**, la **Interactions Endpoint URL** o la **Callback URL**) con un botón
   para copiarla. La página de cada plataforma cubre los pasos exactos.
 
-Un bot, una app de Slack, una aplicación de Discord o un número de WhatsApp solo
-puede estar conectado a un canal a la vez.
+Un bot, una app de Slack, una aplicación de Discord, un número de WhatsApp, una
+cuenta de Instagram o una página de Facebook solo puede estar conectado a un canal a la vez.
 
 ## La página Canales
 

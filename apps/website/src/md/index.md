@@ -1,7 +1,7 @@
 # Ganju — Connect your AI to your files, tools & apps
 
 Ganju lets AI assistants like Claude, ChatGPT, and Gemini — and your bots on
-Telegram, Slack, WhatsApp, and Discord — safely use your own documents, tools,
+WhatsApp, Instagram, Messenger, Telegram, Slack, and Discord — safely use your own documents, tools,
 and apps. Your AI answers with your information and gets real work done. Set it
 up in minutes, no coding required. Open source under Apache-2.0.
 
@@ -10,7 +10,7 @@ up in minutes, no coding required. Open source under Apache-2.0.
 - **No setup, no servers** — create a connection and it's live instantly; Ganju hosts and runs everything.
 - **Answers from your content** — upload files, add a website, or connect Google Drive / OneDrive; your AI searches all of it.
 - **Tools your AI can use** — email, calendar, web search, Slack, or your own apps and services, no coding needed.
-- **Bring it to your chat apps** — turn the same setup into a bot on Telegram, Slack, WhatsApp, or Discord.
+- **Bring it to your chat apps** — turn the same setup into a bot on WhatsApp, Instagram, Messenger, Telegram, Slack, or Discord.
 - **Built for teams** — projects, teammates, and role-based access from day one.
 - **See everything it does** — every question, action, and message is recorded.
 - **Add your own tools** — need something we don't have? Describe it, fill in what it does, and press Deploy; we run it.

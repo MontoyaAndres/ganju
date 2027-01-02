@@ -2,7 +2,7 @@
 title: Create an organization & project
 description: Set up your team and your first workspace, and learn your way around a project.
 order: 3
-updated: 2026-11-25
+updated: 2027-01-02
 minutes: 3
 outcome: "An organization, your first project, and you know your way around its Home."
 ---
@@ -64,7 +64,7 @@ The left rail is the same in every project:
 | **Knowledge** | Two tabs: **Resources** (files, websites, Google Drive, OneDrive) and **Prompts** (templates that become slash commands). |
 | **Data** | The project's tables. |
 | **Tools** | Three tabs: **Functions**, **HTTP Endpoints**, and **Catalog**. |
-| **Channels** | Connect Telegram, WhatsApp, Slack, or Discord, and set the **Bot instructions**. |
+| **Channels** | Connect WhatsApp, Instagram, Messenger, Telegram, Slack, or Discord, and set the **Bot instructions**. |
 
 The grid icon at the top of the rail opens **Organizations & Projects**, to
 switch project or create a new one; see

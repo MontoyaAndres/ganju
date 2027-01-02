@@ -2,7 +2,7 @@
 title: Datos
 description: Dale a un proyecto su propia base de datos (tablas con columnas tipadas, relaciones y búsqueda) que el asistente, tus funciones, la CLI y la API leen y escriben, con restauración a cualquier momento de los últimos 30 días.
 order: 7
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Cada proyecto en **Pro** o **Enterprise** puede tener su propia **base de
@@ -210,7 +210,7 @@ CSV, Excel y JSONL. Mira [la línea de comandos](/es/docs/data-api/#desde-la-lí
 
 Tus propios clientes MCP, como dueño del proyecto, el panel, la CLI y tus
 funciones ven todas las tablas y todas las filas. Los **bots de los canales**
-(el asistente que atiende a los clientes en WhatsApp, Telegram, Slack o Discord)
+(el asistente que atiende a los clientes en WhatsApp, Instagram, Messenger, Telegram, Slack o Discord)
 solo ven lo que permiten los ajustes de cada tabla. En la pestaña **Esquema** de
 la tabla, en **Ajustes de la tabla**:
 

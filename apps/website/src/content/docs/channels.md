@@ -1,8 +1,8 @@
 ---
 title: Channels
-description: Deliver your assistant to real people on the apps they already use (Telegram, WhatsApp, Slack, and Discord), tune how it answers, and watch every conversation.
+description: Deliver your assistant to real people on the apps they already use (WhatsApp, Instagram, Messenger, Telegram, Slack, and Discord), tune how it answers, and watch every conversation.
 order: 5
-updated: 2026-12-23
+updated: 2027-01-02
 ---
 
 **Channels** are how you put your assistant in front of other people. Everything
@@ -15,7 +15,7 @@ teammates chat with your AI where they already are, or connect any
 ## Why use channels
 
 - **Meet people where they are.** No new app to install: your assistant lives in
-  Telegram, WhatsApp, Slack, or Discord.
+  WhatsApp, Instagram, Messenger, Telegram, Slack, or Discord.
 - **One assistant, delivered everywhere.** Every channel serves the same prompts,
   resources, tools and bot instructions, so answers stay consistent across apps.
 - **Bring your own model.** Each channel can run on the system default or a
@@ -27,13 +27,15 @@ teammates chat with your AI where they already are, or connect any
 
 ## What's available
 
-Ganju supports four messaging platforms. Each has its own page with step-by-step
-instructions for creating the credentials it needs:
+Ganju supports six messaging platforms. Each has its own page with step-by-step
+instructions:
 
 | Platform | What you need | Where it answers |
 | --- | --- | --- |
 | **[Telegram](/docs/channels/telegram/)** | A bot token from @BotFather | Private chats; in groups when mentioned or replied to |
 | **[WhatsApp](/docs/channels/whatsapp/)** | Your number on the WhatsApp Business app, or a Meta app with the Cloud API | One-to-one chats with your number |
+| **[Instagram](/docs/channels/instagram/)** | A Professional account in a Meta business portfolio; you sign in, with no tokens | Direct messages; can also message people who comment on your posts |
+| **[Messenger](/docs/channels/messenger/)** | A Facebook Page you can manage messages for; you sign in, with no tokens | Private chats with your Page |
 | **[Slack](/docs/channels/slack/)** | A Slack app: bot token and signing secret | Direct messages; in channels when @mentioned |
 | **[Discord](/docs/channels/discord/)** | A Discord application: bot token, application ID and public key | Direct messages; in servers when @mentioned |
 
@@ -42,14 +44,16 @@ instructions for creating the credentials it needs:
 Open **Channels** in the project's sidebar and select **Add channel**. The
 **Connect channel** panel asks for:
 
-1. **Platform**: Telegram, Slack, WhatsApp or Discord.
+1. **Platform**: Telegram, Slack, WhatsApp, Discord, Instagram or
+   Messenger.
 2. **Language model**: leave **System default**, or pick one of your
    organization's models (see [below](#choose-the-language-model)).
-3. The platform's credentials. The panel shows what each field is and, for
+3. The platform's credentials, or on Instagram and Messenger a button to sign in.
+   The panel shows what each field is and, for
    Slack, Discord and WhatsApp, the scopes, intents or webhook fields the app
    needs.
 
-![The Connect channel panel: Telegram, Slack, WhatsApp and Discord, the Language model and the Bot token field](/images/channels-connect-panel.webp)
+![The Connect channel panel: Telegram, Slack, WhatsApp, Discord, Instagram and Messenger, the Language model and the Bot token field](/images/channels-connect-panel.webp)
 
 Select **Connect**. Ganju checks the credentials with the platform before saving
 them (a wrong token is refused right away) and stores them encrypted. Then:
@@ -57,13 +61,15 @@ them (a wrong token is refused right away) and stores them encrypted. Then:
 - **Telegram** is ready at once: Ganju registers the webhook and the command menu
   for you.
 - **WhatsApp** is ready at once too when you use **Connect with Meta**.
+- **Instagram** and **Messenger** are ready once you sign in and choose the
+  account or Page.
 - **Slack**, **Discord** and **WhatsApp with a token** need one more step: the channel's
   **Overview** shows a URL to paste back into that platform (the **Request URL**,
   **Interactions Endpoint URL** or **Callback URL**) with a copy button. Each
   platform page covers the exact steps.
 
-A bot, Slack app, Discord application or WhatsApp number can be connected to only
-one channel at a time.
+A bot, Slack app, Discord application, WhatsApp number, Instagram account or
+Facebook Page can be connected to only one channel at a time.
 
 ## The Channels page
 
@@ -175,7 +181,8 @@ latest version.
   such as a web page or a file.
 - **Link their account.** `/link` is reserved: it gives the person a code to
   connect their chat account to their Ganju account. For safety it works only
-  in a private chat (on Slack and Discord the reply is visible only to them).
+  in a private chat (on Slack and Discord the reply is visible only to them), and
+  isn't available on Instagram or Messenger.
 
 With [citations](/docs/resources/#cite-your-sources) on, answers list the
 resources they used.

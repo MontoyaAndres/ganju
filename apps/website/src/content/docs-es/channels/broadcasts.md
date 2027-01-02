@@ -1,8 +1,8 @@
 ---
 title: Difusiones
-description: "Envía un mensaje a tus clientes en WhatsApp, Telegram, Slack y Discord: ahora, una vez a una hora o todos los días o semanas, con una foto o un documento, a todos los que escribieron o a una lista en una tabla, con el costo de Meta a la vista antes de enviar."
+description: 'Envía un mensaje a tus clientes en WhatsApp, Instagram, Messenger, Telegram, Slack y Discord: ahora, una vez a una hora o todos los días o semanas, con una foto o un documento, a todos los que escribieron o a una lista en una tabla, con el costo de Meta a la vista antes de enviar.'
 order: 55
-updated: 2026-12-09
+updated: 2027-01-02
 ---
 
 Una **difusión** es un mensaje para muchos clientes: el menú de la semana,
@@ -72,7 +72,8 @@ La revisión muestra:
 
 - cuántos clientes reciben un **mensaje normal**, cuántos una **plantilla de
   WhatsApp** y cuántos se **omiten**, y por qué: pidieron no recibir
-  promociones, están fuera de las 24 horas y no hay plantilla, un número de
+  promociones, están fuera de las 24 horas y no hay plantilla (en Instagram
+  y Messenger nunca hay), un número de
   EE. UU. (Meta no entrega allí plantillas de Marketing), Discord fuera de una
   lista, nunca escribieron en privado, o un id de la tabla que no es cliente
   de estos canales;
@@ -106,6 +107,12 @@ del canal:
 - Sin plantilla, esos clientes se omiten.
 
 Telegram, Slack y Discord no tienen ventana: todos reciben el mensaje.
+
+## Instagram y Messenger: solo dentro de las 24 horas
+
+Instagram y Messenger tienen la misma ventana de 24 horas, pero no tienen
+plantillas. Una difusión solo les llega a los clientes que escribieron en las
+últimas 24 horas, y los demás se omiten.
 
 ## Dejar de recibir promociones
 

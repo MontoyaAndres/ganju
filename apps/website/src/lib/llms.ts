@@ -238,7 +238,7 @@ export async function llmsTxt(lang: Lang): Promise<string> {
     return `# ${SITE.name}
 
 > Ganju conecta asistentes de IA como Claude, ChatGPT y Gemini, además de tus bots de
-> WhatsApp, Telegram, Slack y Discord, con tus propios archivos, herramientas y
+> WhatsApp, Instagram, Messenger, Telegram, Slack y Discord, con tus propios archivos, herramientas y
 > aplicaciones. Se configura en minutos, sin programar. Cada proyecto trae su propio
 > conocimiento, datos, herramientas y lógica, y llega a cualquier asistente por MCP
 > (Claude, ChatGPT, Cursor, Gemini CLI) o directo a las personas por apps de chat.
@@ -295,8 +295,8 @@ ${link(`${SITE.url}/es/dpa.md`, 'Acuerdo de Tratamiento de Datos', 'Aplica autom
   return `# ${SITE.name}
 
 > Ganju connects AI assistants like Claude, ChatGPT and Gemini, plus your WhatsApp,
-> Telegram, Slack and Discord bots, to your own files, tools and apps. Set it up in
-> minutes, no coding required. Each project carries its own knowledge, data, tools
+> Instagram, Messenger, Telegram, Slack and Discord bots, to your own files, tools
+> and apps. Set it up in minutes, no coding required. Each project carries its own knowledge, data, tools
 > and logic, and reaches any assistant through MCP (Claude, ChatGPT, Cursor, Gemini
 > CLI) or people directly through chat apps.
 > Open source (Apache-2.0), hosted or self-hosted.

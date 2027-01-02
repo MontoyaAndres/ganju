@@ -2,7 +2,7 @@
 title: Crear una organización y un proyecto
 description: Configura tu equipo y tu primer espacio de trabajo, y aprende a moverte por un proyecto.
 order: 3
-updated: 2026-11-25
+updated: 2027-01-02
 minutes: 3
 outcome: "Una organización, tu primer proyecto, y ya sabes moverte por su Inicio."
 ---
@@ -67,7 +67,7 @@ La barra lateral es igual en todos los proyectos:
 | **Conocimiento** | Dos pestañas: **Recursos** (archivos, sitios web, Google Drive, OneDrive) y **Prompts** (plantillas que se vuelven comandos). |
 | **Datos** | Las tablas del proyecto. |
 | **Acciones** | La página **Acciones**, con tres pestañas: **Funciones**, **Endpoints HTTP** y **Catálogo**. |
-| **Canales** | Conecta Telegram, WhatsApp, Slack o Discord, y define las **Instrucciones del bot**. |
+| **Canales** | Conecta WhatsApp, Instagram, Messenger, Telegram, Slack o Discord, y define las **Instrucciones del bot**. |
 
 El ícono de cuadrícula arriba en la barra abre **Organizaciones y proyectos**,
 para cambiar de proyecto o crear uno nuevo. Mira

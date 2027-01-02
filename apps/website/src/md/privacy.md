@@ -129,8 +129,8 @@ assistants, we record:
 
 ### Chat-channel traffic
 
-For every Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger, or TikTok channel you connect (Instagram, Messenger, and TikTok as
-they become available on Ganju):
+For every Telegram, Slack, WhatsApp, Discord, Instagram, Facebook Messenger, or TikTok channel you connect (TikTok as
+it becomes available on Ganju):
 
 - Conversations (the external chat ID, a title, whether it's a DM, group, or channel)
 - **Message content in both directions**, the role of each message, token counts,

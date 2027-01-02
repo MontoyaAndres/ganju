@@ -2,7 +2,7 @@
 title: Welcome
 description: Connect your AI to your files, tools, and apps, then offer it to anyone through the channels they already use.
 order: 0
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Welcome to the Ganju docs. Ganju connects AI assistants like Claude, ChatGPT,
@@ -10,8 +10,8 @@ and Gemini to your own files, tools, and apps, with no servers to run, and no
 code to write.
 
 Then it lets you **offer that AI to whoever you want** (clients, your team, or
-individual people) through the channels they already use: Telegram, WhatsApp,
-Slack, and Discord. One workspace, delivered everywhere.
+individual people) through the channels they already use: WhatsApp, Instagram,
+Messenger, Telegram, Slack, and Discord. One workspace, delivered everywhere.
 
 These guides take you from a blank workspace to a live assistant you can share
 with anyone.
@@ -28,7 +28,7 @@ actions, and channels. A project's left rail has the same sections every time:
 | **Knowledge** | What your bot knows: the **Resources** tab (files, websites, Drive folders) and the **Prompts** tab (reusable templates). |
 | **Data** | The project's own database: tables your bot reads and writes. Pro and Enterprise. |
 | **Tools** | What your bot can do: the **Catalog** of integrations, **HTTP Endpoints**, and **Functions**. |
-| **Channels** | Where people talk to it (Telegram, WhatsApp, Slack, Discord), plus the **Bot instructions** shared by all of them. |
+| **Channels** | Where people talk to it (WhatsApp, Instagram, Messenger, Telegram, Slack, Discord), plus the **Bot instructions** shared by all of them. |
 
 **Settings** (from your avatar menu) belongs to the organization: plan and
 billing, members, projects, your own models, and access tokens.
@@ -69,8 +69,8 @@ lives:
   ship them from a repository.
 - **[`ganju` CLI](/docs/tools/cli/)**: the developer's side: build, deploy,
   test, read logs, roll back, manage project data, and ship from CI.
-- **[Channels](/docs/channels/)**: deliver it to real people on Telegram,
-  WhatsApp, Slack, and Discord, with step-by-step setup for each.
+- **[Channels](/docs/channels/)**: deliver it to real people on WhatsApp,
+  Instagram, Messenger, Telegram, Slack, and Discord, with step-by-step setup for each.
 - **[MCP clients](/docs/mcp/)**: connect the same assistant to Claude, ChatGPT,
   Cursor, or VS Code with one URL.
 - **[Analytics](/docs/analytics/)**: activity over time, tool health with every

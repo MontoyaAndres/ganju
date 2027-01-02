@@ -2,7 +2,7 @@
 title: Settings
 description: "Your organization's control room: rename it, manage billing and usage, invite members, create access tokens, bring your own language models, and handle destructive actions."
 order: 6
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 **Settings** is your organization's control room. Open it from your avatar menu
@@ -37,7 +37,8 @@ Off by default. Turn it on (**Confirmation is on**) and the assistant asks the
 person before any action that reaches someone else or can't be undone, and runs
 it only on a yes. It applies to every project in the organization.
 
-- **In channels** (Telegram, WhatsApp, Slack, Discord), the bot holds the call
+- **In channels** (WhatsApp, Instagram, Messenger, Telegram, Slack,
+  Discord), the bot holds the call
   and asks in the chat. Under its question it lists exactly what a yes will
   run (the tool and each argument), written by the platform, not the model.
   Only the person who was asked can answer. A yes within 30 minutes runs those

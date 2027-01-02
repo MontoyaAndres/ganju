@@ -2,7 +2,7 @@
 title: Bienvenido
 description: Conecta tu IA con tus archivos, herramientas y apps, y luego ofrécesela a quien quieras por los canales que ya usa.
 order: 0
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Bienvenido a la documentación de Ganju. Ganju conecta asistentes de IA como
@@ -10,8 +10,8 @@ Claude, ChatGPT y Gemini con tus propios archivos, herramientas y aplicaciones,
 sin servidores que administrar y sin escribir código.
 
 Después te deja **ofrecer esa IA a quien quieras** (clientes, tu equipo o
-personas específicas) por los canales que ya usan: Telegram, WhatsApp, Slack y
-Discord. Un solo espacio de trabajo, disponible en todas partes.
+personas específicas) por los canales que ya usan: WhatsApp, Instagram,
+Messenger, Telegram, Slack y Discord. Un solo espacio de trabajo, disponible en todas partes.
 
 Estas guías te llevan de un espacio de trabajo en blanco a un asistente en vivo
 que puedes compartir con cualquiera.
@@ -29,7 +29,7 @@ secciones:
 | **Conocimiento** | Lo que sabe tu bot: la pestaña **Recursos** (archivos, sitios web, carpetas de Drive) y la pestaña **Prompts** (plantillas reutilizables). |
 | **Datos** | La base de datos propia del proyecto: tablas que tu bot lee y escribe. Pro y Enterprise. |
 | **Acciones** | Lo que puede hacer tu bot: el **Catálogo** de integraciones, los **Endpoints HTTP** y las **Funciones**. |
-| **Canales** | Donde la gente habla con él (Telegram, WhatsApp, Slack, Discord), más las **Instrucciones del bot** que comparten todos. |
+| **Canales** | Donde la gente habla con él (WhatsApp, Instagram, Messenger, Telegram, Slack, Discord), más las **Instrucciones del bot** que comparten todos. |
 
 **Ajustes** (desde el menú de tu avatar) pertenece a la organización: el plan y
 la facturación, los miembros, los proyectos, tus propios modelos y los tokens de
@@ -71,8 +71,8 @@ combinas para definir exactamente qué sabe tu asistente, qué hace y dónde viv
 - **[`ganju` CLI](/es/docs/tools/cli/)**: el lado del desarrollador. Compila,
   despliega, prueba, lee logs, vuelve atrás, maneja los datos del proyecto y
   publica desde CI.
-- **[Canales](/es/docs/channels/)**: llévala a personas reales en Telegram,
-  WhatsApp, Slack y Discord, con la configuración paso a paso de cada uno.
+- **[Canales](/es/docs/channels/)**: llévala a personas reales en WhatsApp,
+  Instagram, Messenger, Telegram, Slack y Discord, con la configuración paso a paso de cada uno.
 - **[Clientes MCP](/es/docs/mcp/)**: conecta el mismo asistente a Claude, ChatGPT,
   Cursor o VS Code con una sola URL.
 - **[Analítica](/es/docs/analytics/)**: la actividad en el tiempo, la salud de

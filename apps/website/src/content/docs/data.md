@@ -2,7 +2,7 @@
 title: Data
 description: Give a project its own database (tables with typed columns, relations and search) that the assistant, your functions, the CLI and the API all read and write, with restore to any moment in the last 30 days.
 order: 7
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 Every project on **Pro** or **Enterprise** can have its own **database**: tables
@@ -197,7 +197,7 @@ and JSONL files. See [the command line](/docs/data-api/#from-the-command-line).
 
 Your own MCP clients, as the project's owner, the dashboard, the CLI and your
 functions see every table and every row. **Channel bots** (the assistant
-answering customers on WhatsApp, Telegram, Slack or Discord) see only what
+answering customers on WhatsApp, Instagram, Messenger, Telegram, Slack or Discord) see only what
 each table's settings allow. In the table's **Schema** tab, under **Table
 settings**:
 

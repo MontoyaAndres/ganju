@@ -2,7 +2,7 @@
 title: Data from functions
 description: Read and write the project's database from your own functions with ctx.data, message customers and staff chats with ctx.channels, and keep a function for triggers and schedules only.
 order: 56
-updated: 2026-11-24
+updated: 2027-01-02
 ---
 
 Your [functions](/docs/tools/functions/) reach the project's
@@ -181,19 +181,23 @@ the customer's record instead of asking the model to copy it. See
 by the platform, so save these on the customer's record instead of a name or
 number the model typed. A field the platform doesn't have is `null`.
 
-| Field | WhatsApp | Telegram | Slack | Discord |
-| --- | --- | --- | --- | --- |
-| `platform` | `whatsapp` | `telegram` | `slack` | `discord` |
-| `userId` | the number in digits | numeric user id | `U…` id | user id |
-| `name` | profile name | name | display name | display name |
-| `username` | `null` | username, no `@` | `null` | username |
-| `phone` | `+573001234567` | `null` | `null` | `null` |
+| Field | WhatsApp | Instagram | Messenger | Telegram | Slack | Discord |
+| --- | --- | --- | --- | --- | --- | --- |
+| `platform` | `whatsapp` | `instagram` | `messenger` | `telegram` | `slack` | `discord` |
+| `userId` | the number in digits | Meta's id | Meta's id | numeric user id | `U…` id | user id |
+| `name` | profile name | name, or username | name | name | display name | display name |
+| `username` | `null` | `null` | `null` | username, no `@` | `null` | username |
+| `phone` | `+573001234567` | `null` | `null` | `null` | `null` | `null` |
 
 `phone` is the number as people dial it, with its country code. `userId` on
 WhatsApp is Meta's own id for the number, which differs in a few countries
 (Mexico's has an extra `1`), so store `phone`. When your team looks a
 customer up by a number they typed, compare the last 10 digits: they rarely
 write the country code.
+
+On Instagram and Messenger, `userId` is the id Meta gives that person for your
+account or Page, not their username, and `name` is `null` when Meta doesn't
+share it.
 
 When the person writing is on your team (a number in the WhatsApp channel's
 **Your team** or **Alert on WhatsApp**), `ctx.customer` is `null` and
@@ -263,7 +267,8 @@ await ctx.channels.post({
   template is approved before calling Meta, and
   throws with Meta's reason when it is in review, rejected, paused or
   disabled. Meta bills template messages to your own WhatsApp account.
-  Telegram, Slack and Discord have no window and take the text.
+  Instagram and Messenger have the same 24 hours but no templates: after that
+  `send` throws. Telegram, Slack and Discord have no window and take the text.
 - **`media`** sends a file from the project's Knowledge with the message:
   `media: { uri: 'resource://menu.jpeg' }` (or `{ resourceId }`). The text
   goes as its caption when it fits. Outside WhatsApp's window the file goes as

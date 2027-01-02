@@ -1,8 +1,8 @@
 ---
 title: Getting started
-description: "Seven short pages take you from no account to a bot answering real people on Telegram, WhatsApp, Slack, or Discord. All of it fits in Pro's 7-day free trial."
+description: "Seven short pages take you from no account to a bot answering real people on WhatsApp, Instagram, Messenger, Telegram, Slack, or Discord. All of it fits in Pro's 7-day free trial."
 order: 1
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 ## How the pieces fit
@@ -75,8 +75,8 @@ assistant can do, each building block has a fuller guide:
   [HTTP endpoints](/docs/tools/http-endpoints/) and
   [functions](/docs/tools/functions/), and the
   [`ganju` CLI](/docs/tools/cli/) that ships them.
-- **[Channels](/docs/channels/)**: per-platform setup for Telegram, WhatsApp,
-  Slack, and Discord.
+- **[Channels](/docs/channels/)**: per-platform setup for WhatsApp, Instagram,
+  Messenger, Telegram, Slack, and Discord.
 - **[MCP clients](/docs/mcp/)**: connect Claude, ChatGPT, Cursor, or VS Code to
   the same project.
 - **[Analytics](/docs/analytics/)**: what the Home dashboard tells you.

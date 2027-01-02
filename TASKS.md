@@ -1422,11 +1422,11 @@ untested notice. With run 3's two passes, the broadcast cases are 3/3.
 
 ## Instagram, Messenger and TikTok chats
 
-Planned 2026-12-09. Started 2026-12-10. **Status 2026-12-30:**
+Planned 2026-12-09. Started 2026-12-10. **Status 2027-01-02:**
 
-- **Instagram and Messenger:** built and tested on dev. Meta's App Review was
-  sent on 2026-12-21 and is under way (up to 20 days, so about 2027-01-10).
-  Not in production yet: see phase 5.
+- **Instagram and Messenger:** Meta approved them on 2027-01-01. Live in
+  production since then, and a message on each was answered there on
+  2027-01-02. What's left is in phase 5.
 - **TikTok:** the app was approved on 2026-12-22 and the security intake form
   went out the same day. Waiting for TikTok's questionnaire (by about
   2027-01-06). The channel isn't built.
@@ -1978,17 +1978,23 @@ the shared code. Not committed.
 
 ### Phase 5: App Review and production
 
-**Status 2026-12-30:** the review was sent on 2026-12-21 with the videos and
-the reviewer login. Until Meta answers, dev, the reviewer login and the test
-post stay as they are. Once it's approved:
+**Status 2027-01-02:** approved on 2027-01-01.
 
-1. Point the Page and Instagram webhooks to `https://api.ganju.ai`.
-2. Set the six `INSTAGRAM_` and `MESSENGER_` keys in production.
-3. Move dev back to the test Meta app and remove its redirects from the Ganju
-   app.
-4. Release the docs (phase 6): empty `UNRELEASED_DOCS`.
-5. Test both in production with a Ganju-owned account.
-6. Remove the reviewer login once the owner says so.
+Done:
+
+- The Page and Instagram webhooks point to `https://api.ganju.ai`, and the six
+  `INSTAGRAM_` and `MESSENGER_` keys are set in production.
+- A text message on each was answered in production, on Ganju-owned accounts.
+- Dev uses the test Meta app's keys again.
+- The docs pages are released and the website lists both channels (phase 6).
+
+Left:
+
+1. Remove dev's redirect addresses from the Ganju Meta app.
+2. Remove the reviewer login once the owner says so.
+3. Try photos, comment-to-DM and a person's reply in production.
+4. Dev's old Instagram and Messenger channels were connected through the Ganju
+   app: reconnect them with the test app before using them.
 
 The plan was:
 
@@ -2013,9 +2019,9 @@ The plan was:
 - **Checks:** dev live checks on the test accounts, then prod after deploy.
 - Done 2026-12-15, hidden: the Instagram page has a comment-to-DM section, and
   a Messenger page is written; both languages stay in `UNRELEASED_DOCS`.
-  Left for release: screenshots, the channels index, the Broadcasts page, the
-  website's channel list, the platform list in the functions docs, and
-  publishing the SDK.
+- Released 2027-01-02: both pages, the connect panel's screenshot, the channels
+  index, Broadcasts, the functions docs, the privacy page and the website's
+  channel list. The SDK was published on 2026-12-31 (0.0.15).
 
 ### TikTok: what we found (2026-12-09)
 

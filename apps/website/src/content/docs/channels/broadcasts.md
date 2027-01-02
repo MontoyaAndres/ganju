@@ -1,8 +1,8 @@
 ---
 title: Broadcasts
-description: "Send one message to your customers on WhatsApp, Telegram, Slack and Discord: now, once at a set time, or every day or week, with a photo or a document, to everyone who wrote or to a list in a table, with Meta's cost shown before it goes out."
+description: "Send one message to your customers on WhatsApp, Instagram, Messenger, Telegram, Slack and Discord: now, once at a set time, or every day or week, with a photo or a document, to everyone who wrote or to a list in a table, with Meta's cost shown before it goes out."
 order: 55
-updated: 2026-12-09
+updated: 2027-01-02
 ---
 
 A **broadcast** is one message for many customers: the weekly menu, a
@@ -71,7 +71,8 @@ The review shows:
 
 - how many customers get a **normal message**, how many a **WhatsApp
   template**, and how many are **skipped**, and why: they asked to stop
-  promotions, they're outside the 24 hours and there's no template, a US
+  promotions, they're outside the 24 hours and there's no template (Instagram and
+  Messenger never have one), a US
   number (Meta doesn't deliver Marketing templates there), Discord outside a
   list, never wrote privately, or an id in the table that isn't a customer of
   these channels;
@@ -101,6 +102,12 @@ channel's [Message templates](/docs/channels/whatsapp/#5-message-templates):
 - Without a template, those customers are skipped.
 
 Telegram, Slack and Discord have no window: everyone gets the message.
+
+## Instagram and Messenger: only inside the 24 hours
+
+Instagram and Messenger have the same 24-hour window but no templates. A
+broadcast reaches only the customers who wrote in the last 24 hours, and the
+rest are skipped.
 
 ## Stopping promotions
 

@@ -2,7 +2,7 @@
 title: Examples
 description: Seven ready-to-deploy function projects (weather, GitHub issues, team notes, calendar free time, an emailed news digest, a support desk that confirms refunds and a restaurant's order desk on the project's database), each showing one thing you can copy into your own tools.
 order: 38
-updated: 2026-11-13
+updated: 2027-01-02
 ---
 
 Seven small projects you can deploy with the [CLI](/docs/tools/cli/) as they
@@ -352,7 +352,8 @@ ask *"Order A-1001 arrived with a chipped mug, can you refund that mug?"*
 With the switch on, the lookup and the note run straight away. The refund
 doesn't run until the person says yes:
 
-- **In a channel** (Telegram, WhatsApp, Slack, Discord), the bot holds the call
+- **In a channel** (WhatsApp, Instagram, Messenger, Telegram, Slack,
+  Discord), the bot holds the call
   and asks in the chat, showing under its question exactly what a yes runs:
 
   ```

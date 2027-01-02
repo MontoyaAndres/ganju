@@ -2,7 +2,7 @@
 title: Prompts
 description: Build reusable, multi-turn prompt templates with typed variables. Each becomes a slash command in your linked chat channels and a prompt in any MCP client.
 order: 2
-updated: 2026-11-25
+updated: 2027-01-02
 ---
 
 **Prompts** are reusable message templates your project exposes through its MCP
@@ -150,6 +150,7 @@ How people find the commands depends on the app:
 | [Discord](/docs/channels/discord/) | As a native slash command with one optional `text` option. Needs the Interactions Endpoint URL. |
 | [Slack](/docs/channels/slack/) | Create a Slack slash command with the same name pointing at Ganju's Request URL. |
 | [WhatsApp](/docs/channels/whatsapp/) | No menu: people type `/command` at the start of a message. |
+| [Instagram](/docs/channels/instagram/) and [Messenger](/docs/channels/messenger/) | Not available: prompts can't be run there. |
 
 Telegram and Discord list at most 100 commands, and a command name there is cut
 to 32 characters and must start with a letter. The name `link` is reserved for

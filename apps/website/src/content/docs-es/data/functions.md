@@ -2,7 +2,7 @@
 title: Datos desde funciones
 description: Lee y escribe la base de datos del proyecto desde tus propias funciones con ctx.data, escríbeles a clientes y chats del equipo con ctx.channels, y deja una función solo para disparadores y programaciones.
 order: 56
-updated: 2026-11-24
+updated: 2027-01-02
 ---
 
 Tus [funciones](/es/docs/tools/functions/) llegan a la
@@ -187,19 +187,23 @@ la plataforma, así que guarda estos datos en el registro del cliente en vez de
 un nombre o número que escribió el modelo. Un campo que la plataforma no tiene
 es `null`.
 
-| Campo | WhatsApp | Telegram | Slack | Discord |
-| --- | --- | --- | --- | --- |
-| `platform` | `whatsapp` | `telegram` | `slack` | `discord` |
-| `userId` | el número en dígitos | id numérico | id `U…` | id de usuario |
-| `name` | nombre del perfil | nombre | nombre visible | nombre visible |
-| `username` | `null` | usuario, sin `@` | `null` | usuario |
-| `phone` | `+573001234567` | `null` | `null` | `null` |
+| Campo | WhatsApp | Instagram | Messenger | Telegram | Slack | Discord |
+| --- | --- | --- | --- | --- | --- | --- |
+| `platform` | `whatsapp` | `instagram` | `messenger` | `telegram` | `slack` | `discord` |
+| `userId` | el número en dígitos | id de Meta | id de Meta | id numérico | id `U…` | id de usuario |
+| `name` | nombre del perfil | nombre, o usuario | nombre | nombre | nombre visible | nombre visible |
+| `username` | `null` | `null` | `null` | usuario, sin `@` | `null` | usuario |
+| `phone` | `+573001234567` | `null` | `null` | `null` | `null` | `null` |
 
 `phone` es el número como se marca, con su código de país. En WhatsApp,
 `userId` es el id que Meta le da al número, que cambia en algunos países (el
 de México trae un `1` de más), así que guarda `phone`. Cuando tu equipo busque
 a un cliente por un número que escribió, compara los últimos 10 dígitos: casi
 nunca escriben el código de país.
+
+En Instagram y Messenger, `userId` es el id que Meta le da a esa persona para tu
+cuenta o página, no su nombre de usuario, y `name` es `null` cuando Meta no lo
+comparte.
 
 Cuando quien escribe es de tu equipo (un número en **Tu equipo** o en
 **Avisar por WhatsApp** del canal de WhatsApp), `ctx.customer` es `null` y
@@ -273,7 +277,9 @@ await ctx.channels.post({
   revisa que la plantilla esté aprobada antes de llamar a Meta, y lanza un
   error con el motivo de Meta cuando está en revisión, rechazada, pausada o
   desactivada. Meta le cobra los mensajes de plantilla a tu propia cuenta de
-  WhatsApp. Telegram, Slack y Discord no tienen ventana y aceptan el texto.
+  WhatsApp. Instagram y Messenger tienen las mismas 24 horas, pero sin
+  plantillas: después, `send` lanza un error. Telegram, Slack y Discord no
+  tienen ventana y aceptan el texto.
 - **`media`** envía un archivo del Conocimiento del proyecto con el mensaje:
   `media: { uri: 'resource://menu.jpeg' }` (o `{ resourceId }`). El texto va
   como su descripción cuando cabe. Fuera de la ventana de WhatsApp el archivo

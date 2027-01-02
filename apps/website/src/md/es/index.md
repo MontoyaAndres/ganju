@@ -1,7 +1,7 @@
 # Ganju — Conecta tu IA con tus archivos, herramientas y apps
 
 Ganju permite que asistentes de IA como Claude, ChatGPT y Gemini — y tus bots en
-Telegram, Slack, WhatsApp y Discord — usen de forma segura tus propios
+WhatsApp, Instagram, Messenger, Telegram, Slack y Discord — usen de forma segura tus propios
 documentos, herramientas y aplicaciones. Tu IA responde con tu información y
 hace trabajo real. Se configura en minutos, sin programar. Código abierto bajo
 licencia Apache-2.0.
@@ -13,7 +13,7 @@ licencia Apache-2.0.
 - **Sin instalación, sin servidores** — creas una conexión y queda activa al instante; Ganju aloja y opera todo.
 - **Respuestas con tu contenido** — sube archivos, agrega un sitio web o conecta Google Drive / OneDrive; tu IA busca en todo.
 - **Herramientas que tu IA puede usar** — correo, calendario, búsqueda web, Slack, o tus propias apps y servicios, sin escribir código.
-- **Llévalo a tus apps de chat** — convierte la misma configuración en un bot en Telegram, Slack, WhatsApp o Discord.
+- **Llévalo a tus apps de chat** — convierte la misma configuración en un bot en WhatsApp, Instagram, Messenger, Telegram, Slack o Discord.
 - **Pensado para equipos** — proyectos, compañeros de equipo y permisos por rol desde el primer día.
 - **Mira todo lo que hace** — cada pregunta, acción y mensaje queda registrado.
 - **Agrega tus propias herramientas** — ¿necesitas algo que no traemos? La describes, completas qué hace y le das a Deploy; nosotros la ejecutamos.
