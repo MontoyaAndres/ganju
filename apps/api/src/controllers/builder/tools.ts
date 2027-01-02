@@ -16,10 +16,6 @@ import type { Database } from '@ganju/db';
 import type { CodeEdit } from '@ganju/utils';
 
 import * as customCodeActions from '../artifact/customCodeActions';
-import {
-  readCustomCodeConfig,
-  resolveCustomCodeToolReadOnly
-} from '../artifact/customCode';
 import { buildArtifactConnections } from '../artifact/connections';
 import { DATA_TOOL_MAX_LIMIT } from '@ganju/utils/data';
 import { generateEmbedding } from '../../utils/embedding';
@@ -744,14 +740,10 @@ const readVersion = async (ctx: BuilderToolContext, versionId?: string) => {
     ...ids(ctx),
     versionId: id
   });
-  const { tool } = await resolveCustomCodeToolReadOnly(
-    ctx.db,
-    ctx.organizationId,
-    ctx.projectId
+  const { settings: config } = await customCodeActions.readSettings(
+    caller(ctx),
+    { ...ids(ctx), versionId: id }
   );
-  const { activeVersionId: _, ...config } = tool
-    ? readCustomCodeConfig(tool)
-    : {};
   return {
     ...summary,
     shown: {
@@ -956,19 +948,15 @@ const editDraft = async (
   }
   for (const tool of input.manifest?.tools ?? []) tools.set(tool.name, tool);
 
-  // A draft's config replaces the project's whole config, the live actions'
-  // too, so settings that were not sent are kept.
+  // A draft's settings replace the project's when it goes live, so the ones
+  // not sent are kept, and a copy of a draft carries that draft's on.
   let config: Record<string, unknown> | undefined;
-  if (input.config) {
-    const { tool } = await resolveCustomCodeToolReadOnly(
-      ctx.db,
-      ctx.organizationId,
-      ctx.projectId
-    );
-    const { activeVersionId: _, ...current } = tool
-      ? readCustomCodeConfig(tool)
-      : {};
-    config = { ...current, ...input.config };
+  const base = await customCodeActions.readSettings(caller(ctx), {
+    ...ids(ctx),
+    versionId: id
+  });
+  if (input.config || base.own) {
+    config = { ...base.settings, ...input.config };
   }
 
   return saveDraft(ctx, {
@@ -985,12 +973,10 @@ const turnOnEffects = async (ctx: BuilderToolContext, versionId: string) => {
     ...ids(ctx),
     versionId
   });
-  const { tool } = await resolveCustomCodeToolReadOnly(
-    ctx.db,
-    ctx.organizationId,
-    ctx.projectId
+  const { settings: config } = await customCodeActions.readSettings(
+    caller(ctx),
+    { ...ids(ctx), versionId }
   );
-  const config = tool ? readCustomCodeConfig(tool) : null;
   const actions = source.tools as ManifestTool[];
   return {
     actions: actions.map(action => ({

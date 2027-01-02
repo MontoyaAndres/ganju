@@ -24,6 +24,41 @@ export const readCustomCodeConfig = (
   tool: Pick<CustomCodeToolRow, 'config'>
 ): CustomCodeToolConfig => (tool.config ?? {}) as CustomCodeToolConfig;
 
+// The settings a version runs with. The live version's are the tool's, which
+// is where the dashboard saves them; any other version runs with the ones
+// kept on it, when it has them.
+export const versionConfig = (
+  tool: Pick<CustomCodeToolRow, 'config'>,
+  version: Pick<CustomCodeVersionRow, 'id' | 'config'>
+): CustomCodeToolConfig => {
+  const current = readCustomCodeConfig(tool);
+  if (!version.config || version.id === current.activeVersionId) {
+    return current;
+  }
+  return {
+    ...(version.config as CustomCodeToolConfig),
+    activeVersionId: current.activeVersionId
+  };
+};
+
+// The tool's settings once `version` is live. A version going live for the
+// first time brings the settings sent with it, whole. One that was live before
+// brings back the ones it ran with, and leaves which actions the owner has
+// switched on as they are now.
+const configOnceLive = (
+  tool: Pick<CustomCodeToolRow, 'config'>,
+  version: Pick<CustomCodeVersionRow, 'id' | 'config' | 'publishedAt'>
+): CustomCodeToolConfig => {
+  const current = readCustomCodeConfig(tool);
+  if (!version.config || version.id === current.activeVersionId) {
+    return current;
+  }
+  const own = version.config as CustomCodeToolConfig;
+  return version.publishedAt
+    ? { ...own, allowedTools: current.allowedTools }
+    : own;
+};
+
 // Resolve project → artifact, scoped to the org. Every custom-code endpoint
 // starts here, so an artifact from another organization can never be addressed
 // by passing its project id.
@@ -502,10 +537,24 @@ export const activateVersion = async (
     .where(eq(db.schema.artifactToolVersion.id, version.id))
     .returning();
 
+  // The version being replaced keeps the settings it last ran with, so going
+  // back to it puts them back too.
+  const current = readCustomCodeConfig(tool);
+  if (current.activeVersionId && current.activeVersionId !== version.id) {
+    const { activeVersionId: _, allowedTools: __, ...settings } = current;
+    await tx
+      .update(db.schema.artifactToolVersion)
+      .set({ config: settings })
+      .where(eq(db.schema.artifactToolVersion.id, current.activeVersionId));
+  }
+
   await tx
     .update(db.schema.artifactTool)
     .set({
-      config: { ...readCustomCodeConfig(tool), activeVersionId: activated.id }
+      config: {
+        ...configOnceLive(tool, version),
+        activeVersionId: activated.id
+      }
     })
     .where(eq(db.schema.artifactTool.id, tool.id));
 
@@ -520,12 +569,14 @@ export const assertVersionWithinQuota = async (
   plan: Awaited<ReturnType<typeof Plan.getEffectivePlan>>,
   artifactId: string,
   tool: CustomCodeToolRow,
-  version: Pick<CustomCodeVersionRow, 'tools'>
+  version: Pick<CustomCodeVersionRow, 'id' | 'tools' | 'config' | 'publishedAt'>
 ): Promise<void> => {
   if (!tool.enabled) return;
   const before = await Plan.countInstallToolsIn(executor, tool);
+  // Counted with the settings the version brings, which may switch actions
+  // back on.
   const after = utils.countInstallTools(
-    tool,
+    { ...tool, config: configOnceLive(tool, version) },
     (version.tools as Array<{ name: string }>).map(entry => entry.name)
   );
   if (after > before) {

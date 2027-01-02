@@ -210,7 +210,8 @@ Solo se envían las claves que escribes; el servidor pone sus propios valores
 por defecto para el resto. Las cuatro claves `connections`, `allowedHosts`,
 `timeoutMs` y `resourceAccess` son los mismos ajustes que muestra el diálogo
 **Ajustes** de la página **Acciones**, así que un cambio en un lugar se ve
-en el otro.
+en el otro. Los de `ganju.json` se aplican cuando una versión se publica: un
+borrador o una prueba nunca cambian lo que puede hacer la versión publicada.
 
 ### Cada herramienta
 
@@ -402,6 +403,10 @@ verdad, así que dirige las pruebas a ti o a datos de prueba.
 Sin `--version`, `test` empaqueta la carpeta y primero la sube como un borrador
 nuevo (muestra `saved as draft vN — not published`). Con `--version`, no sube
 nada.
+
+El borrador lleva los ajustes de `ganju.json` (`connections`, `allowedHosts`,
+`timeoutMs`, `resourceAccess`), y la prueba corre con ellos. La versión
+publicada conserva sus propios ajustes hasta que despliegues.
 
 Cuando la función puede escribir en la base de datos del proyecto (su código
 llama a `ctx.data.insert`, `update`, `delete` o `write`, y su `data.access` no es

@@ -11,6 +11,9 @@ export const CHANNEL_PROBLEM_KEY = 'problem';
 // answered first, this value when the platform refused to deliver it.
 export const CHANNEL_MESSAGE_NOT_SENT_KEY = 'notSent';
 export const CHANNEL_MESSAGE_NOT_DELIVERED = 'failed';
+// Refused because the bot may not write in that chat, which only the owner
+// can change on the platform.
+export const CHANNEL_MESSAGE_NO_PERMISSION = 'no_permission';
 
 export const CHANNEL_NOT_RECEIVING = 'not_receiving' as const;
 

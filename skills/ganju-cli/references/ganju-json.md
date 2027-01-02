@@ -19,8 +19,9 @@ command works from a subfolder.
 
 `connections`, `allowedHosts`, `timeoutMs` and `resourceAccess` are the same
 four settings as the dashboard's Function **Settings** dialog. Both write the
-same row. They are sent with every deploy, and the CLI only sends the keys
-present in the file.
+same row. They are sent with every deploy and every test draft, and the CLI
+only sends the keys present in the file. They take effect when a version goes
+live: a test runs with the draft's settings and leaves the live ones alone.
 
 ### Valid `connections`
 

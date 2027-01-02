@@ -3078,7 +3078,10 @@ const sentBy = (metadata: unknown, content: string): string => {
   if (source === db.channels.CHANNEL_MESSAGE_SOURCE_TRIGGER_TEST) {
     return `(A test the owner sent to themselves of a trigger message on ${String(meta?.[source] ?? '')}:) ${content}`;
   }
-  if (meta?.[NOT_SENT_METADATA_KEY] === utils.CHANNEL_MESSAGE_NOT_DELIVERED) {
+  if (
+    meta?.[NOT_SENT_METADATA_KEY] === utils.CHANNEL_MESSAGE_NOT_DELIVERED ||
+    meta?.[NOT_SENT_METADATA_KEY] === utils.CHANNEL_MESSAGE_NO_PERMISSION
+  ) {
     return `(Not delivered: the platform refused this reply, so the customer never saw it. If they ask again, answer again.) ${content}`;
   }
   if (meta?.[NOT_SENT_METADATA_KEY] === true) {

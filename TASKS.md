@@ -200,6 +200,10 @@ To do, in order of value:
    - Its own route, `POST …/builder/chat`, so an older API refuses it instead of
      running the actions.
 3. **`ganju test` leftovers (#3):**
+   - fixed on 2027-01-02: a test draft saved `ganju.json`'s settings onto the
+     project right away, so a test changed the live version's hosts. Settings
+     are now kept on each version and applied when it goes live; a test runs
+     with its draft's own.
    - test drafts take version numbers (4 tests, then the first deploy was v5).
      Either don't number test drafts or delete them after the run;
    - `--rollback`: run the writes and undo them, showing what would have been

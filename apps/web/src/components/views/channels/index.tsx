@@ -3405,9 +3405,12 @@ export const Channels = ({ currentUserId }: { currentUserId?: string }) => {
                           <span className="panel-message-tag">
                             {t(
                               msg.metadata.notSent ===
-                                utils.CHANNEL_MESSAGE_NOT_DELIVERED
-                                ? 'tagNotDelivered'
-                                : 'tagNotSent'
+                                utils.CHANNEL_MESSAGE_NO_PERMISSION
+                                ? 'tagNoPermission'
+                                : msg.metadata.notSent ===
+                                    utils.CHANNEL_MESSAGE_NOT_DELIVERED
+                                  ? 'tagNotDelivered'
+                                  : 'tagNotSent'
                             )}
                           </span>
                         )}

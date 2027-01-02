@@ -12,6 +12,8 @@ import type { AppEnv } from '../../types';
 export interface ChannelSendOutcome {
   sent: boolean;
   problem: ChannelProblemFound | null;
+  // The bot may not write in this one chat.
+  noPermission?: boolean;
 }
 
 // A long reply goes out in pieces: it counts as sent when any piece did.
@@ -20,7 +22,8 @@ export const addOutcome = (
   piece: ChannelSendOutcome
 ): ChannelSendOutcome => ({
   sent: all.sent || piece.sent,
-  problem: piece.problem ?? all.problem
+  problem: piece.problem ?? all.problem,
+  noPermission: piece.noPermission ?? all.noPermission
 });
 
 /**
@@ -39,7 +42,7 @@ export const afterBotReply = async (
       .create(c)
       .update(db.schema.channelMessage)
       .set({
-        metadata: sql`jsonb_set(coalesce(${db.schema.channelMessage.metadata}::jsonb, '{}'::jsonb), ${`{${utils.CHANNEL_MESSAGE_NOT_SENT_KEY}}`}::text[], ${JSON.stringify(utils.CHANNEL_MESSAGE_NOT_DELIVERED)}::jsonb)::json`
+        metadata: sql`jsonb_set(coalesce(${db.schema.channelMessage.metadata}::jsonb, '{}'::jsonb), ${`{${utils.CHANNEL_MESSAGE_NOT_SENT_KEY}}`}::text[], ${JSON.stringify(outcome.noPermission ? utils.CHANNEL_MESSAGE_NO_PERMISSION : utils.CHANNEL_MESSAGE_NOT_DELIVERED)}::jsonb)::json`
       })
       .where(eq(db.schema.channelMessage.id, assistantMessageId))
       .catch(error =>

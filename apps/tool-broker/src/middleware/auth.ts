@@ -79,6 +79,7 @@ const verify = async (c: Context<AppEnv>, next: Next) => {
   if (!parsed.success) {
     return c.json({ error: 'Unauthorized' }, 401);
   }
+  let config = parsed.data;
 
   if (payload.preview) {
     // A test run, deployed to `artifact_<id>_preview` from the dashboard. It is
@@ -91,7 +92,10 @@ const verify = async (c: Context<AppEnv>, next: Next) => {
     // this exact code instead, and a test that couldn't reach the artifact's own
     // connections and resources would only be a test of code nobody writes.
     const [version] = await dbInstance
-      .select({ id: db.schema.artifactToolVersion.id })
+      .select({
+        id: db.schema.artifactToolVersion.id,
+        config: db.schema.artifactToolVersion.config
+      })
       .from(db.schema.artifactToolVersion)
       .where(
         and(
@@ -104,6 +108,12 @@ const verify = async (c: Context<AppEnv>, next: Next) => {
     if (!version) {
       return c.json({ error: 'Unauthorized' }, 401);
     }
+    // A test runs with the settings sent with its version.
+    if (version.config && version.id !== config.activeVersionId) {
+      const own = utils.Schema.CUSTOM_CODE_CONFIG.safeParse(version.config);
+      if (!own.success) return c.json({ error: 'Unauthorized' }, 401);
+      config = { ...own.data, activeVersionId: config.activeVersionId };
+    }
   } else if (parsed.data.activeVersionId !== payload.versionId) {
     return c.json({ error: 'Unauthorized' }, 401);
   }
@@ -112,7 +122,7 @@ const verify = async (c: Context<AppEnv>, next: Next) => {
     artifactId: payload.artifactId,
     artifactToolId: row.artifactTool.id,
     versionId: payload.versionId,
-    config: parsed.data
+    config
   });
 
   await next();

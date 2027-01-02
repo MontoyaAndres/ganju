@@ -1,6 +1,6 @@
 import { and, desc, eq, lt } from 'drizzle-orm';
 import { utils } from '@ganju/utils';
-import type { JsonSchema } from '@ganju/utils';
+import type { CustomCodeToolConfig, JsonSchema } from '@ganju/utils';
 import { db } from '@ganju/db';
 import type { Database } from '@ganju/db';
 
@@ -8,6 +8,7 @@ import {
   resolveCustomCodeTool,
   resolveCustomCodeToolReadOnly,
   readCustomCodeConfig,
+  versionConfig,
   validateCustomCodeManifest,
   lintCustomCodeManifest,
   nextVersionNumber,
@@ -77,23 +78,6 @@ export const createDraft = async (
     );
     validateCustomCodeManifest(currentValues.manifest, limits);
 
-    // Config edits (allowedHosts, connections, timeoutMs) ride along with a new
-    // version rather than getting their own endpoint — they describe how the
-    // uploaded code is allowed to run, so they belong to the same review as the
-    // code. activeVersionId is never taken from the client; only publish and
-    // rollback move it.
-    if (currentValues.config) {
-      await tx
-        .update(db.schema.artifactTool)
-        .set({
-          config: {
-            ...currentValues.config,
-            activeVersionId: readCustomCodeConfig(tool).activeVersionId ?? null
-          }
-        })
-        .where(eq(db.schema.artifactTool.id, tool.id));
-    }
-
     const [version] = await tx
       .insert(db.schema.artifactToolVersion)
       .values({
@@ -101,6 +85,10 @@ export const createDraft = async (
         version: await nextVersionNumber(tx, tool.id),
         status: utils.constants.CUSTOM_CODE_VERSION_STATUS_DRAFT,
         tools: currentValues.manifest.tools,
+        // Settings (allowedHosts, connections, timeoutMs) describe how this
+        // code may run, so they are saved with it and become the tool's only
+        // when it goes live.
+        config: currentValues.config ?? null,
         createdByUserId: currentValues.userId
       })
       .returning();
@@ -399,7 +387,7 @@ export const runTest = async (
     );
   }
 
-  const config = readCustomCodeConfig(tool);
+  const config = versionConfig(tool, version);
 
   // Its own name, minted for this run. Every test used to deploy over one
   // preview script, which is the sharpest form of the reuse problem: a test
@@ -470,6 +458,36 @@ export const runTest = async (
       console.error('Could not remove the preview script', error);
     }
   }
+};
+
+/**
+ * The settings a version runs with, and whether they are its own or the
+ * tool's current ones. Which actions are switched on is always the tool's.
+ */
+export const readSettings = async (
+  caller: CustomCodeCaller,
+  values: { organizationId: string; projectId: string; versionId?: string }
+): Promise<{
+  settings: Partial<Omit<CustomCodeToolConfig, 'activeVersionId'>>;
+  own: boolean;
+}> => {
+  const { tool } = await resolveCustomCodeToolReadOnly(
+    caller.db,
+    values.organizationId,
+    values.projectId
+  );
+  if (!tool) return { settings: {}, own: false };
+  const current = readCustomCodeConfig(tool);
+  const version = values.versionId
+    ? await loadVersionForTool(caller.db, tool.id, values.versionId)
+    : null;
+  const { activeVersionId: _, ...settings } = version
+    ? versionConfig(tool, version)
+    : current;
+  return {
+    settings: { ...settings, allowedTools: current.allowedTools },
+    own: !!version?.config && version.id !== current.activeVersionId
+  };
 };
 
 export const switchVersion = async (
@@ -598,7 +616,7 @@ export const switchVersion = async (
       declaredTools: (version.tools as Array<{ name: string }>).map(
         entry => entry.name
       ),
-      allowedHosts: readCustomCodeConfig(tool).allowedHosts ?? []
+      allowedHosts: versionConfig(tool, version).allowedHosts ?? []
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

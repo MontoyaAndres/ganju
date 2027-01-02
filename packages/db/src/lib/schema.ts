@@ -1454,6 +1454,11 @@ export const artifactToolVersion = pgTable(
     // as a project envelope. Shown read-only in place of the bundle. Null for
     // editor versions and for CLI deploys that sent none.
     sourceSnapshotKey: text('source_snapshot_key'),
+    // The settings sent with this version (hosts, connections, timeout,
+    // resource access). They become the tool's when the version goes live, so
+    // a draft or a test never changes what the live version may do. Null when
+    // none were sent: the tool's settings stay as they are.
+    config: json('config'),
     // Last publish/validation failure, surfaced in the dashboard rather than
     // only in logs — a version that failed to deploy is the thing a user most
     // needs to see.

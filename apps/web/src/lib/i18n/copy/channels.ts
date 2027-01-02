@@ -331,6 +331,8 @@ const en = {
   signupUnavailable: "Meta's window didn't open. Try again.",
   tagNotSent: 'Not sent · a person answered first',
   tagNotDelivered: 'Not delivered · the platform refused it',
+  tagNoPermission:
+    "Not delivered · the bot can't write in this chat. Let it send messages there.",
   messageUnsent: 'The customer unsent this message.',
 
   tagVoiceNote: 'Voice note',
@@ -849,6 +851,8 @@ export const CHANNELS: Catalog<ChannelsCopy> = {
     signupUnavailable: 'No se abrió la ventana de Meta. Inténtalo de nuevo.',
     tagNotSent: 'No enviado · una persona respondió primero',
     tagNotDelivered: 'No entregado · la plataforma lo rechazó',
+    tagNoPermission:
+      'No entregado · el bot no puede escribir en este chat. Dale permiso para enviar mensajes ahí.',
     messageUnsent: 'El cliente anuló el envío de este mensaje.',
 
     tagVoiceNote: 'Nota de voz',

@@ -224,7 +224,21 @@ const sendDiscordMessage = async (
         problem: utils.DISCORD_TOKEN_PROBLEM
       });
     }
-    outcome = addOutcome(outcome, { sent: !!response?.ok, problem: null });
+    // Missing Access or Missing Permissions in this one channel. A closed
+    // or blocked DM is a 403 too, and nothing the owner can change.
+    const refusal =
+      response?.status === 403
+        ? ((await response.json().catch(() => null)) as {
+            code?: number;
+          } | null)
+        : null;
+    outcome = addOutcome(outcome, {
+      sent: !!response?.ok,
+      problem: null,
+      ...(refusal?.code === 50013 || refusal?.code === 50001
+        ? { noPermission: true }
+        : {})
+    });
   }
   return outcome;
 };

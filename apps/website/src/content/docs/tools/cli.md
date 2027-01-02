@@ -206,7 +206,9 @@ request.
 Only the keys you write are sent; the server applies its own defaults for the
 rest. The four keys `connections`, `allowedHosts`, `timeoutMs` and
 `resourceAccess` are the same settings the **Settings** dialog on the
-**Tools** page shows, so a change in either place shows in the other.
+**Tools** page shows, so a change in either place shows in the other. The
+ones in `ganju.json` take effect when a version goes live: a draft or a test
+never changes what the live version may do.
 
 ### Each tool
 
@@ -391,6 +393,10 @@ or writes a row does it for real, so point tests at yourself or at test data.
 Without `--version`, `test` bundles the folder and uploads it as a new draft
 first (it prints `saved as draft vN — not published`). With `--version`, it
 uploads nothing.
+
+The draft carries the settings in `ganju.json` (`connections`, `allowedHosts`,
+`timeoutMs`, `resourceAccess`), and the test runs with them. The live version
+keeps its own settings until you deploy.
 
 When the function can write to the project's database (its code calls
 `ctx.data.insert`, `update`, `delete` or `write`, and its `data.access` isn't `read`),
