@@ -222,9 +222,9 @@ To do, in order of value:
    2027-01-02. The form lists the chats the bot has answered in, groups first,
    and still takes a typed id. Telegram supergroups now work: their chat type
    was refused, so the bot failed there and the chat was never saved.
-   Left: Discord chats show an id, not the channel's name, and check that the
-   Assistant offers this action for "notify my team when an urgent case comes
-   in".
+   The Assistant reads the same chats (project `chats`), so "tell my team when
+   an order comes in" needs no id from the owner.
+   Left: Discord chats show an id, not the channel's name.
 8. **`personal` columns:** stored and shown by `ganju data tables`, but nothing
    acts on them. The user listed it as a strength, so they think it does
    something. Decide what it should do (hide in exports, logs and channel

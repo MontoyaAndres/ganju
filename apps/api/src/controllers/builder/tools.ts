@@ -1,4 +1,14 @@
-import { and, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNotNull,
+  ne,
+  sql
+} from 'drizzle-orm';
 import { createTwoFilesPatch } from 'diff';
 import { utils } from '@ganju/utils';
 import { db } from '@ganju/db';
@@ -79,12 +89,19 @@ export const BUILDER_TOOLS = [
   {
     name: 'project',
     description: `Read now: overview, what the project is made of right now: the bot's instructions, its actions (and whether a developer uploads them), tools (on/off), data tables, saved queries, triggers, knowledge, prompts, connected accounts, secret labels, the owner's account, and how its tools have been doing (calls, errors) over the last 7 days.
+chats {channelId?, query?, private?}: the groups and channels the bot can post to on Telegram, Slack and Discord, newest first, with the channelId and chatId a chat trigger takes. query finds one by name. private: true lists one-to-one chats instead, only for when the owner wants to alert one person.
 Stage (needs label): set_instructions {text}, the whole new text of the bot's instructions (at most ${utils.constants.BOT_INSTRUCTIONS_MAX_LENGTH} characters; empty clears them).`,
     input_schema: obj(
       {
-        action: { type: 'string', enum: ['overview', 'set_instructions'] },
+        action: {
+          type: 'string',
+          enum: ['overview', 'chats', 'set_instructions']
+        },
         label: { type: 'string' },
-        text: { type: 'string' }
+        text: { type: 'string' },
+        channelId: { type: 'string', description: 'chats: only this channel' },
+        query: { type: 'string', description: "chats: part of a chat's name" },
+        private: { type: 'boolean' }
       },
       ['action']
     )
@@ -175,7 +192,7 @@ Stage for the change set (each needs label, the plain line the owner reads):
 - add_column {table, column: {name, type, ...}}, change_column {table, column, patch}, drop_column {table, column}
 - add_rows {table, rows: [{...}]}, change_rows {table, updates: [{id, set}]}, delete_rows {table, ids}
 - save_query {query: {name, description?, sql, params?, assistant?}}, drop_query {name}
-- save_trigger {trigger: {name, table, on, after?, when?, and one action: function | webhook | chat | email | customer}}, turn_trigger {name, enabled}, drop_trigger {name}
+- save_trigger {trigger: {name, table, on, after?, when?, and one action: function | webhook | chat {channelId, chatId, text} (ids from project chats; text takes {{column}}) | email | customer}}, turn_trigger {name, enabled}, drop_trigger {name}
 - a schedule is a save_trigger with on "schedule", no table or when: {name, on: "schedule", every: "day" | "week", days?: ["mon", ...], at: "21:00" (the database's time zone), query?: a saved query whose rows go with each run, params?: {name: "{{today}}" | "{{yesterday}}" (dates) | "{{today_start}}" | "{{today_end}}" (the local day's bounds as UTC datetimes, for created_at) | "{{now}}" | a value}, skipEmpty?: true (nothing runs when the query returns no rows), and one action: email (the rows listed after its text; text takes {{date}} and {{count}}) | function | webhook}. At most 5 per database; daily is the most often.
 Deletes (drop_*, delete_*) make the owner type the name of what goes. Stage in the order they must happen (a table before the trigger on it).`,
     input_schema: obj(
@@ -474,6 +491,50 @@ const versionsSummary = async (ctx: BuilderToolContext) => {
       createdAt: v.createdAt.toISOString(),
       publishedAt: v.publishedAt?.toISOString() ?? null
     }))
+  };
+};
+
+// Where a chat trigger can post.
+const POSTABLE_PLATFORMS = [
+  utils.constants.CHANNEL_PLATFORM_TELEGRAM,
+  utils.constants.CHANNEL_PLATFORM_SLACK,
+  utils.constants.CHANNEL_PLATFORM_DISCORD
+];
+const MAX_CHATS = 50;
+
+const listChats = async (
+  ctx: BuilderToolContext,
+  input: { channelId?: string; query?: string; private?: boolean }
+) => {
+  const { channel, channelConversation: chat } = db.schema;
+  const PRIVATE = utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE;
+  const query = input.query?.trim().replace(/[\\%_]/g, m => `\\${m}`);
+  const rows = await ctx.db
+    .select({
+      channelId: chat.channelId,
+      platform: channel.platform,
+      channelStatus: channel.status,
+      chatId: chat.externalConversationId,
+      name: chat.title,
+      kind: chat.scope,
+      lastMessageAt: chat.lastMessageAt
+    })
+    .from(chat)
+    .innerJoin(channel, eq(channel.id, chat.channelId))
+    .where(
+      and(
+        eq(channel.artifactId, ctx.artifactId),
+        inArray(channel.platform, POSTABLE_PLATFORMS),
+        input.private ? eq(chat.scope, PRIVATE) : ne(chat.scope, PRIVATE),
+        input.channelId ? eq(channel.id, input.channelId) : undefined,
+        query ? ilike(chat.title, `%${query}%`) : undefined
+      )
+    )
+    .orderBy(sql`${chat.lastMessageAt} desc nulls last`, desc(chat.id))
+    .limit(MAX_CHATS + 1);
+  return {
+    chats: rows.slice(0, MAX_CHATS),
+    ...(rows.length > MAX_CHATS ? { more: 'Narrow it with query.' } : {})
   };
 };
 
@@ -1202,6 +1263,8 @@ const run = async (
     case 'project':
       if (action === 'set_instructions')
         return stageProject(ctx, 'bot', action, input);
+      if (action === 'chats')
+        return outside('chats', await listChats(ctx, input));
       return json(await overview(ctx));
     case 'functions':
       if (action === 'read') return readActions(ctx, input);
