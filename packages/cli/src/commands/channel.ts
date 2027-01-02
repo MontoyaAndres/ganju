@@ -6,17 +6,34 @@ import {
   json as printJson,
   note,
   say,
-  table
+  table,
+  warn
 } from '../output.js';
 
-interface ChannelRow {
+interface ChannelBot {
+  username?: string | null;
+  name?: string | null;
+  firstName?: string | null;
+  globalName?: string | null;
+  teamName?: string | null;
+  displayPhoneNumber?: string | null;
+  verifiedName?: string | null;
+}
+
+export interface ChannelRow {
   id: string;
   platform: string;
-  metadata: {
-    whatsapp?: {
-      bot?: { displayPhoneNumber?: string; verifiedName?: string };
-    };
-  } | null;
+  status: string;
+  llmId: string | null;
+  conversationCount: number;
+  messageCount: number;
+  createdAt: string;
+  // `{ <platform>: { bot } }`, beside a `problem` when sending is failing.
+  metadata:
+    | ({ problem?: { text?: string } | null } & {
+        [platform: string]: { bot?: ChannelBot } | null | undefined;
+      })
+    | null;
 }
 
 interface TemplateRow {
@@ -43,6 +60,80 @@ const STATUS_COLOR: Record<string, (text: string) => string> = {
   REJECTED: color.red,
   PAUSED: color.red,
   DISABLED: color.red
+};
+
+const PLATFORM_LABEL: Record<string, string> = {
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  messenger: 'Messenger',
+  telegram: 'Telegram',
+  slack: 'Slack',
+  discord: 'Discord'
+};
+
+/** The account behind a channel, named as the dashboard names it. */
+export const channelName = (row: ChannelRow): string | null => {
+  const bot = row.metadata?.[row.platform]?.bot;
+  const handle = bot?.username ? `@${bot.username}` : null;
+  return (
+    bot?.displayPhoneNumber ||
+    bot?.verifiedName ||
+    (row.platform === 'messenger' ? bot?.name : null) ||
+    handle ||
+    bot?.name ||
+    bot?.firstName ||
+    bot?.teamName ||
+    bot?.globalName ||
+    null
+  );
+};
+
+/** `ganju channel list` — where the bot answers, and whether it is on. */
+const list = async (flags: { json?: boolean }): Promise<void> => {
+  const { api, projectPath } = await commandContext();
+  const channels = await api.request<ChannelRow[]>(`${projectPath}/channel`);
+
+  if (flags.json) {
+    printJson(
+      channels.map(row => ({
+        id: row.id,
+        platform: row.platform,
+        name: channelName(row),
+        status: row.status,
+        problem: row.metadata?.problem?.text ?? null,
+        ownModel: row.llmId !== null,
+        conversations: row.conversationCount,
+        messages: row.messageCount,
+        createdAt: row.createdAt
+      }))
+    );
+    return;
+  }
+  if (channels.length === 0) {
+    note('This project has no channels yet — connect one in the app');
+    return;
+  }
+  table([
+    ['PLATFORM', 'NAME', 'STATUS', 'MODEL', 'CHATS', 'ID'].map(color.gray),
+    ...channels.map(row => [
+      PLATFORM_LABEL[row.platform] ?? row.platform,
+      channelName(row) ?? color.gray('unnamed'),
+      row.status !== 'ACTIVE'
+        ? color.yellow('paused')
+        : row.metadata?.problem
+          ? color.red('has a problem')
+          : color.green('on'),
+      row.llmId ? 'your own' : 'default',
+      String(row.conversationCount),
+      row.id
+    ])
+  ]);
+  for (const row of channels) {
+    const problem = row.metadata?.problem?.text;
+    if (problem) {
+      warn(`${channelName(row) ?? row.id}: ${problem}`);
+    }
+  }
 };
 
 /**
@@ -140,11 +231,12 @@ export const channel = async (
   flags: { json?: boolean }
 ): Promise<void> => {
   const [sub] = positionals;
+  if (sub === 'list' || sub === 'ls') return list(flags);
   if (sub === 'templates') return templates(flags);
   throw new CliError(
     sub ? `Unknown channel command "${sub}"` : 'Which channel command?',
     {
-      hint: 'ganju channel templates'
+      hint: 'ganju channel list | templates'
     }
   );
 };

@@ -12,6 +12,7 @@ import { Plan } from '../../utils';
 import type { AppEnv } from '../../types';
 
 const TEST = utils.constants.CHANNEL_PLATFORM_TEST;
+const TRACE_OUTPUT_MAX_LENGTH = 4000;
 
 const scopeOf = (c: Context<AppEnv>) => ({
   projectId: c.req.param('projectId'),
@@ -163,12 +164,15 @@ const history = async (c: Context<AppEnv>) => {
   return c.json({ messages: rows });
 };
 
-const send = async (c: Context<AppEnv>) => {
+// `fromCli`: `ganju chat`, on its own route so that an API without it refuses
+// the message instead of running its actions for real.
+const answer = async (c: Context<AppEnv>, fromCli: boolean) => {
   const body = await c.req.json().catch(() => ({}));
   const values = await utils.Schema.BUILDER_TRY_MESSAGE.parseAsync({
     ...scopeOf(c),
     session: body?.session,
-    text: body?.text
+    text: body?.text,
+    dryRun: body?.dryRun
   });
   const database = db.create(c);
   await assertBuilderAllowed(c.env, database, values.organizationId);
@@ -176,7 +180,8 @@ const send = async (c: Context<AppEnv>) => {
     !(await RateLimitMiddleware.consumeRateLimit(
       c,
       'BUILDER_RATE_LIMITER',
-      `try:${values.userId}`
+      // A test file running in CI doesn't use up the dashboard's chat.
+      `${fromCli ? 'chat' : 'try'}:${values.userId}`
     ))
   ) {
     return RateLimitMiddleware.rateLimited(c);
@@ -213,9 +218,14 @@ const send = async (c: Context<AppEnv>) => {
       },
       externalConversationId: conversationKey(values.userId, values.session),
       conversationScope: utils.constants.CHANNEL_CONVERSATION_SCOPE_PRIVATE,
-      externalParticipantId: `owner:${values.userId}`,
+      // `ganju chat` is a new customer each time, so what the bot remembers
+      // from one test doesn't change the next.
+      externalParticipantId: fromCli
+        ? `cli:${values.userId}:${values.session}`
+        : `owner:${values.userId}`,
       participantDisplayName: user.name ?? null,
       userMessages: [{ text: values.text }],
+      dryRun: fromCli && values.dryRun,
       locale
     });
   } catch (error) {
@@ -249,8 +259,23 @@ const send = async (c: Context<AppEnv>) => {
     buttons:
       result.confirmation === 'asked'
         ? utils.confirmationButtonLabels(locale)
-        : null
+        : null,
+    ...(fromCli
+      ? {
+          sources: result.sources.map(source => source.title),
+          model: result.trace?.model ?? null,
+          available: result.trace?.available ?? [],
+          actions: (result.trace?.actions ?? []).map(action => ({
+            ...action,
+            output: action.output?.slice(0, TRACE_OUTPUT_MAX_LENGTH) ?? null
+          }))
+        }
+      : {})
   });
 };
 
-export const BuilderTryController = { history, send };
+export const BuilderTryController = {
+  history,
+  send: (c: Context<AppEnv>) => answer(c, false),
+  chat: (c: Context<AppEnv>) => answer(c, true)
+};

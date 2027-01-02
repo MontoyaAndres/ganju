@@ -23,6 +23,7 @@ import {
   titleOf,
   uriOf
 } from '../resourceFile.js';
+import { patiently } from '../patiently.js';
 import { confirmDestructive } from './data/shared.js';
 
 export interface ResourceOptions {
@@ -67,29 +68,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 const POLL_MS = 3000;
 const WAIT_LIMIT_MS = 15 * 60 * 1000;
-const MAX_RATE_LIMIT_WAITS = 5;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-
-// A 429 means the request never ran, so a long batch waits instead of
-// stopping halfway.
-const patiently = async <T>(send: () => Promise<T>): Promise<T> => {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await send();
-    } catch (error) {
-      if (
-        !isApiError(error) ||
-        error.status !== 429 ||
-        attempt > MAX_RATE_LIMIT_WAITS
-      ) {
-        throw error;
-      }
-      const seconds = error.retryAfter ?? 60;
-      warn(`rate limited; waiting ${seconds}s before going on`);
-      await new Promise(resolve => setTimeout(resolve, seconds * 1000));
-    }
-  }
-};
 
 // Without the stored text and the internal columns, which the API also sends.
 const publicRow = (row: ResourceRow): ResourceRow => ({

@@ -1894,7 +1894,9 @@ const BUILDER_TRY = BUILDER_SCOPE.extend({
 });
 
 const BUILDER_TRY_MESSAGE = BUILDER_TRY.extend({
-  text: z.string().trim().min(1).max(constants.BUILDER_TRY_MESSAGE_MAX_LENGTH)
+  text: z.string().trim().min(1).max(constants.BUILDER_TRY_MESSAGE_MAX_LENGTH),
+  // `ganju chat` only: run just the actions that read.
+  dryRun: z.boolean().default(true)
 });
 
 // The organization's assistant billing: whose Anthropic key it runs on (null

@@ -90,10 +90,11 @@ Enterprise — from ~$500/mo, contact us:
 ## Administer everything from the CLI
 
 The CLI covers custom tools end to end — login, link, build, deploy, test,
-logs, secrets, tokens, versions, rollback — and stops there. Everything else an
-organization owns is still dashboard-only: prompts, knowledge (resources),
-tools that aren't custom code, channels, LLM connections, members and
-invitations, projects and organizations themselves.
+logs, secrets, tokens, versions, rollback. Since January 2027 it also covers
+the bot's instructions, knowledge, renaming a project and listing channels.
+Everything else an organization owns is still dashboard-only: prompts, tools
+that aren't custom code, connecting channels, LLM connections, members and
+invitations, and creating or deleting projects and organizations.
 
 The gap is worth closing because the two audiences want opposite things from
 the same rows. Someone wiring Ganju into a deploy pipeline wants prompts and
@@ -186,20 +187,18 @@ To do, in order of value:
    checked on dev (ships with CLI 0.0.34):
    - `ganju instructions get|set` (`--file`, `--clear`, the 2,000-character
      limit);
-   - `ganju resource list|add|add-site|rm` (`--replace`, `--wait`, `--json`).
-
-   Left: `ganju project rename` and `ganju channel list`.
+   - `ganju resource list|add|add-site|rm` (`--replace`, `--wait`, `--json`);
+   - `ganju project rename` and `ganju channel list` (ship with CLI 0.0.35).
 
    Later, optional `instructions` and `resources` keys in `ganju.json`,
    applied by deploy the way `ganju data schema push` applies the schema.
-2. **`ganju chat` (#2):** talk to the bot from the terminal with the same
-   instructions, knowledge, tools and model as a channel. It prints the tools
-   called (arguments and result) and the resources cited. `--file cases.yaml`
-   takes assertions ("calls X", "never says Y") and exits non-zero on a
-   failure, for CI.
-   - Needs a test-run endpoint like the Test panel's.
-   - Writes are a decision, shared with item 3: a dry run, or a warning as
-     `ganju test` gives now.
+2. **`ganju chat` (#2):** done on 2027-01-02, ships with CLI 0.0.35 and needs
+   the API deployed first. Interactive, one-shot messages, or `--file
+   cases.yaml` with `calls`, `never_calls`, `says`, `never_says` and `cites`.
+   - Writes are off unless `--allow-writes`: only actions marked read-only run,
+     and the bot goes on as if the rest had.
+   - Its own route, `POST …/builder/chat`, so an older API refuses it instead of
+     running the actions.
 3. **`ganju test` leftovers (#3):**
    - test drafts take version numbers (4 tests, then the first deploy was v5).
      Either don't number test drafts or delete them after the run;

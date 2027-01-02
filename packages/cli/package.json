@@ -1,6 +1,6 @@
 {
   "name": "@ganju/cli",
-  "version": "0.0.34",
+  "version": "0.0.35",
   "description": "Write, deploy and debug Ganju custom tools from the terminal",
   "license": "Apache-2.0",
   "author": "MontoyaAndres <andresmontoyafcb@gmail.com>",
@@ -46,9 +46,10 @@
   },
   "devDependencies": {
     "@ganju/tsconfig": "*",
+    "@ganju/utils": "*",
     "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
-    "@ganju/utils": "*",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "yaml": "^2.9.1"
   }
 }

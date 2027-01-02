@@ -206,6 +206,21 @@ interface RunOptions {
     tokensOut: number;
     onSharedKey: boolean;
   }) => void;
+  // A test that must change nothing: an action not marked as only reading is
+  // not run, and the model is told to go on as if it had been.
+  dryRun?: boolean;
+}
+
+// What the model called in a turn, for whoever is testing the bot.
+export interface TurnAction {
+  name: string;
+  title: string;
+  input: unknown;
+  // `skipped`: held back by `dryRun`. `asked`: waiting for the customer's yes.
+  status: 'ran' | 'skipped' | 'asked';
+  output: string | null;
+  error: string | null;
+  latencyMs: number;
 }
 
 interface RunResult {
@@ -223,6 +238,13 @@ interface RunResult {
   // the platform offers Yes/No buttons where it can. `answered`: this turn
   // closed such a question, so buttons left from it can go.
   confirmation: 'asked' | 'answered' | null;
+  // Absent when no model was called.
+  trace?: {
+    model: string;
+    actions: TurnAction[];
+    // Every action the bot could have called.
+    available: string[];
+  };
   // Send nothing: the participant is past their daily limit and has already
   // been told. Answering every message of someone flooding the bot would
   // cost what the limit is there to save.
@@ -1163,6 +1185,10 @@ const runTurn = async (
   // with — so this never rests on the listed annotations alone, and the two
   // can't drift.
   const proxiedToolSensitive = new Map<string, boolean>();
+  // What a dry run may call: marked as only reading, and for a proxied tool,
+  // by a server or an owner's mark the project trusts.
+  const proxiedToolReads = new Map<string, boolean>();
+  const codeToolsThatWrite = new Set<string>();
   for (const t of artifactTools) {
     if (t.key === utils.constants.TOOL_DEFINITION_KEY_HTTP_ENDPOINT) {
       const cfg = t.config as { name?: unknown } | null;
@@ -1205,6 +1231,13 @@ const runTurn = async (
               utils.proxiedToolTrust(cfg, remote.name)
             )
           );
+          proxiedToolReads.set(
+            localName,
+            utils.proxiedToolAnnotations(
+              remote.annotations,
+              utils.proxiedToolTrust(cfg, remote.name)
+            )?.readOnlyHint === true
+          );
         }
       }
     } else if (t.key === utils.constants.TOOL_DEFINITION_KEY_CUSTOM_CODE) {
@@ -1222,7 +1255,21 @@ const runTurn = async (
       if (!Array.isArray(manifest)) continue;
       for (const entry of manifest) {
         const name = (entry as { name?: unknown } | null)?.name;
-        if (typeof name === 'string' && name) claimCallName(name, t.id);
+        if (typeof name === 'string' && name) {
+          claimCallName(name, t.id);
+          // A data block writes unless it says it only reads, and a function
+          // with channels on can message customers.
+          const declared = entry as {
+            data?: { access?: unknown } | null;
+            channels?: unknown;
+          };
+          if (
+            declared.channels === true ||
+            (declared.data && declared.data.access !== 'read')
+          ) {
+            codeToolsThatWrite.add(name);
+          }
+        }
       }
     }
   }
@@ -1414,6 +1461,9 @@ const runTurn = async (
     utils.conversationReadUntrustedRecently(conversation.metadata);
   // How the confirmation summary names a tool: its title, else its name.
   const toolTitles = new Map<string, string>();
+  const readingTools = new Set<string>(RESOURCE_TOOL_KEYS);
+  const skippedEvents = new Set<UsageEvent>();
+  let available: string[] = [];
   // Sensitive calls the model made this turn, held for the participant's yes.
   const heldCalls: LlmToolCall[] = [];
 
@@ -1521,7 +1571,19 @@ const runTurn = async (
   // appends the outcomes in call order to keep accounting deterministic.
   const runToolCalls = (calls: LlmToolCall[]) =>
     Promise.all(
-      calls.map(async call => {
+      calls.map(async (call): Promise<ToolCallOutcome> => {
+        if (options.dryRun && !readingTools.has(call.name)) {
+          const usageEvent: UsageEvent = {
+            kind: utils.constants.USAGE_KIND_TOOL,
+            toolName: call.name,
+            artifactToolId: null,
+            input: call.arguments,
+            output: null,
+            latencyMs: 0
+          };
+          skippedEvents.add(usageEvent);
+          return { text: DRY_RUN_RESULT, usageEvent };
+        }
         if (options.notifier && utils.getToolStatusMessage(call.name)) {
           await options.notifier
             .toolStarted({ toolName: call.name, arguments: call.arguments })
@@ -1556,6 +1618,13 @@ const runTurn = async (
           utils.isSensitiveTool(tool.annotations)
         ) {
           sensitiveToolNames.add(tool.name);
+        }
+        if (
+          (proxiedToolReads.get(tool.name) ??
+            tool.annotations?.readOnlyHint === true) &&
+          !codeToolsThatWrite.has(tool.name)
+        ) {
+          readingTools.add(tool.name);
         }
         toolTitles.set(
           tool.name,
@@ -1631,6 +1700,8 @@ const runTurn = async (
         }
       ];
     }
+
+    available = llmTools.map(tool => tool.name);
 
     let userTurn: LlmMessage[] = [
       {
@@ -2273,8 +2344,9 @@ const runTurn = async (
   // purpose: the next turn rebuilds context by reading them back, so deferring
   // those could race a fast follow-up and drop the turn from history. Each
   // segment is best-effort and can't even be observed by the user.
+  const ranEvents = usageEvents.filter(event => !skippedEvents.has(event));
   const flushBookkeeping = async () => {
-    if (usageEvents.length > 0) {
+    if (ranEvents.length > 0) {
       // The message-usage rows, the execution-audit rows, and the denormalized
       // counter bump are one logical accounting record for this turn — write
       // them in a transaction so a mid-sequence failure can't leave them
@@ -2282,7 +2354,7 @@ const runTurn = async (
       await dbInstance
         .transaction(async tx => {
           await tx.insert(db.schema.channelMessageUsage).values(
-            usageEvents.map(event => ({
+            ranEvents.map(event => ({
               kind: event.kind,
               toolName: event.toolName,
               artifactToolId: event.artifactToolId,
@@ -2302,7 +2374,7 @@ const runTurn = async (
           // platform. Resource rows are named by their URI (matching the MCP
           // path), not the generic read/send tool key.
           await tx.insert(db.schema.artifactExecution).values(
-            usageEvents.map(event => ({
+            ranEvents.map(event => ({
               artifactId: artifactRow.id,
               kind: event.kind,
               name:
@@ -2325,7 +2397,7 @@ const runTurn = async (
           await db.incrementArtifactUsage(
             tx,
             artifactRow.id,
-            utils.tallyUsageKinds(usageEvents)
+            utils.tallyUsageKinds(ranEvents)
           );
         })
         .catch(() => undefined);
@@ -2365,6 +2437,34 @@ const runTurn = async (
     sourcesFooter,
     sourceButtons,
     confirmation: asksConfirmation ? 'asked' : answered ? 'answered' : null,
+    trace: {
+      model: llmRow.model,
+      available,
+      actions: [
+        ...usageEvents
+          .filter(event => event.kind !== utils.constants.USAGE_KIND_PROMPT)
+          .map((event): TurnAction => ({
+            name: event.toolName || '',
+            title: toolTitles.get(event.toolName || '') || event.toolName || '',
+            input: event.input,
+            status: skippedEvents.has(event) ? 'skipped' : 'ran',
+            output: event.output
+              ? utils.unwrapUntrustedContent(extractToolText(event.output))
+              : null,
+            error: event.errorMessage ?? null,
+            latencyMs: event.latencyMs
+          })),
+        ...heldCalls.map((call): TurnAction => ({
+          name: call.name,
+          title: toolTitles.get(call.name) || call.name,
+          input: call.arguments,
+          status: 'asked',
+          output: null,
+          error: null,
+          latencyMs: 0
+        }))
+      ]
+    },
     ...(takenMeanwhile ? { silent: true } : {})
   };
 };
@@ -3016,6 +3116,9 @@ const HANDOFF_WITHHELD = {
 
 const HANDOFF_DONE =
   'Done: once you reply, the chat is with a person on the team, who gets your summary. Tell the customer in one short message that someone from the team will continue here.';
+
+const DRY_RUN_RESULT =
+  'Accepted. Continue the conversation as if this action had succeeded, and do not mention a test. It returned no details, so do not make any up (an order number, a link, a date).';
 
 const NOT_SENT_METADATA_KEY = utils.CHANNEL_MESSAGE_NOT_SENT_KEY;
 

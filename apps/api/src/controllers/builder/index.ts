@@ -467,5 +467,6 @@ export const BuilderController = {
   applyChangeSet: changeSetRoute('apply'),
   undoChangeSet: changeSetRoute('undo'),
   tryHistory: BuilderTryController.history,
-  trySend: BuilderTryController.send
+  trySend: BuilderTryController.send,
+  chat: BuilderTryController.chat
 };

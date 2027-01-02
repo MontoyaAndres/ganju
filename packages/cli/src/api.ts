@@ -208,7 +208,10 @@ const describeFailure = async (
           : payload?.feature === 'rawStorage' ||
               payload?.feature === 'embeddedStorage'
             ? 'Remove what you no longer need with `ganju resource rm`, or check the plan under the organization’s billing settings.'
-            : 'Custom tools are a paid feature — upgrade the organization to Pro.'
+            : payload?.feature === 'builder' ||
+                payload?.feature === 'builderCredits'
+              ? 'Testing the bot is on Pro and Enterprise, and uses assistant credits when the bot runs on the default model.'
+              : 'Custom tools are a paid feature — upgrade the organization to Pro.'
     });
   }
 

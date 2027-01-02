@@ -102,13 +102,16 @@ terminal, y `ganju --version` para ver qué versión tienes.
 | `ganju rollback <version>` | Vuelve a poner una versión que estuvo en vivo. |
 | `ganju secret set\|list\|rm` | Los valores que lee `ctx.secret()`. |
 | `ganju token create\|list\|revoke` | Tokens duraderos para CI, limitados a este proyecto. |
+| `ganju project rename "<nombre>"` | Cambia el nombre del proyecto (de 3 a 100 caracteres). Su dirección MCP sigue igual. |
 
 ### Instrucciones, conocimiento, canales y datos
 
 | Comando | Qué hace |
 | --- | --- |
+| `ganju chat` | Habla con el bot, o ejecuta conversaciones de prueba desde un archivo. Mira [Probar el bot](#probar-el-bot). |
 | `ganju instructions get\|set` | Lee o reemplaza las [instrucciones del bot](#instrucciones-del-bot). |
 | `ganju resource list\|add\|add-site\|rm` | Los archivos y sitios web donde busca el bot. Mira [Conocimiento](#conocimiento). |
+| `ganju channel list` | Cada [canal](/es/docs/channels/) del proyecto: plataforma, cuenta, si está activo y si tiene un problema para enviar. |
 | `ganju channel templates` | Las plantillas de mensajes de WhatsApp de los canales del proyecto, con su estado en Meta. |
 | `ganju data …` | La base de datos del proyecto: tablas, filas, importaciones, exportaciones, consultas guardadas, el esquema como código y la restauración. Mira [Datos del proyecto](#datos-del-proyecto). |
 
@@ -135,14 +138,15 @@ querías.
 | `--project <nombre o id>` | `link` | Se salta la pregunta del proyecto. |
 | `--status` | `link` | Muestra lo que está vinculado. |
 | `--expires <días\|never>` | `token create` | Cuándo deja de funcionar el token. |
-| `--file <ruta>` | `instructions set` | Lee las instrucciones de un archivo (`-` para la entrada estándar). |
+| `--file <ruta>` | `instructions set`, `chat` | Lee las instrucciones de un archivo (`-` para la entrada estándar), o los casos de prueba. |
+| `--allow-writes` | `chat` | Ejecuta todas las acciones de verdad. |
 | `--clear` | `instructions set` | Quita las instrucciones. |
 | `--title`, `--description` | `resource add`, `resource add-site` | El nombre del recurso y de qué trata. |
 | `--replace` | `resource add` | Actualiza el archivo que tiene la misma URI. |
 | `--max-pages`, `--max-depth` | `resource add-site` | Cuánto del sitio se rastrea. |
 | `--wait` | `resource add`, `resource add-site` | Espera hasta que el bot pueda buscar en él. |
 | `-y`, `--yes` | `test`, `resource rm` | Sigue sin preguntar. |
-| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `instructions`, `resource`, `channel templates`, la mayoría de los comandos `data` | Salida legible por máquina. |
+| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `chat`, `instructions`, `resource`, `project rename`, `channel list`, `channel templates`, la mayoría de los comandos `data` | Salida legible por máquina. |
 
 Las flags de `ganju data` están en [Datos del proyecto](#datos-del-proyecto).
 
@@ -517,6 +521,67 @@ reglas de condiciones, disparadores por tiempo y acciones están en
 [Disparadores](/es/docs/data/triggers/#desplegar-disparadores-con-la-cli), y
 las programaciones tienen su propia página,
 [Programaciones](/es/docs/data/schedules/).
+
+## Probar el bot
+
+```bash
+ganju chat
+ganju chat "¿Están abiertos hoy?"
+ganju chat "Quiero dos" "Sí, confirmo"
+ganju chat --file cases.yaml
+```
+
+`ganju chat` habla con el bot como lo haría un cliente, con las mismas
+instrucciones, conocimiento, acciones y modelo del primer canal del proyecto.
+Debajo de cada mensaje ves las acciones que llamó, qué les envió y qué
+respondieron. Varios mensajes en un comando son una sola conversación, y cada
+ejecución empieza como un cliente nuevo.
+
+**Por defecto no se guarda ni se envía nada.** Solo se ejecutan las acciones
+marcadas como de solo lectura. Las demás aparecen como **would have run** (se
+habría ejecutado), y el bot sigue como si se hubieran ejecutado.
+`--allow-writes` ejecuta todo de verdad: un pedido se guarda y un correo se
+envía. Una acción tuya que cambia algo pero está marcada con `readOnlyHint` en
+`ganju.json` se ejecuta en los dos casos, así que revisa tus
+[anotaciones](/es/docs/tools/functions/).
+
+### Archivos de prueba
+
+```yaml
+cases:
+  - name: Pregunta la salsa antes de tomar el pedido
+    send: Quiero un wrap de pollo a domicilio
+    expect:
+      says: salsa
+      never_calls: data-write
+  - name: Toma el pedido cuando tiene todo
+    send:
+      - Quiero un wrap de pollo con salsa de ajo, para la Calle 12
+      - Sí, confirmo
+    expect:
+      calls: data-write
+      says: /\$?41[.,]?000/
+```
+
+| Clave | Pasa cuando |
+| --- | --- |
+| `calls` | El bot llamó cada una de estas acciones en algún momento, aunque no se haya ejecutado. |
+| `never_calls` | No llamó ninguna de estas. |
+| `says` | La última respuesta contiene cada uno de estos textos. |
+| `never_says` | Ninguna respuesta contiene alguno de estos. |
+| `cites` | Citó cada uno de estos recursos, por su título. |
+
+Cada una recibe un texto o una lista. Las mayúsculas y las tildes no importan, y
+un texto entre barras es una expresión regular. Una acción que el bot no tiene
+hace fallar el caso, así que un error de tipeo nunca pasa desapercibido.
+
+El comando termina con error cuando un caso falla, así que sirve en CI. Los
+modelos redactan distinto cada vez: revisa las acciones y los datos que
+importan, no frases completas.
+
+Probar necesita Pro o Enterprise. Con el modelo por defecto usa créditos del
+asistente; con un modelo propio, la cuenta de ese proveedor. Permite 10 mensajes
+por minuto, y espera cuando un archivo tiene más.
 
 ## Instrucciones del bot
 

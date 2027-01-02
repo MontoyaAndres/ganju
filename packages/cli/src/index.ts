@@ -4,6 +4,7 @@ import { CliError, isCliError } from './errors.js';
 import { color, fail, note, say } from './output.js';
 import { build } from './commands/build.js';
 import { channel } from './commands/channel.js';
+import { chat } from './commands/chat.js';
 import { data, dataUsage } from './commands/data/index.js';
 import { deploy } from './commands/deploy.js';
 import { init } from './commands/init.js';
@@ -11,6 +12,7 @@ import { instructions } from './commands/instructions.js';
 import { link, showLink } from './commands/link.js';
 import { login, logout, whoami } from './commands/login.js';
 import { logs } from './commands/logs.js';
+import { project } from './commands/project.js';
 import { resource } from './commands/resource.js';
 import { secret } from './commands/secret.js';
 import { test } from './commands/test.js';
@@ -59,6 +61,7 @@ const FLAGS = {
   'max-pages': { type: 'string' },
   'max-depth': { type: 'string' },
   wait: { type: 'boolean' },
+  'allow-writes': { type: 'boolean' },
   // ganju data
   name: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
@@ -109,6 +112,12 @@ ${color.bold('Managing what is live')}
   ganju rollback <version>      put a previously live version back
   ganju secret set|list|rm      the values ctx.secret() reads
   ganju token                   credentials for CI, scoped to this project
+  ganju project rename <name>   change the project's name, not its MCP address
+
+${color.bold('Testing the bot')}
+  ganju chat                    talk to it as a customer would
+  ganju chat "<message>"        send one message, or several in turn
+  ganju chat --file cases.yaml  run test conversations; fails if one does
 
 ${color.bold("The bot's instructions and knowledge")}
   ganju instructions get        print how the bot is told to answer
@@ -119,6 +128,7 @@ ${color.bold("The bot's instructions and knowledge")}
   ganju resource rm <resource>  remove one, by title, URI or id
 
 ${color.bold('Channels')}
+  ganju channel list            where the bot answers, and whether it is on
   ganju channel templates       WhatsApp message templates and Meta's status
 
 ${color.bold('Project data')}
@@ -150,6 +160,11 @@ ${color.bold('Flags')}
                                 asking (required without a terminal)
   --expires <days|never>        token create: when it stops working
   --json                        machine-readable output where it makes sense
+
+  chat:
+  --file <path>                 run the cases in a YAML or JSON file
+  --allow-writes                run every action for real; without it, only the
+                                ones that read
 
   instructions and resource:
   --file <path>                 instructions set: read them from a file (- for
@@ -352,6 +367,14 @@ const main = async (argv: string[]): Promise<void> => {
         yes: flag('yes'),
         json: flag('json')
       });
+    case 'chat':
+      return chat(positionals, {
+        file: flag('file'),
+        allowWrites: flag('allow-writes'),
+        json: flag('json')
+      });
+    case 'project':
+      return project(positionals, { json: flag('json') });
     case 'channel':
       return channel(positionals, { json: flag('json') });
     case 'data':

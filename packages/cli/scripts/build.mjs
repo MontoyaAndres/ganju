@@ -17,9 +17,12 @@
 //
 // SheetJS (`xlsx`, for importing spreadsheets) is bundled too, but into its own
 // chunk beside index.js: it is loaded only when a spreadsheet is imported, so
-// every other command starts without parsing it.
+// every other command starts without parsing it. So is `yaml`, for the test files
+// of `ganju chat`.
 import { build } from 'esbuild';
 import { chmod, readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const outdir = fileURLToPath(new URL('../dist', import.meta.url));
@@ -31,6 +34,13 @@ const out = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 // the only one nothing checks.
 const { version } = JSON.parse(
   await readFile(new URL('../package.json', import.meta.url), 'utf8')
+);
+
+// What `yaml` gives Node is CommonJS that requires `process`, which an ES module
+// bundle can't do. Its browser build is the same parser as ES modules.
+const yaml = join(
+  createRequire(import.meta.url).resolve('yaml'),
+  '../../browser/index.js'
 );
 
 const result = await build({
@@ -45,6 +55,7 @@ const result = await build({
   target: 'node20',
   // Node builtins resolve at runtime; esbuild ships its own binary.
   external: ['esbuild'],
+  alias: { yaml },
   // tsc has no way to emit a shebang and a shebang in the source is a syntax
   // error to every editor that reads it, so it is prepended here instead.
   banner: { js: '#!/usr/bin/env node' },

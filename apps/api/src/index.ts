@@ -761,6 +761,11 @@ app
     UserMiddleware.verify,
     BuilderController.trySend
   )
+  .post(
+    '/organization/:organizationId/project/:projectId/builder/chat',
+    UserMiddleware.verify,
+    BuilderController.chat
+  )
   .get(
     '/organization/:organizationId/project/:projectId/artifact/custom-code/logs',
     UserMiddleware.verify,

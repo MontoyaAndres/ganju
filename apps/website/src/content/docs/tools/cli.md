@@ -99,13 +99,16 @@ and `ganju --version` for the version you have.
 | `ganju rollback <version>` | Put a previously live version back. |
 | `ganju secret set\|list\|rm` | The values `ctx.secret()` reads. |
 | `ganju token create\|list\|revoke` | Durable tokens for CI, scoped to this project. |
+| `ganju project rename "<name>"` | Change the project's name (3 to 100 characters). Its MCP address stays the same. |
 
 ### Instructions, knowledge, channels and data
 
 | Command | What it does |
 | --- | --- |
+| `ganju chat` | Talk to the bot, or run test conversations from a file. See [Test the bot](#test-the-bot). |
 | `ganju instructions get\|set` | Read or replace the [bot's instructions](#bot-instructions). |
 | `ganju resource list\|add\|add-site\|rm` | The files and websites the bot searches. See [Knowledge](#knowledge). |
+| `ganju channel list` | Every [channel](/docs/channels/) of the project: platform, account, whether it's on, and any problem sending. |
 | `ganju channel templates` | The WhatsApp message templates of the project's channels, with Meta's status. |
 | `ganju data …` | The project's database: tables, rows, imports, exports, saved queries, schema as code and restore. See [Project data](#project-data). |
 
@@ -131,14 +134,15 @@ defines is an error, so a typo never runs a command you didn't mean.
 | `--project <name or id>` | `link` | Skip the project prompt. |
 | `--status` | `link` | Show what is linked. |
 | `--expires <days\|never>` | `token create` | When the token stops working. |
-| `--file <path>` | `instructions set` | Read the instructions from a file (`-` for standard input). |
+| `--file <path>` | `instructions set`, `chat` | Read the instructions from a file (`-` for standard input), or the test cases. |
+| `--allow-writes` | `chat` | Run every action for real. |
 | `--clear` | `instructions set` | Remove the instructions. |
 | `--title`, `--description` | `resource add`, `resource add-site` | Name the resource and say what it's about. |
 | `--replace` | `resource add` | Update the file that has the same URI. |
 | `--max-pages`, `--max-depth` | `resource add-site` | How much of the site to crawl. |
 | `--wait` | `resource add`, `resource add-site` | Wait until the bot can search it. |
 | `-y`, `--yes` | `test`, `resource rm` | Go ahead without asking. |
-| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `instructions`, `resource`, `channel templates`, most `data` commands | Machine-readable output. |
+| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `chat`, `instructions`, `resource`, `project rename`, `channel list`, `channel templates`, most `data` commands | Machine-readable output. |
 
 The flags of `ganju data` are listed under [Project data](#project-data).
 
@@ -502,6 +506,65 @@ secret of a new webhook trigger, shown once. The rules for conditions, time
 triggers and actions are in
 [Triggers](/docs/data/triggers/#deploy-triggers-with-the-cli), and schedules
 have their own page, [Schedules](/docs/data/schedules/).
+
+## Test the bot
+
+```bash
+ganju chat
+ganju chat "Are you open today?"
+ganju chat "I want two" "Yes, confirm it"
+ganju chat --file cases.yaml
+```
+
+`ganju chat` talks to the bot as a customer would, with the same instructions,
+knowledge, actions and model as the project's first channel. Under each message
+you see the actions it called, what it sent them and what they answered.
+Several messages in one command are one conversation, and every run starts as a
+new customer.
+
+**Nothing is saved or sent by default.** Only actions marked as only reading
+run. The rest show as **would have run**, and the bot goes on as if they had.
+`--allow-writes` runs everything for real: an order is saved and an email is
+sent. An action of yours that changes something but is marked `readOnlyHint` in
+`ganju.json` runs either way, so check your [annotations](/docs/tools/functions/).
+
+### Test files
+
+```yaml
+cases:
+  - name: Asks which sauce before taking the order
+    send: I'd like a chicken wrap for delivery
+    expect:
+      says: sauce
+      never_calls: data-write
+  - name: Takes the order once it has everything
+    send:
+      - I'd like a chicken wrap with garlic sauce, to 12 Main St
+      - Yes, confirm it
+    expect:
+      calls: data-write
+      says: /\$?41[.,]?000/
+```
+
+| Key | Passes when |
+| --- | --- |
+| `calls` | The bot called each of these actions at some point, including one that was held back. |
+| `never_calls` | It called none of these. |
+| `says` | The last reply contains each of these. |
+| `never_says` | No reply contains any of these. |
+| `cites` | It cited each of these resources, by title. |
+
+Each one takes a text or a list. Capitals and accents don't matter, and a text
+between slashes is a regular expression. An action the bot doesn't have fails
+the case, so a typo never passes quietly.
+
+The command exits with an error when a case fails, so it works in CI. Models
+word things differently each time: check the actions and the facts that matter,
+not whole sentences.
+
+Testing needs Pro or Enterprise. On the default model it uses assistant credits;
+on a model of your own, that provider's account. It allows 10 messages a minute,
+and waits when a file has more.
 
 ## Bot instructions
 

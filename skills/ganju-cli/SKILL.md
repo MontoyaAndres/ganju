@@ -1,6 +1,6 @@
 ---
 name: ganju-cli
-description: Build on Ganju from a terminal. Write, test, deploy and debug custom tools (Functions) with the `ganju` CLI and the `@ganju/sdk` handler API, manage the project's database with `ganju data` and `ganju.data.json`, set the bot's instructions and add files and websites to its knowledge, and know which parts of a Ganju bot (channels, prompts, catalog tools) live in the app instead. Use this whenever the user works in a folder with a `ganju.json` or `ganju.data.json`, imports `@ganju/sdk` or `defineTool`, mentions `@ganju/cli` or any `ganju` command (init, link, build, test, deploy, logs, versions, rollback, secret, token, instructions, resource, data), mentions Ganju at all, or wants to add a tool, a table or a trigger to their Ganju MCP server, assistant or bot, even if they only say "make my assistant able to do X" in a Ganju project, or ask why a Ganju tool call failed.
+description: Build on Ganju from a terminal. Write, test, deploy and debug custom tools (Functions) with the `ganju` CLI and the `@ganju/sdk` handler API, manage the project's database with `ganju data` and `ganju.data.json`, set the bot's instructions and add files and websites to its knowledge, and know which parts of a Ganju bot (channels, prompts, catalog tools) live in the app instead. Use this whenever the user works in a folder with a `ganju.json` or `ganju.data.json`, imports `@ganju/sdk` or `defineTool`, mentions `@ganju/cli` or any `ganju` command (init, link, build, test, deploy, logs, versions, rollback, secret, token, chat, instructions, resource, data), mentions Ganju at all, or wants to add a tool, a table or a trigger to their Ganju MCP server, assistant or bot, even if they only say "make my assistant able to do X" in a Ganju project, or ask why a Ganju tool call failed.
 ---
 
 # Ganju CLI
@@ -34,11 +34,11 @@ and coding agents use this CLI.
 | Piece | What it is | Changed from |
 | --- | --- | --- |
 | Organization | The team, billing and plan (Pro, after a 7-day trial, or Enterprise). Holds projects | App: Settings |
-| Project | One application: everything below belongs to one project. Has a name, a description and a slug (its MCP URL) | App: the project's Home. Changing the slug changes the MCP URL |
+| Project | One application: everything below belongs to one project. Has a name, a description and a slug (its MCP URL) | `ganju project rename "<name>"` (CLI 0.0.35+) changes the name only. The rest: App, the project's Home. Changing the slug changes the MCP URL |
 | Knowledge (resources) | Files, notes and crawled websites the AI searches and cites | `ganju resource list\|add\|add-site\|rm` (CLI 0.0.34+), or the app's Resources page, which also connects Drive and OneDrive. Functions can read and write it with `ctx.resources` |
 | Bot instructions | How the bot answers on channels (tone, rules, what to ask), up to 2,000 characters | `ganju instructions get\|set --file bot.md` (CLI 0.0.34+), or the app's Channels page |
 | Prompts | Reusable templates that become slash commands | App: Prompts page |
-| Channels | The WhatsApp, Instagram, Messenger, Telegram, Slack and Discord bots, each with a model | App: Channels page. `ganju channel templates` lists WhatsApp templates |
+| Channels | The WhatsApp, Instagram, Messenger, Telegram, Slack and Discord bots, each with a model | App: Channels page. `ganju channel list` (CLI 0.0.35+) shows them and any problem sending; `ganju channel templates` lists WhatsApp templates |
 | Tools | Catalog integrations (Gmail, Calendar…), HTTP endpoints (one API request, no code), remote MCP servers, and **Functions** (your code) | Functions: this CLI. The rest: App, Tools page |
 | Data | The project's database: typed tables, relations, search, named queries, triggers, schedules, restore to any moment in 30 days | `ganju data …` and `ganju.data.json`; triggers and schedules in `ganju.json`. Also the app's Data page |
 
@@ -140,6 +140,14 @@ behind, which is harmless. A function that can write to the database makes
 `--yes`, which you should only do when the user agreed to real writes. Its rows stay
 written, so clean them up with `ganju data delete` afterwards or test against
 rows you made for it.
+
+**`ganju chat "<message>" --json` tests the whole bot** (CLI 0.0.35+): its
+instructions, knowledge and actions, as a customer would meet them. Only actions
+marked as only reading run; the rest come back with `"status": "skipped"`. Use
+it after changing the instructions or a tool's description. Pass
+`--allow-writes` only when the user agreed to real writes. `ganju chat --file
+cases.yaml` runs test conversations (`send`, and `expect` with `calls`,
+`never_calls`, `says`, `never_says`, `cites`) and exits non-zero on a failure.
 
 `ganju test` checks the input against the tool's input schema before running
 and the output against its output schema after. Both are reported. Treat an

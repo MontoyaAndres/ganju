@@ -33,8 +33,11 @@ with `GANJU_API_URL`.
 | `ganju versions` / `ganju rollback <n>` | What exists, which one is live, and going back |
 | `ganju secret set\|list\|rm` | The values `ctx.secret()` reads |
 | `ganju token create\|list\|revoke` | Personal access tokens for CI, scoped to the linked project |
+| `ganju chat ["<message>"…]` | Talk to the bot as a customer would and see the actions it calls. Only the ones that read run, unless `--allow-writes`. `--file cases.yaml` runs test conversations and fails if one does |
 | `ganju instructions get\|set` | How the bot answers on its channels: print it, or replace it from text or `--file` |
 | `ganju resource list\|add\|add-site\|rm` | The bot's knowledge: upload files (`--replace` to update them, `--wait` until they're searchable), crawl a website, remove one |
+| `ganju project rename "<name>"` | Change the project's name; its MCP address stays the same |
+| `ganju channel list\|templates` | The project's channels and whether they're on, and its WhatsApp templates with Meta's status |
 | `ganju data …` | The project's database: tables, rows, import, export, restore and schema as code — [below](#ganju-data) |
 
 ## `ganju data`
