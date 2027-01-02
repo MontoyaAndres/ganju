@@ -208,23 +208,23 @@ To do, in order of value:
      first): a test removes its draft when the run ends, so tests don't use up
      version numbers. `--keep-draft` keeps it. An older API keeps the draft, as
      before;
-   - `--rollback`: run the writes and undo them, showing what would have been
-     written. That's hard on the data object. A checkpoint before and an
-     offer to restore after (`ganju data checkpoint` exists) may be enough.
+   - `--rollback` (run the writes and undo them): set aside on 2027-01-02. A
+     test that writes warns first, and `ganju data checkpoint` already saves
+     and restores by hand. A restore rolls back the whole database, real rows
+     written during the test included.
 4. **A way to say "no outside hosts" (#4):** built on 2027-01-02.
    `allowedHosts: ["none"]`, and only that, blocks every outside host; an empty
    list still means any public host, so nothing live changes. `init` starts
    with it, the Assistant uses it, and `build --strict` fails on an empty list.
    The platform's own hosts (Google and Microsoft sign-in, embeddings, the chat
    apps' APIs) stay reachable from any function.
-5. **`ganju.data.json` tooling (#5):**
-   - publish a JSON Schema generated from `DATA_TABLE_INPUT`/`DATA_QUERY_INPUT`
-     (the website doesn't depend on utils yet) and have `pull` write
-     `"$schema"`;
-   - `ganju data schema init --example`.
-6. **`ganju conversations` (#6):** list, show one (messages, resources cited,
-   tools called) and `--follow`. Customer personal data hidden by default,
-   with a flag to show it. Decide who may see it first.
+5. **`ganju.data.json` tooling (#5):** set aside on 2027-01-02. A published
+   JSON Schema (with `pull` writing `"$schema"`) and
+   `ganju data schema init --example` are conveniences for editing the file;
+   nobody is blocked without them. Build them if someone asks.
+6. **`ganju conversations` (#6):** set aside on 2027-01-02. The app already
+   shows every conversation, with its messages and the tools the bot called,
+   and a CLI version would need its own rules for who may see customer data.
 7. **Chat picker for the "Send a chat message" trigger (#11):** built on
    2027-01-02. The form lists the chats the bot has answered in, groups first,
    and still takes a typed id. Telegram supergroups now work: their chat type
@@ -235,21 +235,17 @@ To do, in order of value:
    next message.
 8. **`personal` columns:** stored and shown by `ganju data tables`, but nothing
    acts on them. The user listed it as a strength, so they think it does
-   something. Decide what it should do (hide in exports, logs and channel
-   answers) or drop it.
+   something. Decided on 2027-01-02: it stays a label for now, and the docs
+   say so. Making it hide those columns in exports, logs and channel answers
+   waits for a customer who asks about privacy, or for SOC 2.
 9. **The project switcher kept the old name after a rename:** fixed on
    2027-01-02; it reloads every time it opens.
-10. **`ganju docs <topic>`:** print a docs page from inside the CLI package, so
-    a coding agent has Ganju's docs offline and matching the installed
-    version. The `ganju-cli` skill now tells agents to fetch the `.md` pages
-    (a docs map, and an overview of what lives in the app versus the CLI), but
-    some agents can't fetch.
-    - Bundle the docs Markdown into the CLI at build time from
-      `apps/website/src/content/docs` (and `docs-es`).
-    - `ganju docs` lists the topics; `ganju docs data/schema-file` prints one;
-      `--lang es`.
-    - Then the skill says "run `ganju docs <topic>`" and its `references/` can
-      shrink to what isn't in the docs.
+10. **`ganju docs <topic>`:** dropped on 2027-01-02. The idea was to print a
+    docs page from inside the CLI package, for coding agents that can't fetch
+    web pages. The `ganju-cli` skill already covers it: a map of the `.md`
+    pages, and `references/` for agents that can't fetch. Almost every other
+    command needs the network anyway, and the docs would add about 1 MB to
+    each install.
 
 Deferred, with the reason:
 
