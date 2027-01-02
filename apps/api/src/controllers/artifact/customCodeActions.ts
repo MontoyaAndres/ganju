@@ -45,6 +45,11 @@ type CreateVersionValues = Parsed<
 type UploadBundleValues = Parsed<
   typeof utils.Schema.ARTIFACT_CUSTOM_CODE_UPLOAD_BUNDLE
 >;
+// The central handler shows a message only when it knows the status, from the
+// error itself or from a word in it; any other is answered as a plain 500.
+const refused = (message: string, status: 400 | 404 | 409 = 409): Error =>
+  Object.assign(new Error(message), { status });
+
 type DeleteDraftValues = Parsed<
   typeof utils.Schema.ARTIFACT_CUSTOM_CODE_DELETE_DRAFT
 >;
@@ -272,11 +277,7 @@ export const deleteDraft = async (
     )
     .returning();
   if (!deleted) {
-    // The handler shows a message only when the error carries its status.
-    throw Object.assign(
-      new Error('Only a draft that was never published can be deleted.'),
-      { status: 409 }
-    );
+    throw refused('Only a draft that was never published can be deleted.');
   }
 
   const bucket = caller.env.STORAGE_BUCKET;
@@ -407,8 +408,9 @@ export const runTest = async (
   ).find(candidate => candidate.name === currentValues.tool);
 
   if (!entry) {
-    throw new Error(
-      `This version does not declare a tool named "${currentValues.tool}".`
+    throw refused(
+      `This version does not declare a tool named "${currentValues.tool}".`,
+      400
     );
   }
 
@@ -433,13 +435,13 @@ export const runTest = async (
   }
 
   if (!version.sourceKey) {
-    throw new Error('This version has no code to run yet.');
+    throw refused('This version has no code to run yet.');
   }
 
   const bucket = caller.env.STORAGE_BUCKET;
   const object = bucket ? await bucket.get(version.sourceKey) : null;
   if (!object) {
-    throw new Error(
+    throw refused(
       'The code for this version is no longer in storage, so it cannot be run. Upload it again.'
     );
   }
@@ -568,7 +570,7 @@ export const switchVersion = async (
   );
 
   if (!tool) {
-    throw new Error('No custom code is installed on this artifact.');
+    throw refused('No custom code is installed on this artifact.', 404);
   }
 
   // Read-only resolution, so unlike the create and upload paths this one does
@@ -638,7 +640,7 @@ export const switchVersion = async (
   const bucket = caller.env.STORAGE_BUCKET;
   const object = bucket ? await bucket.get(version.sourceKey) : null;
   if (!object) {
-    throw new Error(
+    throw refused(
       'The bundle for this version is no longer in storage, so it cannot be published. Upload it again.'
     );
   }
