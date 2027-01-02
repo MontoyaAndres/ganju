@@ -343,9 +343,9 @@ deploys it for you.
 TypeScript, and the CLI bundles your packages. The code runs outside Node, so
 packages that need Node's own features, like reading local files, won't work.
 
-**Can I do everything from the CLI?** No. The CLI handles actions, the database,
-secrets and versions. Documents, bot instructions and channels are set up in the
-app.
+**Can I do everything from the CLI?** Almost. The CLI handles actions, the
+database, secrets, versions, the bot's instructions and its documents. Channels
+are connected in the app.
 
 **What happens if someone changes the actions in the app?** `ganju deploy` stops
 and tells you what would be replaced before it publishes.

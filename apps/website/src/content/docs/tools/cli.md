@@ -1,8 +1,8 @@
 ---
 title: CLI
-description: "The ganju command line: write, deploy, test and debug your project's functions from a terminal, manage its database, and ship from CI."
+description: "The ganju command line: write, deploy, test and debug your project's functions from a terminal, manage its knowledge and database, and ship from CI."
 order: 37
-updated: 2026-11-24
+updated: 2027-01-02
 ---
 
 `ganju` is the command line for developers. It writes, tests and deploys a
@@ -100,10 +100,12 @@ and `ganju --version` for the version you have.
 | `ganju secret set\|list\|rm` | The values `ctx.secret()` reads. |
 | `ganju token create\|list\|revoke` | Durable tokens for CI, scoped to this project. |
 
-### Channels and data
+### Instructions, knowledge, channels and data
 
 | Command | What it does |
 | --- | --- |
+| `ganju instructions get\|set` | Read or replace the [bot's instructions](#bot-instructions). |
+| `ganju resource list\|add\|add-site\|rm` | The files and websites the bot searches. See [Knowledge](#knowledge). |
 | `ganju channel templates` | The WhatsApp message templates of the project's channels, with Meta's status. |
 | `ganju data …` | The project's database: tables, rows, imports, exports, saved queries, schema as code and restore. See [Project data](#project-data). |
 
@@ -129,7 +131,14 @@ defines is an error, so a typo never runs a command you didn't mean.
 | `--project <name or id>` | `link` | Skip the project prompt. |
 | `--status` | `link` | Show what is linked. |
 | `--expires <days\|never>` | `token create` | When the token stops working. |
-| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `channel templates`, most `data` commands | Machine-readable output. |
+| `--file <path>` | `instructions set` | Read the instructions from a file (`-` for standard input). |
+| `--clear` | `instructions set` | Remove the instructions. |
+| `--title`, `--description` | `resource add`, `resource add-site` | Name the resource and say what it's about. |
+| `--replace` | `resource add` | Update the file that has the same URI. |
+| `--max-pages`, `--max-depth` | `resource add-site` | How much of the site to crawl. |
+| `--wait` | `resource add`, `resource add-site` | Wait until the bot can search it. |
+| `-y`, `--yes` | `test`, `resource rm` | Go ahead without asking. |
+| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `instructions`, `resource`, `channel templates`, most `data` commands | Machine-readable output. |
 
 The flags of `ganju data` are listed under [Project data](#project-data).
 
@@ -494,6 +503,50 @@ triggers and actions are in
 [Triggers](/docs/data/triggers/#deploy-triggers-with-the-cli), and schedules
 have their own page, [Schedules](/docs/data/schedules/).
 
+## Bot instructions
+
+```bash
+ganju instructions get > bot.md
+ganju instructions set --file bot.md
+ganju instructions set "Answer in two sentences at most."
+ganju instructions set --clear
+```
+
+The same [instructions](/docs/channels/#tell-your-bot-how-to-answer) as the
+**Channels** page: how the bot answers on every channel. `set` replaces them
+all, and the bot uses them from the next message, with no deploy. They take up
+to 2,000 characters; a longer text is refused before anything is saved.
+`--file -` reads them from standard input.
+
+## Knowledge
+
+```bash
+ganju resource list
+ganju resource add docs/returns.md --description "Returns and exchanges" --wait
+ganju resource add docs/*.md --replace --wait
+ganju resource add-site https://example.com --max-pages 50
+ganju resource rm "returns"
+```
+
+These manage the project's [resources](/docs/resources/), which the bot
+searches to answer.
+
+- **`add`** uploads one or more files, up to 500 MB each. The file's name gives
+  the title and the URI (`returns.md` is `resource://returns.md`).
+- **A file that is already there is refused.** `--replace` uploads the new
+  version over the one with the same URI and keeps its title and description.
+  Use it in CI to keep the bot's documents in step with your repository.
+- **`add-site`** crawls a website: `--max-pages` from 1 to 1,000 (100 by
+  default) and `--max-depth` from 0 to 10 clicks (3 by default).
+- **Indexing takes a moment.** `--wait` holds the command until the bot can
+  search the resource, and exits with an error if it couldn't be read.
+- **`rm`** takes a title, a URI or an id. It asks first, and without a terminal
+  it needs `--yes`. Removing a website or a folder removes everything inside it.
+
+Images, videos and files Ganju can't read are stored so the bot can send them,
+but only their title and description are searched. Google Drive and OneDrive are
+connected in the app.
+
 ## WhatsApp templates
 
 ```bash
@@ -653,7 +706,8 @@ made in the app stops unless you pass `--force`.
 What to know about tokens:
 
 - **Scoped to one project**, the one `ganju.json` is linked to. A token reaches
-  that project's functions and data and nothing else in your account.
+  that project (its functions, instructions, knowledge, channels and data) and
+  nothing else in your account.
 - **The value is shown once**, when it's created. Only a hint is kept, so
   `list` shows names, who made each, when it was last used and when it expires.
   With `--json`, `create` prints the whole token object, which is what makes the
@@ -680,8 +734,7 @@ What to know about tokens:
 
 ## What the CLI doesn't cover
 
-Functions, the database and its triggers, and reading WhatsApp templates. The
-rest is done in the app: prompts, knowledge ([resources](/docs/resources/)),
+These are done in the app: prompts, connecting Google Drive and OneDrive,
 catalog tools and HTTP endpoints, [channels](/docs/channels/), members and
 billing.
 

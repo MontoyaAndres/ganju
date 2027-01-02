@@ -1,6 +1,6 @@
 ---
 name: ganju-cli
-description: Build on Ganju from a terminal. Write, test, deploy and debug custom tools (Functions) with the `ganju` CLI and the `@ganju/sdk` handler API, manage the project's database with `ganju data` and `ganju.data.json`, and know which parts of a Ganju bot (knowledge, the bot's instructions, channels) live in the app instead. Use this whenever the user works in a folder with a `ganju.json` or `ganju.data.json`, imports `@ganju/sdk` or `defineTool`, mentions `@ganju/cli` or any `ganju` command (init, link, build, test, deploy, logs, versions, rollback, secret, token, data), mentions Ganju at all, or wants to add a tool, a table or a trigger to their Ganju MCP server, assistant or bot, even if they only say "make my assistant able to do X" in a Ganju project, or ask why a Ganju tool call failed.
+description: Build on Ganju from a terminal. Write, test, deploy and debug custom tools (Functions) with the `ganju` CLI and the `@ganju/sdk` handler API, manage the project's database with `ganju data` and `ganju.data.json`, set the bot's instructions and add files and websites to its knowledge, and know which parts of a Ganju bot (channels, prompts, catalog tools) live in the app instead. Use this whenever the user works in a folder with a `ganju.json` or `ganju.data.json`, imports `@ganju/sdk` or `defineTool`, mentions `@ganju/cli` or any `ganju` command (init, link, build, test, deploy, logs, versions, rollback, secret, token, instructions, resource, data), mentions Ganju at all, or wants to add a tool, a table or a trigger to their Ganju MCP server, assistant or bot, even if they only say "make my assistant able to do X" in a Ganju project, or ask why a Ganju tool call failed.
 ---
 
 # Ganju CLI
@@ -27,7 +27,7 @@ code and the tool contract, so rolling back restores both.
 Ganju turns one **project** into an AI application: its own knowledge, tools,
 database and instructions, served at the same time as an **MCP server**
 (`https://mcp.ganju.ai/<project-slug>`, for Claude, ChatGPT, Cursor, Gemini
-CLI) and as a **bot** on WhatsApp, Telegram, Slack and Discord. Owners who
+CLI) and as a **bot** on WhatsApp, Instagram, Messenger, Telegram, Slack and Discord. Owners who
 don't code build it by chatting with the **Assistant** in the app; developers
 and coding agents use this CLI.
 
@@ -35,17 +35,24 @@ and coding agents use this CLI.
 | --- | --- | --- |
 | Organization | The team, billing and plan (Pro, after a 7-day trial, or Enterprise). Holds projects | App: Settings |
 | Project | One application: everything below belongs to one project. Has a name, a description and a slug (its MCP URL) | App: the project's Home. Changing the slug changes the MCP URL |
-| Knowledge (resources) | Files, notes and crawled websites the AI searches and cites | App: Resources page. Functions can read and write it with `ctx.resources` |
-| Bot instructions | How the bot answers on channels (tone, rules, what to ask), up to 2,000 characters | App: Channels page |
+| Knowledge (resources) | Files, notes and crawled websites the AI searches and cites | `ganju resource list\|add\|add-site\|rm` (CLI 0.0.34+), or the app's Resources page, which also connects Drive and OneDrive. Functions can read and write it with `ctx.resources` |
+| Bot instructions | How the bot answers on channels (tone, rules, what to ask), up to 2,000 characters | `ganju instructions get\|set --file bot.md` (CLI 0.0.34+), or the app's Channels page |
 | Prompts | Reusable templates that become slash commands | App: Prompts page |
-| Channels | The WhatsApp, Telegram, Slack and Discord bots, each with a model | App: Channels page. `ganju channel templates` lists WhatsApp templates |
+| Channels | The WhatsApp, Instagram, Messenger, Telegram, Slack and Discord bots, each with a model | App: Channels page. `ganju channel templates` lists WhatsApp templates |
 | Tools | Catalog integrations (Gmail, Calendar…), HTTP endpoints (one API request, no code), remote MCP servers, and **Functions** (your code) | Functions: this CLI. The rest: App, Tools page |
 | Data | The project's database: typed tables, relations, search, named queries, triggers, schedules, restore to any moment in 30 days | `ganju data …` and `ganju.data.json`; triggers and schedules in `ganju.json`. Also the app's Data page |
 
-So a request like "set up the bot's profile and instructions" has a part you
-can do (tables, functions, triggers) and a part the person does in the app
-(knowledge, instructions, channels). Say which is which instead of reaching for
-browser automation. Functions and Data need **Pro or Enterprise**.
+So a request like "set up the bot" has a part you can do (instructions,
+knowledge, tables, functions, triggers) and a part the person does in the app
+(channels, prompts, connected accounts). Say which is which instead of reaching
+for browser automation.
+
+`ganju instructions set` replaces the whole text and customers get it from the
+next message, so run `ganju instructions get` first, keep what's there unless
+the user wants it gone, and confirm on a live bot. Put rules in the
+instructions and facts (prices, policies, hours) in knowledge. `ganju resource
+add docs/*.md --replace --wait` is safe to run again; `ganju resource rm` needs
+`--yes` without a terminal, and the user's agreement. Functions and Data need **Pro or Enterprise**.
 
 ## Read the docs instead of guessing
 

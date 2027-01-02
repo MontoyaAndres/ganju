@@ -1,7 +1,7 @@
 import type { ExecutionContext, MessageBatch } from '@cloudflare/workers-types';
 import { db } from '@ganju/db';
 import { ExtractedDocument, utils } from '@ganju/utils';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { getResourceHandler } from '@ganju/containers';
 
 import { reindexResourceChunks } from '../utils';
@@ -113,7 +113,16 @@ const indexOne = async (
   await dbInstance
     .update(db.schema.artifactResource)
     .set({ status: utils.constants.STATUS_COMPLETED })
-    .where(eq(db.schema.artifactResource.id, resource.id));
+    .where(
+      and(
+        eq(db.schema.artifactResource.id, resource.id),
+        // A file uploaded during this run queued its own job, and the row is
+        // ready when that one finishes.
+        resource.fileKey
+          ? eq(db.schema.artifactResource.fileKey, resource.fileKey)
+          : isNull(db.schema.artifactResource.fileKey)
+      )
+    );
 };
 
 export const handleIndexBatch = async (

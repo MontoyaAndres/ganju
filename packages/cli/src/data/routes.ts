@@ -85,11 +85,14 @@ export const dataRoutePath = (
 
 /** A client for one project's Data API, every call named by its route id. */
 export class DataApi {
-  constructor(
-    readonly api: ApiClient,
-    // `${artifactPath}/data`
-    readonly base: string
-  ) {}
+  readonly api: ApiClient;
+  // `${artifactPath}/data`
+  readonly base: string;
+
+  constructor(api: ApiClient, base: string) {
+    this.api = api;
+    this.base = base;
+  }
 
   async request<T = unknown>(
     id: DataRouteId,

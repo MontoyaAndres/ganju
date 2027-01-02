@@ -350,9 +350,9 @@ TypeScript, y la CLI empaqueta tus dependencias. El código no corre en Node, as
 que no funcionan los paquetes que necesitan funciones propias de Node, como leer
 archivos locales.
 
-**¿Puedo hacer todo desde la CLI?** No. La CLI maneja las acciones, la base de
-datos, los secretos y las versiones. Los documentos, las instrucciones del bot y
-los canales se configuran en la app.
+**¿Puedo hacer todo desde la CLI?** Casi todo. La CLI maneja las acciones, la
+base de datos, los secretos, las versiones, las instrucciones del bot y sus
+documentos. Los canales se conectan en la app.
 
 **¿Qué pasa si alguien cambia las acciones en la app?** `ganju deploy` se detiene
 y te dice qué se reemplazaría antes de publicar.

@@ -11,7 +11,13 @@ import {
   CUSTOM_CODE_MAX_SNAPSHOT_FILE_BYTES,
   CUSTOM_CODE_MAX_SNAPSHOT_FILES,
   CUSTOM_CODE_MAX_SNAPSHOT_PATH,
-  CREDENTIAL_PROVIDER_CUSTOM_CODE
+  CREDENTIAL_PROVIDER_CUSTOM_CODE,
+  BOT_INSTRUCTIONS_MAX_LENGTH,
+  CRAWL_DEFAULT_MAX_PAGES,
+  CRAWL_MAX_PAGES_LIMIT,
+  CRAWL_DEFAULT_MAX_DEPTH,
+  CRAWL_MAX_DEPTH_LIMIT,
+  MAX_FILE_SIZE
 } from './cliConstants';
 import {
   CUSTOM_CODE_BINDING_TOKEN,
@@ -361,10 +367,6 @@ const CRAWL_RENDERER_CHEERIO = 'cheerio' as 'cheerio';
 const CRAWL_RENDERER_PLAYWRIGHT = 'playwright' as 'playwright';
 const CRAWL_RENDERERS = [CRAWL_RENDERER_CHEERIO, CRAWL_RENDERER_PLAYWRIGHT];
 
-const CRAWL_DEFAULT_MAX_PAGES = 100;
-const CRAWL_MAX_PAGES_LIMIT = 1000;
-const CRAWL_DEFAULT_MAX_DEPTH = 3;
-const CRAWL_MAX_DEPTH_LIMIT = 10;
 const CRAWL_PAGE_FETCH_TIMEOUT_MS = 30000;
 // Redirects one crawl fetch may follow. Each hop is screened on its own, so a
 // public URL can't bounce the crawler onto a private address.
@@ -616,7 +618,6 @@ const USER_AVATAR_MIME_TYPES = [
   MIMETYPE_IMAGE_GIF
 ];
 
-const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5MB
 
 // Gmail caps a sent message at 25MB encoded. Combined raw attachment size
@@ -713,8 +714,6 @@ const SHARED_MODEL_PRICE = { input: 0.25, output: 1.5 };
 const DEFAULT_LLM_SYSTEM_PROMPT =
   'You are a helpful assistant. Answer the user using the tools and resources provided to you whenever they are relevant, and prefer that information over your prior knowledge. Cite the resources you used when applicable. Be concise and accurate. If you cannot find a clear answer in the available context, say so honestly instead of guessing.';
 
-// Added to every turn's input, on the shared model too, whose cost we pay.
-const BOT_INSTRUCTIONS_MAX_LENGTH = 2000;
 // Last and labelled: they win over the general guidance and remembered
 // preferences above, never over the rules on tools and untrusted content.
 const BOT_INSTRUCTIONS_HEADING =

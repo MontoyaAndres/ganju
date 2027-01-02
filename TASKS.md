@@ -182,12 +182,13 @@ Second round, after the user tried CLI 0.0.27 (CLI 0.0.29 on npm, docs live on p
 To do, in order of value:
 
 1. **The CLI covers code but not the rest of the bot (#1).** This is the
-   "Administer everything from the CLI" section above. Start with what the
-   user hit:
-   - `ganju instructions get|set --file` (checks the 2,000-character limit);
-   - `ganju resource list|add|add-site|rm` (with `--json`);
-   - `ganju project rename`;
-   - `ganju channel list`.
+   "Administer everything from the CLI" section above. Done on 2027-01-02,
+   checked on dev (ships with CLI 0.0.34):
+   - `ganju instructions get|set` (`--file`, `--clear`, the 2,000-character
+     limit);
+   - `ganju resource list|add|add-site|rm` (`--replace`, `--wait`, `--json`).
+
+   Left: `ganju project rename` and `ganju channel list`.
 
    Later, optional `instructions` and `resources` keys in `ganju.json`,
    applied by deploy the way `ganju data schema push` applies the schema.
@@ -1992,7 +1993,8 @@ Done:
 
 Left:
 
-1. Try photos, comment-to-DM and a person's reply in production.
+1. Instagram: a photo, comment-to-DM and a person's reply all worked in
+   production on 2027-01-02. Messenger has only been tried there with text.
 2. Dev's old Instagram and Messenger channels were connected through the Ganju
    app: reconnect them with the test app before using them.
 

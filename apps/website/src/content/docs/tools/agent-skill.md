@@ -68,9 +68,9 @@ new tool often starts as a copy of the closest one.
 
 The skill carries the essentials and links to the rest. For the details of the
 database, triggers or channels, it has the agent fetch the docs page, so an
-agent that can't fetch web pages knows less about those. Knowledge, the bot's
-instructions and channels are set up in the app, and the skill tells the agent
-to leave those steps to you.
+agent that can't fetch web pages knows less about those. Channels and
+prompts are set up in the app, and the skill tells the agent to leave those
+steps to you.
 
 ## What it leaves to you
 

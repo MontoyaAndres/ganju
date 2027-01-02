@@ -5,7 +5,7 @@
 // is one large object literal, so a bundler cannot drop the keys a consumer
 // doesn't touch — and the CLI ships to npm, where those keys would be plan
 // limits, pricing, vendor scopes and internal URLs sitting readable inside a
-// public package. Eight values live here instead, and the main module
+// public package. A few values live here instead, and the main module
 // re-exports them so there is still one definition of each.
 //
 // The rule for this file: nothing lands here unless the CLI reads it, and it
@@ -70,3 +70,13 @@ export const CUSTOM_CODE_MAX_SNAPSHOT_PATH = 300;
 // `ctx.secret(name)` values a user script reads at runtime, addressed by the
 // label in each row's metadata.
 export const CREDENTIAL_PROVIDER_CUSTOM_CODE = 'custom-code' as 'custom-code';
+
+// Added to every turn's input, on the shared model too, whose cost we pay.
+export const BOT_INSTRUCTIONS_MAX_LENGTH = 2000;
+
+export const CRAWL_DEFAULT_MAX_PAGES = 100;
+export const CRAWL_MAX_PAGES_LIMIT = 1000;
+export const CRAWL_DEFAULT_MAX_DEPTH = 3;
+export const CRAWL_MAX_DEPTH_LIMIT = 10;
+
+export const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500MB

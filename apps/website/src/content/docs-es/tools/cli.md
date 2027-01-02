@@ -1,8 +1,8 @@
 ---
 title: CLI
-description: La línea de comandos ganju. Escribe, despliega, prueba y depura las funciones de tu proyecto desde una terminal, administra su base de datos y publica desde CI.
+description: La línea de comandos ganju. Escribe, despliega, prueba y depura las funciones de tu proyecto desde una terminal, administra su conocimiento y su base de datos, y publica desde CI.
 order: 37
-updated: 2026-11-24
+updated: 2027-01-02
 ---
 
 `ganju` es la línea de comandos para desarrolladores. Escribe, prueba y
@@ -103,10 +103,12 @@ terminal, y `ganju --version` para ver qué versión tienes.
 | `ganju secret set\|list\|rm` | Los valores que lee `ctx.secret()`. |
 | `ganju token create\|list\|revoke` | Tokens duraderos para CI, limitados a este proyecto. |
 
-### Canales y datos
+### Instrucciones, conocimiento, canales y datos
 
 | Comando | Qué hace |
 | --- | --- |
+| `ganju instructions get\|set` | Lee o reemplaza las [instrucciones del bot](#instrucciones-del-bot). |
+| `ganju resource list\|add\|add-site\|rm` | Los archivos y sitios web donde busca el bot. Mira [Conocimiento](#conocimiento). |
 | `ganju channel templates` | Las plantillas de mensajes de WhatsApp de los canales del proyecto, con su estado en Meta. |
 | `ganju data …` | La base de datos del proyecto: tablas, filas, importaciones, exportaciones, consultas guardadas, el esquema como código y la restauración. Mira [Datos del proyecto](#datos-del-proyecto). |
 
@@ -133,7 +135,14 @@ querías.
 | `--project <nombre o id>` | `link` | Se salta la pregunta del proyecto. |
 | `--status` | `link` | Muestra lo que está vinculado. |
 | `--expires <días\|never>` | `token create` | Cuándo deja de funcionar el token. |
-| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `channel templates`, la mayoría de los comandos `data` | Salida legible por máquina. |
+| `--file <ruta>` | `instructions set` | Lee las instrucciones de un archivo (`-` para la entrada estándar). |
+| `--clear` | `instructions set` | Quita las instrucciones. |
+| `--title`, `--description` | `resource add`, `resource add-site` | El nombre del recurso y de qué trata. |
+| `--replace` | `resource add` | Actualiza el archivo que tiene la misma URI. |
+| `--max-pages`, `--max-depth` | `resource add-site` | Cuánto del sitio se rastrea. |
+| `--wait` | `resource add`, `resource add-site` | Espera hasta que el bot pueda buscar en él. |
+| `-y`, `--yes` | `test`, `resource rm` | Sigue sin preguntar. |
+| `--json` | `test`, `logs`, `versions`, `token create`, `token list`, `instructions`, `resource`, `channel templates`, la mayoría de los comandos `data` | Salida legible por máquina. |
 
 Las flags de `ganju data` están en [Datos del proyecto](#datos-del-proyecto).
 
@@ -509,6 +518,51 @@ reglas de condiciones, disparadores por tiempo y acciones están en
 las programaciones tienen su propia página,
 [Programaciones](/es/docs/data/schedules/).
 
+## Instrucciones del bot
+
+```bash
+ganju instructions get > bot.md
+ganju instructions set --file bot.md
+ganju instructions set "Responde en dos frases como máximo."
+ganju instructions set --clear
+```
+
+Son las mismas [instrucciones](/es/docs/channels/) de la página **Canales**:
+cómo responde el bot en todos los canales. `set` las reemplaza todas, y el bot
+las usa desde el siguiente mensaje, sin desplegar. Admiten hasta 2.000
+caracteres; un texto más largo se rechaza antes de guardar nada. `--file -` las
+lee de la entrada estándar.
+
+## Conocimiento
+
+```bash
+ganju resource list
+ganju resource add docs/cambios.md --description "Cambios y devoluciones" --wait
+ganju resource add docs/*.md --replace --wait
+ganju resource add-site https://example.com --max-pages 50
+ganju resource rm "cambios"
+```
+
+Administran los [recursos](/es/docs/resources/) del proyecto, donde el bot busca
+para responder.
+
+- **`add`** sube uno o varios archivos, de hasta 500 MB cada uno. El nombre del
+  archivo da el título y la URI (`cambios.md` es `resource://cambios.md`).
+- **Un archivo que ya está se rechaza.** `--replace` sube la versión nueva sobre
+  la que tiene la misma URI y conserva su título y su descripción. Úsalo en CI
+  para que los documentos del bot sigan a tu repositorio.
+- **`add-site`** rastrea un sitio web: `--max-pages` de 1 a 1.000 (100 por
+  defecto) y `--max-depth` de 0 a 10 clics (3 por defecto).
+- **Indexar toma un momento.** `--wait` espera hasta que el bot pueda buscar en
+  el recurso, y termina con error si no se pudo leer.
+- **`rm`** recibe un título, una URI o un id. Pregunta antes, y sin terminal
+  necesita `--yes`. Quitar un sitio web o una carpeta quita todo lo que tiene
+  adentro.
+
+Las imágenes, los videos y los archivos que Ganju no puede leer se guardan para
+que el bot los envíe, pero solo se busca en su título y su descripción. Google
+Drive y OneDrive se conectan en la app.
+
 ## Plantillas de WhatsApp
 
 ```bash
@@ -672,7 +726,8 @@ un despliegue encima de una versión hecha en la app se detiene salvo que pases
 Lo que hay que saber de los tokens:
 
 - **Limitados a un proyecto**, el que tiene vinculado `ganju.json`. Un token
-  llega a las funciones y los datos de ese proyecto y a nada más de tu cuenta.
+  llega a ese proyecto (sus funciones, instrucciones, conocimiento, canales y
+  datos) y a nada más de tu cuenta.
 - **El valor se muestra una vez**, al crearlo. Solo se guarda una pista, así
   que `list` muestra nombres, quién creó cada uno, cuándo se usó por última vez
   y cuándo vence. Con `--json`, `create` imprime el objeto completo del token,
@@ -701,10 +756,9 @@ como `revoke`.
 
 ## Lo que la CLI no cubre
 
-Las funciones, la base de datos y sus disparadores, y la lectura de plantillas
-de WhatsApp. Lo demás se hace en la app: prompts, conocimiento
-([recursos](/es/docs/resources/)), herramientas del catálogo y endpoints HTTP,
-[canales](/es/docs/channels/), miembros y facturación.
+Esto se hace en la app: prompts, conectar Google Drive y OneDrive, herramientas
+del catálogo y endpoints HTTP, [canales](/es/docs/channels/), miembros y
+facturación.
 
 ## Siguiente
 

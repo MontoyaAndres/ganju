@@ -71,8 +71,8 @@ empezar como copia del más parecido.
 El skill trae lo esencial y enlaza el resto. Para los detalles de la base de
 datos, los disparadores o los canales, hace que el agente lea la página de la
 documentación, así que un agente que no puede abrir páginas web sabe menos de
-eso. El conocimiento, las instrucciones del bot y los canales se configuran en
-la app, y el skill le dice al agente que te deje esos pasos a ti.
+eso. Los canales y los prompts se configuran en la app, y el skill le dice al
+agente que te deje esos pasos a ti.
 
 ## Qué te deja a ti
 

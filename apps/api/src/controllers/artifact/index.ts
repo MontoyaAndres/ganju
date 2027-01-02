@@ -1177,6 +1177,7 @@ const uploadResourceFile = async (c: Context<AppEnv>) => {
   const dbInstance = db.create(c);
   const bucket = c.env.STORAGE_BUCKET;
 
+  let replacedKey: string | null = null;
   const result = await dbInstance.transaction(async tx => {
     const [project] = await tx
       .select()
@@ -1202,6 +1203,35 @@ const uploadResourceFile = async (c: Context<AppEnv>) => {
     if (!currentArtifactByProject) {
       throw new Error('Artifact not found for the project');
     }
+
+    const [previous] = await tx
+      .select({
+        fileKey: db.schema.artifactResource.fileKey,
+        size: db.schema.artifactResource.size
+      })
+      .from(db.schema.artifactResource)
+      .where(
+        and(
+          eq(db.schema.artifactResource.id, currentValues.resourceId),
+          eq(db.schema.artifactResource.artifactId, currentArtifactByProject.id)
+        )
+      )
+      .limit(1);
+
+    if (!previous) {
+      throw new Error('Resource not found');
+    }
+
+    // The row's size was counted when it was created; only growth is new.
+    const growth = fileSize - (previous.size ?? 0);
+    if (growth > 0) {
+      await Plan.assertRawStorageQuota(
+        tx,
+        currentValues.organizationId,
+        growth
+      );
+    }
+    replacedKey = previous.fileKey;
 
     const key = `organizations/${currentValues.organizationId}/projects/${currentValues.projectId}/resources/${currentArtifactByProject.id}/${utils.formatFilename(fileName)}`;
 
@@ -1253,6 +1283,20 @@ const uploadResourceFile = async (c: Context<AppEnv>) => {
 
   if (!utils.skipsIndexing(result.metadata)) {
     await enqueueIndex(c.env, result.id);
+  }
+
+  // The bytes this upload replaced, unless another row points at them too.
+  if (bucket && replacedKey && replacedKey !== result.fileKey) {
+    try {
+      const [shared] = await dbInstance
+        .select({ id: db.schema.artifactResource.id })
+        .from(db.schema.artifactResource)
+        .where(eq(db.schema.artifactResource.fileKey, replacedKey))
+        .limit(1);
+      if (!shared) await bucket.delete(replacedKey);
+    } catch (error) {
+      console.error('resource-replaced-file-delete-failed', result.id, error);
+    }
   }
 
   return c.json(result);

@@ -7,9 +7,11 @@ import { channel } from './commands/channel.js';
 import { data, dataUsage } from './commands/data/index.js';
 import { deploy } from './commands/deploy.js';
 import { init } from './commands/init.js';
+import { instructions } from './commands/instructions.js';
 import { link, showLink } from './commands/link.js';
 import { login, logout, whoami } from './commands/login.js';
 import { logs } from './commands/logs.js';
+import { resource } from './commands/resource.js';
 import { secret } from './commands/secret.js';
 import { test } from './commands/test.js';
 import { token } from './commands/token.js';
@@ -50,6 +52,13 @@ const FLAGS = {
   status: { type: 'boolean' },
   ts: { type: 'boolean' },
   empty: { type: 'boolean' },
+  // ganju instructions, ganju resource
+  file: { type: 'string' },
+  title: { type: 'string' },
+  description: { type: 'string' },
+  'max-pages': { type: 'string' },
+  'max-depth': { type: 'string' },
+  wait: { type: 'boolean' },
   // ganju data
   name: { type: 'string' },
   yes: { type: 'boolean', short: 'y' },
@@ -79,7 +88,8 @@ const VERSION =
   typeof __GANJU_CLI_VERSION__ === 'string' ? __GANJU_CLI_VERSION__ : 'dev';
 
 const usage = () => {
-  say(`${color.bold('ganju')} — write, deploy and debug custom tools, and manage project data
+  say(`${color.bold('ganju')} — write, deploy and debug custom tools, and manage the bot's
+instructions, knowledge and data
 
 ${color.bold('Getting started')}
   ganju init [dir]              scaffold a project that deploys as-is
@@ -99,6 +109,14 @@ ${color.bold('Managing what is live')}
   ganju rollback <version>      put a previously live version back
   ganju secret set|list|rm      the values ctx.secret() reads
   ganju token                   credentials for CI, scoped to this project
+
+${color.bold("The bot's instructions and knowledge")}
+  ganju instructions get        print how the bot is told to answer
+  ganju instructions set        replace them, from text or --file
+  ganju resource list           what the bot can search, and its status
+  ganju resource add <file...>  add files to the bot's knowledge
+  ganju resource add-site <url> crawl a website into it
+  ganju resource rm <resource>  remove one, by title, URI or id
 
 ${color.bold('Channels')}
   ganju channel templates       WhatsApp message templates and Meta's status
@@ -132,6 +150,19 @@ ${color.bold('Flags')}
                                 asking (required without a terminal)
   --expires <days|never>        token create: when it stops working
   --json                        machine-readable output where it makes sense
+
+  instructions and resource:
+  --file <path>                 instructions set: read them from a file (- for
+                                stdin)
+  --clear                       instructions set: remove them
+  --title <title>               add/add-site: a name (default: the file's name
+                                or the site's address)
+  --description <text>          add/add-site: what it's about; searched too
+  --replace                     add: update the file that has the same URI
+  --max-pages <n>               add-site: pages to crawl (default 100)
+  --max-depth <n>               add-site: clicks from the first page (default 3)
+  --wait                        add/add-site: wait until the bot can search it
+  -y, --yes                     rm: don't ask
 
   data:
   -y, --yes                     go ahead with a drop, delete or rewrite
@@ -302,6 +333,23 @@ const main = async (argv: string[]): Promise<void> => {
     case 'token':
       return token(positionals, {
         expires: flag('expires'),
+        json: flag('json')
+      });
+    case 'instructions':
+      return instructions(positionals, {
+        file: flag('file'),
+        clear: flag('clear'),
+        json: flag('json')
+      });
+    case 'resource':
+      return resource(positionals, {
+        title: flag('title'),
+        description: flag('description'),
+        replace: flag('replace'),
+        maxPages: flag('max-pages'),
+        maxDepth: flag('max-depth'),
+        wait: flag('wait'),
+        yes: flag('yes'),
         json: flag('json')
       });
     case 'channel':

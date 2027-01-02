@@ -19,9 +19,8 @@ export interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Record<string, string | number | undefined>;
   json?: unknown;
-  // Only ever a string here — the one non-JSON body the CLI sends is a bundle,
-  // which is source text.
-  body?: string;
+  // A bundle is source text; a knowledge file is its bytes.
+  body?: string | Uint8Array<ArrayBuffer>;
   headers?: Record<string, string>;
   // Answer with the body as text, unparsed: a file, not a JSON answer.
   raw?: boolean;
@@ -206,7 +205,10 @@ const describeFailure = async (
       hint:
         payload?.feature === 'data'
           ? 'Project data is on Pro and Enterprise — upgrade the organization in the dashboard, under its billing settings.'
-          : 'Custom tools are a paid feature — upgrade the organization to Pro.'
+          : payload?.feature === 'rawStorage' ||
+              payload?.feature === 'embeddedStorage'
+            ? 'Remove what you no longer need with `ganju resource rm`, or check the plan under the organization’s billing settings.'
+            : 'Custom tools are a paid feature — upgrade the organization to Pro.'
     });
   }
 
