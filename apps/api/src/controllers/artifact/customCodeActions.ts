@@ -272,7 +272,11 @@ export const deleteDraft = async (
     )
     .returning();
   if (!deleted) {
-    throw new Error('Only a draft that was never published can be deleted.');
+    // The handler shows a message only when the error carries its status.
+    throw Object.assign(
+      new Error('Only a draft that was never published can be deleted.'),
+      { status: 409 }
+    );
   }
 
   const bucket = caller.env.STORAGE_BUCKET;
